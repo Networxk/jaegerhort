@@ -7,6 +7,11 @@ import { h, btn, bar } from '../dom.js';
 import { openSheet, refreshSheet, toast } from '../overlays.js';
 import { dailyTab, rewardLabel } from './daily.js';
 import { confetti } from '../fx.js';
+import { achievementsTab } from './achievements.js';
+import { claimableAchievements } from '../../systems/achievements.js';
+
+// Von außen einen Reiter öffnen (z. B. aus dem Erfolgs-Pop-up).
+export function openQuestsTab(name) { tab = name; openQuestsSheet(); }
 
 let tab = 'daily';
 
@@ -37,10 +42,12 @@ export function openQuestsSheet() {
       const s = game.state;
       const daily = claimableDailyCount(s);
       const story = claimableCount(s);
+      const ach = claimableAchievements(s);
       const seg = h('div', { class: 'seg' },
         h('button', { class: tab === 'daily' ? 'active' : '', onClick: () => { tab = 'daily'; refreshSheet(); } }, `Täglich${daily ? ` (${daily})` : ''}`),
-        h('button', { class: tab === 'story' ? 'active' : '', onClick: () => { tab = 'story'; refreshSheet(); } }, `Aufträge${story ? ` (${story})` : ''}`));
-      return h('div', {}, seg, tab === 'daily' ? dailyTab(s) : questsTab(s));
+        h('button', { class: tab === 'story' ? 'active' : '', onClick: () => { tab = 'story'; refreshSheet(); } }, `Aufträge${story ? ` (${story})` : ''}`),
+        h('button', { class: tab === 'ach' ? 'active' : '', onClick: () => { tab = 'ach'; refreshSheet(); } }, `Erfolge${ach ? ` (${ach})` : ''}`));
+      return h('div', {}, seg, tab === 'daily' ? dailyTab(s) : tab === 'story' ? questsTab(s) : achievementsTab(s));
     },
   });
 }

@@ -63,6 +63,9 @@ Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gib
 
 - **Tierbegleiter** (Jäger → 🐾 Begleiter): Jeder Jäger kann ein Tier mitnehmen, z. B. Jagdhund (Extrabeute), Waldkatze (mehr Funde), Eule (mehr Erfahrung) oder Glutdrache (viel Angriff). Begleiter sammeln Erfahrung auf Jagden und Erkundungen und werden stärker. Man bekommt sie als Jungtiere auf Erkundungen, aus Ältestenkisten und über Aufträge.
 
+- **Veteranen-Monster:** Nach 3 Erlegungen eines Monsters gibt es seine Veteranen-Version (★, Umschalter in der Monster-Ansicht). Viel stärker, dafür doppelte Münzen, Extrabeute, öfter Seltenes und manchmal eine Kiste.
+- **Erfolge** (📜 Aufträge → „Erfolge“): 49 dauerhafte Ziele in Bronze, Silber und Gold, z. B. Jagden, Monsterarten, Erkundungen, Begleiter, Einwohner. Erreichte Erfolge melden sich mit einem Pop-up, die Belohnung holst du im Reiter ab.
+
 Das Dorf ist animiert: Der Himmel folgt der echten Tageszeit, Jäger werkeln in ihren Räumen, Erträge fliegen in die Leiste, Trupps laufen sichtbar durchs Tor. Große Pop-ups melden Überfälle, verteidigte Angriffe und erfolgreiche Jagden. Mit der iOS-Einstellung „Bewegung reduzieren“ werden die Animationen abgeschaltet.
 
 ## Erweitern
@@ -78,6 +81,8 @@ Alle Inhalte stehen als Daten in `js/data/`. Für neue Inhalte braucht es meist 
 | Auftrag | `js/data/quests.js` | `type`, `target`, `amount`, `reward` |
 | Tagesmission / Login-Belohnung | `js/data/daily.js` | Eintrag in `MISSION_POOL` bzw. `LOGIN_REWARDS` |
 | Beutekiste | `js/data/chests.js` | Beutetabelle mit `kind` und Gewicht `w` |
+| Erfolg | `js/data/achievements.js` | `type` (Zähler), `amount`, `reward`; Stufen mit `tiers(…)` |
+| Veteranen-Stärke | `js/config.js` → `veteran` | Faktoren für Werte, Beute, Kistenchance |
 | Tierbegleiter | `js/data/companions.js` | `bonus` (atk, def, hp, xp, loot, finds, rare), Seltenheit; Fundorte über `companions` in `regions.js` |
 | Erkundungsgebiet | `js/data/regions.js` | `monster` (Stufe, Beute, Freischaltung), Tiere, Stimmungstexte, Fundgewichte |
 | Balancing | `js/config.js` | Startwerte, Zeiten, Kosten, Kampfregeln |

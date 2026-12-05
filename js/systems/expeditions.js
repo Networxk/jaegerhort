@@ -7,14 +7,36 @@ import { addMat } from './inventory.js';
 import { attackPower, defensePower, maxHp, moraleFactor, addXp, unassignHunter, assignHunter } from './hunters.js';
 import { emit } from '../core/bus.js';
 import { companionBonus, companionGainXp, withPet } from './companions.js';
+import { MATERIALS } from '../data/items.js';
+import { addChest } from './chests.js';
 
 export function isUnlocked(state, monsterId) {
   const m = MONSTERS[monsterId];
   return !!m && (!m.requires || (state.stats.hunts[m.requires] || 0) > 0);
 }
 
+// Veteran: stärkere Version, frei nach CONFIG.veteran.unlockKills Erlegungen.
+export const vetUnlocked = (state, id) => (state.stats.hunts[id] || 0) >= CONFIG.veteran.unlockKills;
+export const vetKills = (state, id) => state.stats.vetHunts?.[id] || 0;
+
+// Werte eines Monsters, als Veteran entsprechend verstärkt.
+export function monsterStats(id, veteran = false) {
+  const m = MONSTERS[id];
+  if (!veteran || !m) return m;
+  const V = CONFIG.veteran;
+  return {
+    ...m, veteran: true, name: `${m.name} ★`,
+    hp: Math.round(m.hp * V.hp), atk: Math.round(m.atk * V.atk), def: Math.round(m.def * V.def),
+    huntSec: Math.round(m.huntSec * V.time), coins: m.coins.map((c) => Math.round(c * V.coins)), xp: Math.round(m.xp * V.xp),
+    drops: m.drops.map((d) => (MATERIALS[d.item]?.rarity >= 3 ? { ...d, w: d.w * V.rareWeight } : d)),
+  };
+}
+
 export function monsterList(state) {
-  return Object.entries(MONSTERS).map(([id, m]) => ({ id, ...m, unlocked: isUnlocked(state, id), kills: state.stats.hunts[id] || 0 }));
+  return Object.entries(MONSTERS).map(([id, m]) => ({
+    id, ...m, unlocked: isUnlocked(state, id), kills: state.stats.hunts[id] || 0,
+    vetUnlocked: vetUnlocked(state, id), vetKills: vetKills(state, id),
+  }));
 }
 
 export function maxDefeatedTier(state) {
@@ -77,17 +99,18 @@ export function simulateCombat(fighters, monster, potions = 0, rng = Math.random
   return { success, outcome, rounds: round, faints, potionsUsed: potions - potionsLeft, party, log };
 }
 
-export function huntPreview(state, monsterId, hunterUids, potions = 0) {
+export function huntPreview(state, monsterId, hunterUids, potions = 0, veteran = false) {
   if (!hunterUids.length) return null;
   const fighters = fightersFor(state, hunterUids);
   const runs = CONFIG.hunt.previewRuns;
   let wins = 0;
-  for (let i = 0; i < runs; i++) if (simulateCombat(fighters, MONSTERS[monsterId], potions).success) wins += 1;
+  for (let i = 0; i < runs; i++) if (simulateCombat(fighters, monsterStats(monsterId, veteran), potions).success) wins += 1;
   return wins / runs;
 }
 
-export function huntStatus(state, monsterId, hunterUids, potions = 0) {
+export function huntStatus(state, monsterId, hunterUids, potions = 0, veteran = false) {
   if (!isUnlocked(state, monsterId)) return { ok: false, reason: 'Noch nicht freigeschaltet' };
+  if (veteran && !vetUnlocked(state, monsterId)) return { ok: false, reason: `Veteran ab ${CONFIG.veteran.unlockKills} Erlegungen` };
   if (!hunterUids.length) return { ok: false, reason: 'Wähle mindestens einen Jäger' };
   if (hunterUids.length > CONFIG.hunt.maxParty) return { ok: false, reason: `Höchstens ${CONFIG.hunt.maxParty} Jäger` };
   for (const uid of hunterUids) {
@@ -100,12 +123,12 @@ export function huntStatus(state, monsterId, hunterUids, potions = 0) {
   return { ok: true };
 }
 
-export function startHunt(state, monsterId, hunterUids, potions = 0) {
-  const status = huntStatus(state, monsterId, hunterUids, potions);
+export function startHunt(state, monsterId, hunterUids, potions = 0, veteran = false) {
+  const status = huntStatus(state, monsterId, hunterUids, potions, veteran);
   if (!status.ok) return status;
-  const m = MONSTERS[monsterId];
+  const m = monsterStats(monsterId, veteran);
   const exp = {
-    uid: nextUid(state), monsterId, party: [...hunterUids], potions,
+    uid: nextUid(state), monsterId, veteran: !!veteran, party: [...hunterUids], potions,
     startedAt: state.time, endsAt: state.time + m.huntSec * 1000, prevRooms: {},
   };
   for (const uid of hunterUids) {
@@ -128,28 +151,37 @@ export function tickExpeditions(state) {
 }
 
 export function resolveHunt(state, exp) {
-  const m = MONSTERS[exp.monsterId];
+  const m = monsterStats(exp.monsterId, exp.veteran);
   const hunters = exp.party.map((uid) => getHunter(state, uid)).filter(Boolean);
   const result = simulateCombat(fightersFor(state, hunters.map((h) => h.uid)), m, exp.potions, Math.random, true);
 
   const report = {
     uid: nextUid(state), monsterId: exp.monsterId, time: exp.endsAt, outcome: result.outcome,
     success: result.success, rounds: result.rounds, party: [], loot: {}, coins: 0, xp: 0,
-    potionsUsed: result.potionsUsed, log: result.log, seen: false,
+    potionsUsed: result.potionsUsed, log: result.log, seen: false, veteran: !!exp.veteran,
   };
   addResource(state, 'potions', exp.potions - result.potionsUsed);
 
   if (result.success) {
     report.coins = randInt(m.coins[0], m.coins[1]);
     addResource(state, 'coins', report.coins);
-    let rolls = CONFIG.hunt.rollsBase + hunters.length;
+    let rolls = CONFIG.hunt.rollsBase + hunters.length + (exp.veteran ? CONFIG.veteran.extraRolls : 0);
     for (const h of hunters) if (Math.random() < companionBonus(state, h, 'loot')) { rolls += 1; report.petLoot = (report.petLoot || 0) + 1; }
     for (let i = 0; i < rolls; i++) {
       const item = weightedPick(m.drops).item;
       addMat(state, item, 1);
       report.loot[item] = (report.loot[item] || 0) + 1;
     }
-    report.firstKill = !(state.stats.hunts[exp.monsterId] > 0);
+    report.firstKill = !exp.veteran && !(state.stats.hunts[exp.monsterId] > 0);
+    if (exp.veteran) {
+      state.stats.vetHunts ||= {};
+      state.stats.vetHunts[exp.monsterId] = (state.stats.vetHunts[exp.monsterId] || 0) + 1;
+      state.stats.vetHuntsTotal = (state.stats.vetHuntsTotal || 0) + 1;
+      if (Math.random() < CONFIG.veteran.chestChance) {
+        report.chest = m.tier >= 5 ? 'aeltesten' : 'jagd';
+        addChest(state, report.chest, 1);
+      }
+    }
     state.stats.hunts[exp.monsterId] = (state.stats.hunts[exp.monsterId] || 0) + 1;
     state.stats.huntsTotal += 1;
     report.xp = m.xp;

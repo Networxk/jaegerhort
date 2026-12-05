@@ -29,6 +29,9 @@ import { canWork, maxHp, attackPower, defensePower, dismissHunter } from '../js/
 import { COMPANIONS } from '../js/data/companions.js';
 import { addCompanion, assignCompanion, companionOf, companionGainXp, releaseCompanion, bonusLines } from '../js/systems/companions.js';
 import { applyEffects } from '../js/systems/effects.js';
+import { monsterStats, vetUnlocked, resolveHunt } from '../js/systems/expeditions.js';
+import { ACHIEVEMENTS } from '../js/data/achievements.js';
+import { ACHIEVEMENT_TYPES, checkAchievements, claimAchievement, claimableAchievements } from '../js/systems/achievements.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -105,7 +108,7 @@ test('Jagd: Vorschau, Start, Auflösung', () => {
 
 test('Balance: Starttrupp schafft Tier 1, aber nicht Tier 3', () => {
   const s = createNewGame(0);
-  const party = s.hunters.slice(0, 2).map((h) => h.uid);
+  const party = [...s.hunters].sort((a, b) => attackPower(s, b) - attackPower(s, a)).slice(0, 2).map((h) => h.uid);
   const f = fightersFor(s, party);
   let w1 = 0, w3 = 0;
   for (let i = 0; i < 300; i++) {
@@ -335,7 +338,7 @@ test('Begleiter: zuordnen, Boni, Stufen, Freilassen', () => {
   assert.ok(dismissHunter(s, b.uid).ok);
   assert.equal(pig.hunterUid, null, 'bleibt beim Fortschicken im Dorf');
   assert.ok(releaseCompanion(s, pig.uid).ok);
-  assert.equal(s.companions.length, 1);
+  assert.ok(!s.companions.includes(pig) && s.companions.includes(dog), 'nur der Frischling ist fort'); // Erkundung kann ein Jungtier bringen
 });
 
 test('Begleiter: aus Auftrag, Kiste und Erkundung', () => {
@@ -367,6 +370,59 @@ test('Migration: v3 erhält Begleiter-Liste', () => {
   assert.ok(Array.isArray(m.companions));
   simulate(m, 1000);
   assert.equal(m.explorations.length, 0);
+});
+
+test('Veteranen: Freischaltung, Werte, Belohnung', () => {
+  const s = createNewGame(0);
+  const v = monsterStats('dornenhauer', true);
+  const m = MONSTERS.dornenhauer;
+  assert.ok(v.hp > m.hp && v.atk > m.atk && v.huntSec > m.huntSec && v.coins[1] > m.coins[1]);
+  assert.equal(MONSTERS.dornenhauer.hp, m.hp, 'Original bleibt unverändert');
+  const party = s.hunters.slice(0, 4).map((h) => h.uid);
+  assert.equal(startHunt(s, 'dornenhauer', party, 0, true).ok, false, 'noch gesperrt');
+  s.stats.hunts.dornenhauer = CONFIG.veteran.unlockKills;
+  assert.ok(vetUnlocked(s, 'dornenhauer'));
+  // Starker Trupp, damit der Sieg sicher ist
+  for (const h of s.hunters) { h.level = 30; h.stats.STR = 10; h.stats.END = 10; h.hp = maxHp(s, h); }
+  const r = startHunt(s, 'dornenhauer', party, 0, true);
+  assert.ok(r.ok, r.reason);
+  assert.equal(r.exp.endsAt - r.exp.startedAt, v.huntSec * 1000);
+  const report = resolveHunt(s, r.exp);
+  assert.ok(report.success && report.veteran);
+  assert.equal(s.stats.vetHuntsTotal, 1);
+  const lootCount = Object.values(report.loot).reduce((a, b) => a + b, 0);
+  assert.ok(lootCount >= CONFIG.hunt.rollsBase + party.length + CONFIG.veteran.extraRolls, 'Extrabeute');
+  assert.equal(report.firstKill, false);
+});
+
+test('Erfolge: Daten, stille Erstprüfung, Meldung, Abholen', () => {
+  assert.equal(new Set(ACHIEVEMENTS.map((a) => a.id)).size, ACHIEVEMENTS.length, 'doppelte Erfolgs-IDs');
+  for (const a of ACHIEVEMENTS) {
+    assert.ok(ACHIEVEMENT_TYPES[a.type] || QUEST_TYPES[a.type], `${a.id}: unbekannter Typ ${a.type}`);
+    for (const id of Object.keys(a.reward.chests || {})) assert.ok(CHESTS[id], `${a.id}: Kiste ${id}`);
+  }
+  const s = createNewGame(0);
+  s.stats.huntsTotal = 5;
+  assert.equal(checkAchievements(s).length, 0, 'erster Aufruf meldet nichts');
+  assert.ok(claimableAchievements(s) >= 1, 'aber abholbar');
+  s.stats.explorations = 5;
+  const fresh = checkAchievements(s);
+  assert.ok(fresh.some((a) => a.id === 'explore_1'), 'neuer Erfolg gemeldet');
+  assert.equal(checkAchievements(s).length, 0, 'nur einmal');
+  const coins = s.resources.coins;
+  assert.ok(claimAchievement(s, 'hunts_1').ok);
+  assert.ok(s.resources.coins > coins);
+  assert.equal(claimAchievement(s, 'hunts_1').ok, false, 'nur einmal abholen');
+  assert.equal(claimAchievement(s, 'hunts_2').ok, false, 'noch nicht erreicht');
+});
+
+test('Migration: v4 erhält Erfolge und Veteranen-Zähler', () => {
+  const s = createNewGame(0);
+  const old = JSON.parse(JSON.stringify(s));
+  old.version = 4; delete old.achievements; delete old.stats.vetHunts; delete old.stats.vetHuntsTotal; delete old.stats.bestStreak;
+  const m = migrate(old);
+  assert.ok(m.achievements && m.stats.vetHunts && m.stats.vetHuntsTotal === 0);
+  checkAchievements(m);
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);

@@ -6,6 +6,7 @@ import { createNewGame } from './core/newgame.js';
 import { simulate, catchUp } from './core/sim.js';
 import { initUI, updateUI, showWelcome, showPendingEvent } from './ui/app.js';
 import { rollDay } from './systems/daily.js';
+import { checkAchievements } from './systems/achievements.js';
 import { showLoginModal } from './ui/panels/daily.js';
 
 function loop() {
@@ -22,6 +23,7 @@ function loop() {
     s.time = now; // Uhr wurde zurückgestellt
   }
   rollDay(s, now); // Mitternacht: neuer Login-Bonus und neue Tagesmissionen
+  checkAchievements(s); // neu erreichte Erfolge → Pop-up
   updateUI();
 }
 

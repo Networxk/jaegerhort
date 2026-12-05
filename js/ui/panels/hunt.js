@@ -3,8 +3,9 @@ import { game } from '../../game.js';
 import { CONFIG } from '../../config.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { MATERIALS } from '../../data/items.js';
+import { CHESTS } from '../../data/chests.js';
 import { getHunter } from '../../core/state.js';
-import { monsterList, isUnlocked, huntPreview, huntStatus, startHunt } from '../../systems/expeditions.js';
+import { monsterList, isUnlocked, huntPreview, huntStatus, startHunt, monsterStats, vetUnlocked, vetKills } from '../../systems/expeditions.js';
 import { attackPower, canWork } from '../../systems/hunters.js';
 import { h, btn, fmtDuration } from '../dom.js';
 import { openSheet, pushView, popView, toast, refreshSheet } from '../overlays.js';
@@ -14,7 +15,7 @@ import { unseenReports } from '../../systems/expeditions.js';
 import { unseenExploreReports } from '../../systems/explore.js';
 import { withPet } from '../../systems/companions.js';
 
-const sel = { monsterId: null, party: [], potions: 0 };
+const sel = { monsterId: null, party: [], potions: 0, veteran: false };
 const OUTCOME = { success: '🏆 Erfolg', fainted: '💫 Gescheitert', timeout: '⌛ Entkommen' };
 let tab = 'hunt';
 
@@ -34,9 +35,9 @@ export function openHuntSheet(startTab) {
       return h('div', {}, seg,
         s.expeditions.length > 0 && h('div', { class: 'section-title' }, 'Unterwegs'),
         s.expeditions.map((exp) => {
-          const m = MONSTERS[exp.monsterId];
+          const m = monsterStats(exp.monsterId, exp.veteran);
           const avatars = exp.party.map((uid) => getHunter(s, uid)).filter(Boolean).map((x) => withPet(s, x)).join('');
-          return h('div', { class: 'card' },
+          return h('div', { class: `card ${exp.veteran ? 'vet-card' : ''}` },
             h('div', { class: 'row' },
               h('span', { class: 'big-icon' }, m.icon),
               h('div', { class: 'grow' }, h('b', {}, m.name), h('div', { class: 'small muted' }, `${exp.party.length} Jäger · ${m.region}`)),
@@ -48,14 +49,14 @@ export function openHuntSheet(startTab) {
           class: `list-item ${r.seen ? '' : 'selected'}`, onClick: () => pushView(reportView(r.uid)),
         },
         h('div', { class: 'avatar' }, MONSTERS[r.monsterId]?.icon),
-        h('div', { class: 'grow' }, h('b', {}, MONSTERS[r.monsterId]?.name), h('div', { class: 'small muted' }, OUTCOME[r.outcome])),
+        h('div', { class: 'grow' }, h('b', {}, `${MONSTERS[r.monsterId]?.name}${r.veteran ? ' ★' : ''}`), h('div', { class: 'small muted' }, OUTCOME[r.outcome])),
         !r.seen && h('span', { class: 'tag gold' }, 'neu'))),
         h('div', { class: 'section-title' }, 'Monster'),
         monsterList(s).map((m) => h('button', {
           class: `list-item ${m.unlocked ? '' : 'disabled'}`,
           onClick: () => {
             if (!m.unlocked) { toast(`Erst ${MONSTERS[m.requires].name} erlegen.`); return; }
-            if (sel.monsterId !== m.id) { sel.monsterId = m.id; sel.party = []; sel.potions = 0; }
+            if (sel.monsterId !== m.id) { sel.monsterId = m.id; sel.party = []; sel.potions = 0; sel.veteran = false; }
             pushView(monsterView(m.id));
           },
         },
@@ -63,6 +64,7 @@ export function openHuntSheet(startTab) {
         h('div', { class: 'grow' },
           h('div', { class: 'row' }, h('b', {}, m.unlocked ? m.name : '???'), h('span', { class: 'tag' }, `Stufe ${m.tier}`)),
           h('div', { class: 'small muted' }, m.unlocked ? `${m.title} · ${m.region} · ${fmtDuration(m.huntSec)}` : `Erst ${MONSTERS[m.requires].name} erlegen`)),
+        m.vetUnlocked && h('span', { class: 'tag vet' }, `★ ${m.vetKills}`),
         m.kills > 0 && h('span', { class: 'tag good' }, `${m.kills}×`))));
     },
   });
@@ -74,18 +76,30 @@ function monsterView(id) {
     title: () => `${MONSTERS[id].icon} ${MONSTERS[id].name}`,
     render: () => {
       const s = game.state;
-      const m = MONSTERS[id];
       if (!isUnlocked(s, id)) return null;
+      if (sel.veteran && !vetUnlocked(s, id)) sel.veteran = false;
+      const m = monsterStats(id, sel.veteran);
+      const kills = s.stats.hunts[id] || 0;
       sel.party = sel.party.filter((uid) => { const x = getHunter(s, uid); return x && canWork(x); });
       sel.potions = Math.min(sel.potions, Math.floor(s.resources.potions));
       const totalW = m.drops.reduce((a, d) => a + d.w, 0);
-      const chance = huntPreview(s, id, sel.party, sel.potions);
-      const status = huntStatus(s, id, sel.party, sel.potions);
+      const chance = huntPreview(s, id, sel.party, sel.potions, sel.veteran);
+      const status = huntStatus(s, id, sel.party, sel.potions, sel.veteran);
       const candidates = s.hunters.filter((x) => canWork(x) || sel.party.includes(x.uid))
         .sort((a, b) => attackPower(s, b) - attackPower(s, a));
 
       return h('div', {},
-        h('div', { class: 'card' },
+        h('div', { class: 'seg' },
+          h('button', { class: sel.veteran ? '' : 'active', onClick: () => { sel.veteran = false; refreshTop(); } }, 'Normal'),
+          h('button', {
+            class: `vet-btn ${sel.veteran ? 'active' : ''} ${vetUnlocked(s, id) ? '' : 'locked'}`,
+            onClick: () => {
+              if (!vetUnlocked(s, id)) { toast(`★ Veteran ab ${CONFIG.veteran.unlockKills} Erlegungen (${kills}/${CONFIG.veteran.unlockKills})`); return; }
+              sel.veteran = true; refreshTop();
+            },
+          }, vetUnlocked(s, id) ? `★ Veteran (${vetKills(s, id)}×)` : `🔒 Veteran ${Math.min(kills, CONFIG.veteran.unlockKills)}/${CONFIG.veteran.unlockKills}`)),
+        h('div', { class: `card ${sel.veteran ? 'vet-card' : ''}` },
+          sel.veteran && h('div', { class: 'vet-note small' }, `★ Veteran: viel stärker, dafür doppelte Münzen, ${CONFIG.veteran.extraRolls} Extrabeute, öfter Seltenes und ${Math.round(CONFIG.veteran.chestChance * 100)} % Chance auf eine Kiste.`),
           h('div', { class: 'small muted' }, `${m.title} · ${m.region}`),
           h('p', { class: 'small', style: { margin: '6px 0' } }, m.desc),
           h('div', { class: 'row wrap small' },
@@ -124,8 +138,8 @@ function monsterView(id) {
           h('span', { class: `chance ${chance == null ? '' : chance >= 0.75 ? 'good' : chance >= 0.4 ? 'mid' : 'bad'}` },
             chance == null ? '–' : `${Math.round(chance * 100)} %`)),
 
-        btn(status.ok ? '🏹 Jagd starten' : status.reason, () => {
-          const r = startHunt(s, id, sel.party, sel.potions);
+        btn(status.ok ? (sel.veteran ? '★ Veteranenjagd starten' : '🏹 Jagd starten') : status.reason, () => {
+          const r = startHunt(s, id, sel.party, sel.potions, sel.veteran);
           if (r.ok) { sel.party = []; sel.potions = 0; popView(); } else toast(r.reason, 'warn');
         }, { cls: 'block', disabled: !status.ok }));
     },
@@ -141,11 +155,12 @@ function reportView(uid) {
       const r = s.reports.find((x) => x.uid === uid);
       if (!r) return null;
       r.seen = true;
-      const m = MONSTERS[r.monsterId];
+      const m = monsterStats(r.monsterId, r.veteran);
       return h('div', {},
-        h('div', { class: 'card center' },
+        h('div', { class: `card center ${r.veteran ? 'vet-card' : ''}` },
           h('div', { class: 'big-icon' }, m.icon),
           h('h3', {}, `${m.name}: ${OUTCOME[r.outcome]}`),
+          r.chest && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, `${CHESTS[r.chest].icon} ${CHESTS[r.chest].name} erbeutet!`),
           h('div', { class: 'small muted' }, `${r.rounds} Runden · ${r.potionsUsed} Tränke verbraucht`),
           r.firstKill && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, 'Erstes Mal erlegt – neues Monster freigeschaltet!')),
         r.success && h('div', { class: 'card' }, h('b', {}, 'Beute'),

@@ -4,7 +4,7 @@
 export const CONFIG = {
   gameTitle: 'Jägerhort',
   saveKey: 'jaegerhort-save',
-  saveVersion: 4,
+  saveVersion: 5,
   autosaveSec: 10,
   offlineMaxHours: 8,     // so viel Abwesenheit wird maximal nachgerechnet
   offlineStepSec: 5,      // Schrittweite der Nachberechnung
@@ -50,6 +50,17 @@ export const CONFIG = {
     potionHeal: 0.5,
     rollsBase: 2,               // Beutewürfe = rollsBase + Anzahl Jäger
     previewRuns: 200,           // Simulationen für die Erfolgschance
+  },
+
+  // Veteranen: stärkere Version eines Monsters, frei nach unlockKills Erlegungen
+  veteran: {
+    unlockKills: 3,
+    hp: 2.2, atk: 1.5, def: 1.5,  // Faktoren auf die Werte des Monsters
+    time: 1.3,                    // Jagddauer
+    coins: 2, xp: 1.8,
+    extraRolls: 2,                // zusätzliche Beutewürfe
+    rareWeight: 3,                // seltene Beute dreimal so häufig
+    chestChance: 0.35,            // Chance auf eine Kiste (ab Stufe 5 eine Ältestenkiste)
   },
 
   // Überfälle und Zufallsereignisse

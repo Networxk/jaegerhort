@@ -15,6 +15,7 @@ import { claimableCount } from '../systems/quests.js';
 import { sendHelpers, defenders } from '../systems/incidents.js';
 import { currentEvent, choiceAvailable, resolveEvent } from '../systems/events.js';
 import { claimableDailyCount } from '../systems/daily.js';
+import { claimableAchievements } from '../systems/achievements.js';
 import { totalChests } from '../systems/chests.js';
 import { showLoginModal } from './panels/daily.js';
 import { h, amountsView, flyText, fmtDuration, bar } from './dom.js';
@@ -90,9 +91,11 @@ export function initUI() {
   on('report', (r) => {
     const m = MONSTERS[r.monsterId];
     if (!r.success) { banner({ icon: '💫', title: 'Jagd gescheitert', sub: `${m.name} war zu stark`, kind: 'info', ms: 1800 }); return; }
-    banner(r.firstKill
-      ? { icon: m.icon, title: 'Erstmals erlegt!', sub: `${m.name} besiegt – ein neues Monster und Gebiet warten`, kind: 'gold', ms: 2800 }
-      : { icon: m.icon, title: 'Jagd erfolgreich!', sub: `${m.name} erlegt – der Trupp kehrt heim`, kind: 'gold' });
+    banner(r.veteran
+      ? { icon: m.icon, title: '★ Veteran erlegt!', sub: `${m.name} besiegt${r.chest ? ' – mit Kiste!' : ''}`, kind: 'gold', ms: 2800 }
+      : r.firstKill
+        ? { icon: m.icon, title: 'Erstmals erlegt!', sub: `${m.name} besiegt – ein neues Monster und Gebiet warten`, kind: 'gold', ms: 2800 }
+        : { icon: m.icon, title: 'Jagd erfolgreich!', sub: `${m.name} erlegt – der Trupp kehrt heim`, kind: 'gold' });
     confettiAt(document.querySelector('#nav [data-tab="hunt"]'), 16);
   });
   on('incident', (inc) => {
@@ -104,6 +107,10 @@ export function initUI() {
   on('incidentWon', ({ monsterId, coins }) => {
     banner({ icon: '🛡️', title: 'Dorf verteidigt!', sub: `${MONSTERS[monsterId].name} vertrieben · +${coins} 🪙`, kind: 'victory' });
     confetti();
+  });
+  on('achievement', (a) => {
+    banner({ icon: a.icon, title: 'Erfolg erreicht!', sub: `${a.title} – Belohnung unter 📜 Aufträge → Erfolge`, kind: 'gold', ms: 2600 });
+    updateBadges();
   });
   on('companion', (c) => showNewCompanion(c, () => {
     openHuntersSheet();
@@ -140,7 +147,7 @@ function updateBadges() {
     lastBadge[tab] = n;
   };
   set('hunt', unseenReports(s) + unseenExploreReports(s));
-  set('quests', claimableCount(s) + claimableDailyCount(s));
+  set('quests', claimableCount(s) + claimableDailyCount(s) + claimableAchievements(s));
   set('inventory', totalChests(s));
 }
 

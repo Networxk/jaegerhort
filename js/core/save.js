@@ -22,6 +22,13 @@ const MIGRATIONS = {
     data.companions ||= [];
     for (const e of data.explorations || []) e.loot.companions ||= [];
   },
+  // v4 → v5: Veteranen-Monster und Erfolge
+  4: (data) => {
+    data.stats.vetHunts ||= {};
+    data.stats.vetHuntsTotal ??= 0;
+    data.stats.bestStreak ??= data.daily?.streak || 0;
+    data.achievements ||= { claimed: [], notified: [], ready: false };
+  },
 };
 
 export function migrate(data) {
