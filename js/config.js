@@ -39,6 +39,7 @@ export const CONFIG = {
   foodPerHunterPerMin: 1.0,
   hpRegenPctPerMin: 8,
   downRecoverPct: 0.5,          // ab diesem HP-Anteil ist ein Ohnmächtiger wieder einsatzbereit
+  herbHealing: { speed: 2, hpPerHerb: 5 }, // mit Kräutern im Lager heilen Jäger doppelt so schnell; 1 Kraut = 5 LP
   morale: { start: 70, matchPerMin: 1, workPerMin: 0.2, idlePerMin: -0.5, hungryPerMin: -4, collectBonus: 1 },
 
   // Jagd
@@ -103,6 +104,6 @@ export const CONFIG = {
   // Login-Bonus, Tagesmissionen, Kisten
   daily: {
     missionCount: 3,
-    rewardScalePerTier: 0.4,    // Belohnungen wachsen je erlegter Monsterstufe um 40 %
+    rewardScalePerTier: 0.3,    // Belohnungen wachsen je erlegter Monsterstufe um 30 %
   },
 };

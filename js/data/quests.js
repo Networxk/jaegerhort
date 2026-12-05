@@ -17,7 +17,7 @@
 // Belohnungen können auch companions: { id: Anzahl } enthalten (data/companions.js).
 
 export const QUESTS = [
-  { id: 'q_food', title: 'Erste Ernte', text: 'Sammle 50 Proviant. Tippe dafür auf die Blase über der Garküche.', type: 'collect', target: 'food', amount: 50, reward: { resources: { coins: 100 } } },
+  { id: 'q_food', title: 'Erste Ernte', text: 'Sammle 50 Proviant. Die Garküche liefert ihn von selbst ins Lager – sorge dafür, dass dort Jäger arbeiten.', type: 'collect', target: 'food', amount: 50, reward: { resources: { coins: 100 } } },
   { id: 'q_equip', title: 'Bewaffnet', text: 'Rüste 2 Jäger mit einer Waffe aus (Jäger → Jäger antippen).', type: 'equip', amount: 2, reward: { resources: { coins: 100, potions: 2 } } },
   { id: 'q_mine', title: 'Tief im Fels', text: 'Baue eine Erzmine.', type: 'build', target: 'mine', amount: 1, reward: { resources: { coins: 150 } } },
   { id: 'q_hunt1', title: 'Erste Jagd', text: 'Erlege einen Dornenhauer.', type: 'hunt', target: 'dornenhauer', amount: 1, reward: { resources: { coins: 200, potions: 2 } } },

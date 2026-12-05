@@ -6,6 +6,7 @@
 //   stat        Jäger-Wert, der die Arbeit beschleunigt (siehe data/resources.js)
 //   produces    Ertrag pro Zyklus und Modul auf Stufe 1. Sonderfall 'recruit' = ein neuer Jäger
 //   consumes    Verbrauch pro Zyklus und Modul (optional)
+//   autoCollect Ertrag geht ohne Ernten direkt ins Lager (auch offline)
 //   cycleSec    Zyklusdauer bei voller Besetzung mit Wert 5
 //   trainSec    nur Training: Grundzeit pro Punkt (wird mit dem aktuellen Wert multipliziert)
 //   workersPerModule  optional, sonst CONFIG.workersPerModule
@@ -29,15 +30,15 @@ export const ROOMS = {
   },
   kitchen: {
     name: 'Garküche', icon: '🍲', color: '#b4532a', kind: 'production', stat: 'DEX',
-    desc: 'Hier wird Wildbret zu Proviant verarbeitet. Jeder Jäger isst ständig mit.',
-    produces: { food: 10 }, cycleSec: 30,
+    desc: 'Hier wird Wildbret zu Proviant verarbeitet. Liefert von selbst ins Lager – auch wenn du nicht da bist. Jeder Jäger isst ständig mit.',
+    produces: { food: 6 }, cycleSec: 30, autoCollect: true,
     mergeable: true, buildable: true, maxLevel: 3,
     cost: { coins: 100 }, upgradeCost: [{ coins: 250 }, { coins: 750, ore: 30 }], unlockPop: 0,
   },
   garden: {
     name: 'Kräutergarten', icon: '🌿', color: '#4f7f34', kind: 'production', stat: 'INT',
-    desc: 'Heilkräuter für Tränke und das Lazarett.',
-    produces: { herbs: 8 }, cycleSec: 40,
+    desc: 'Heilkräuter für das Lazarett. Verletzte Jäger heilen mit Kräutern im Lager dreimal so schnell.',
+    produces: { herbs: 6 }, cycleSec: 40,
     mergeable: true, buildable: true, maxLevel: 3,
     cost: { coins: 120 }, upgradeCost: [{ coins: 300 }, { coins: 900, ore: 30 }], unlockPop: 0,
   },

@@ -69,12 +69,34 @@ test('Neues Spiel startet sinnvoll', () => {
   assert.ok(s.hunters.some((h) => h.roomUid), 'jemand arbeitet');
 });
 
-test('Produktion läuft und lässt sich ernten', () => {
+test('Produktion: Garküche liefert selbst, Garten wird geerntet', () => {
   const s = createNewGame(0);
-  simulate(s, 120);
-  const got = collectAll(s);
-  assert.ok(Object.keys(got).length > 0, 'etwas geerntet');
-  assert.ok(s.stats.collected.food > 0 || s.stats.collected.herbs > 0);
+  const kitchen = s.rooms.find((r) => r.type === 'kitchen');
+  const garden = s.rooms.find((r) => r.type === 'garden');
+  for (const room of [kitchen, garden]) {
+    if (!room.workers.length) assert.ok(assignHunter(s, s.hunters.find((h) => !h.roomUid || h.roomUid !== kitchen.uid).uid, room.uid).ok);
+  }
+  simulate(s, 900);
+  assert.ok((s.stats.collected.food || 0) > 0, 'Proviant kam automatisch');
+  assert.equal(kitchen.ready, null, 'keine Ernteblase an der Garküche');
+  assert.ok(garden.ready?.herbs > 0, 'Garten wartet auf Ernte');
+  assert.ok(collectAll(s).herbs > 0);
+});
+
+test('Balance: 18 Jäger mit 2 Küchen (Stufe 2 und 3) hungern nicht, auch offline', () => {
+  const s = createNewGame(0);
+  while (s.hunters.length < 18) s.hunters.push(createHunter(s));
+  s.resources.coins = 99999; s.resources.ore = 999;
+  s.floors = 6;
+  const k2 = buildRoom(s, 'kitchen', 3, 0).room; upgradeRoom(s, k2);
+  s.rooms.find((r) => r.type === 'kitchen' && r !== k2).level = 3;
+  for (const room of s.rooms.filter((r) => r.type === 'kitchen')) {
+    for (const h of s.hunters.filter((x) => !x.roomUid).slice(0, 2)) assignHunter(s, h.uid, room.uid);
+  }
+  s.resources.food = 100;
+  const summary = catchUp(s, 8 * 3600 * 1000);
+  assert.ok(summary.simulated > 0);
+  assert.equal(s.hungry, false, `Proviant nach 8 h offline: ${Math.round(s.resources.food)}`);
 });
 
 test('Bauen, Verschmelzen und Ausbauen', () => {

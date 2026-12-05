@@ -42,11 +42,20 @@ Stand: 2026-12-03
 - Erfolge: 49 Stück (16 Gruppen à 3 Stufen + Drachentöter), Pop-up beim Erreichen, Belohnung im Reiter „Erfolge“; alter Spielstand wird beim ersten Start still eingelesen (keine Pop-up-Flut)
 - Spielstand-Version 5, Service Worker v6; 27 Logiktests bestehen (30 Läufe)
 
+## v0.6 Balancing (2026-12-05)
+- Rückmeldung: 18 Jäger, 2 Garküchen (Stf. 2 und 3) → Proviant immer am Minimum; Kräuter schnell voll
+- Ursache: Verbrauch läuft auch offline weiter (18/min), Küchen liefern nur beim Ernten und füllen sich offline nur einmal
+- Neu: `tools/balance.js` (Test-Spieler, 3 Sitzungen/Tag, offline dazwischen)
+- Vorher (Simulation, Tag 10, 18 Jäger): Proviant beim Öffnen immer 0, Kräuter 60–90 % der Zeit voll
+- Änderungen: Garküche liefert automatisch (`autoCollect`), Ertrag 10 → 6; Kräuter beschleunigen Heilung (×2, 1 Kraut = 5 LP); Kräutergarten 8 → 6; Belohnungswachstum je Monsterstufe 40 % → 30 %
+- Nachher: kein Hunger, Proviant beim Öffnen voll mit ~6–8 Küchen-Stufen für 18 Jäger; Kräuter nie am Limit; Tränke voll
+- Offen: Münzen häufen sich ab Tag ~10 an (Test-Spieler gibt wenig aus) → Ausgabemöglichkeiten nötig (Ausrüstung verbessern, Händler)
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)
 - Inhalte als Daten in `js/data/`, Logik in `js/systems/` ohne DOM (testbar)
-- Räume müssen von Hand geerntet werden; offline füllt sich jeder Raum nur einmal
+- Räume müssen von Hand geerntet werden; offline füllt sich jeder Raum nur einmal – Ausnahme Garküche (liefert automatisch, sonst verhungert das Dorf offline)
 - Service Worker „Netz zuerst“: online immer die neueste Version
 
 ## GitHub Pages (Stand 2026-12-05)

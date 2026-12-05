@@ -66,6 +66,7 @@ export function tickRooms(state, dt) {
 }
 
 function tickProduction(state, room, dt) {
+  if (room.ready && ROOMS[room.type].autoCollect) collectRoom(state, room, { silent: true }); // ältere Spielstände
   if (room.ready) return;
   const dur = cycleDuration(state, room);
   if (!Number.isFinite(dur)) return;
@@ -80,6 +81,10 @@ function tickProduction(state, room, dt) {
   room.blocked = null;
   room.progress = 0;
   room.ready = cycleOutput(room);
+  if (ROOMS[room.type].autoCollect) {
+    const got = collectRoom(state, room, { silent: true });
+    if (got) emit('autoCollect', { roomUid: room.uid, got });
+  }
 }
 
 function tickTraining(state, room, dt) {

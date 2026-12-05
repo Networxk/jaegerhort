@@ -93,6 +93,14 @@ function spawnWalkers(avatars, dir) {
   sky.walkers.append(el);
   setTimeout(() => el.remove(), 6500);
 }
+// Garküche liefert von selbst: Proviant fliegt sichtbar in die Leiste.
+on('autoCollect', ({ roomUid, got }) => {
+  const refs = roomEls.get(roomUid);
+  if (!refs || document.hidden) return;
+  const r = refs.el.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > window.innerHeight) return; // nicht sichtbar
+  flyGains(got, { x: r.left + r.width * 0.75, y: r.top + r.height * 0.4 });
+});
 on('depart', ({ avatars }) => spawnWalkers(avatars, 'out'));
 on('arrive', ({ avatars }) => spawnWalkers(avatars, 'in'));
 

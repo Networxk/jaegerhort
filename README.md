@@ -18,6 +18,12 @@ Logiktests (ohne Browser):
 npm test
 ```
 
+Balancing-Simulation (ein Test-Spieler spielt 30 Tage mit 3 Sitzungen täglich, Ausgabe: Proviant, Hunger, Kräuter, Tränke, Münzen):
+
+```powershell
+node tools/balance.js 30 3
+```
+
 ## Aufs iPhone
 
 **Zum Testen über das WLAN:**
@@ -51,7 +57,8 @@ Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gib
 
 - **Räume** bauen: auf ein `+` tippen. Gleiche Räume nebeneinander verschmelzen zu größeren Räumen mit mehr Plätzen.
 - **Jäger zuweisen:** Raum antippen → „Jäger zuweisen“. Jeder Raum nutzt einen Wert (Stärke, Geschick, Ausdauer, Wissen, Charisma). Je höher der Wert, desto schneller die Arbeit.
-- **Ernten:** Ist ein Raum fertig, erscheint eine Blase. Antippen sammelt den Ertrag ein. Stehen mehrere bereit, erntet der Korb unten rechts alles auf einmal.
+- **Ernten:** Ist ein Raum fertig, erscheint eine Blase. Antippen sammelt den Ertrag ein. Stehen mehrere bereit, erntet der Korb unten rechts alles auf einmal. Ausnahme: Die **Garküche liefert Proviant von selbst** ins Lager, auch wenn die App zu ist. Faustregel: etwa 1 Küchen-Stufe (Module × Ausbaustufe) pro 3 Jäger.
+- **Kräuter:** Verletzte Jäger heilen im Dorf doppelt so schnell, solange Kräuter im Lager sind, und verbrauchen sie dabei. Das Lazarett braut daraus Heiltränke.
 - **Jagd:** Monster wählen, bis zu 4 Jäger und Heiltränke mitgeben, Erfolgschance prüfen, losschicken. Jagden laufen in Echtzeit weiter, auch wenn die App zu ist.
 - **Schmiede:** Aus Monster-Materialien Waffen und Rüstungen herstellen und im Jäger-Menü anlegen.
 - **Überfälle:** Ab und zu dringt ein Monster ein. Jäger im betroffenen Raum kämpfen automatisch, „Hilfe“ schickt Verstärkung.

@@ -12,7 +12,7 @@ export function on(name, fn) {
 }
 
 export function emit(name, data) {
-  if (muted && name === 'toast') return;
+  if (muted && (name === 'toast' || name === 'autoCollect')) return;
   for (const fn of listeners[name] || []) fn(data);
 }
 

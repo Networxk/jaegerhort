@@ -200,7 +200,18 @@ export function tickHunters(state, dt) {
   for (const h of state.hunters) {
     if (h.expUid) continue;
     const mh = maxHp(state, h);
-    if (!hungry && h.hp < mh) h.hp = Math.min(mh, h.hp + mh * (CONFIG.hpRegenPctPerMin / 100) * min);
+    if (!hungry && h.hp < mh) {
+      let heal = mh * (CONFIG.hpRegenPctPerMin / 100) * min;
+      // Kräuter im Lager beschleunigen die Heilung und werden dabei verbraucht.
+      const H = CONFIG.herbHealing;
+      if (state.resources.herbs > 0) {
+        const extra = Math.min(heal * (H.speed - 1), mh - h.hp - heal);
+        const herbs = Math.min(state.resources.herbs, Math.max(0, extra) / H.hpPerHerb);
+        state.resources.herbs -= herbs;
+        heal += herbs * H.hpPerHerb;
+      }
+      h.hp = Math.min(mh, h.hp + heal);
+    }
     if (h.down && h.hp >= mh * CONFIG.downRecoverPct) {
       h.down = false;
       emit('toast', { text: `${h.avatar} ${h.name} ist wieder auf den Beinen.` });
