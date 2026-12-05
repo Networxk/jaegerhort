@@ -20,6 +20,8 @@ import { hudChip, bumpRes } from './hud.js';
 import { openRoomSheet } from './panels/room.js';
 import { openBuildSheet } from './panels/build.js';
 import { openHuntSheet } from './panels/hunt.js';
+import { openTraderSheet } from './panels/trader.js';
+import { traderAvailable, traderState } from '../systems/trader.js';
 
 const roomEls = new Map();
 const prevRooms = new Map(); // Stand der letzten Darstellung: erkennt neue Räume, Ausbauten, neue Arbeiter
@@ -56,6 +58,9 @@ function skyPhase(hour) {
 function buildSurface() {
   sky.walkers = h('div', { class: 'walkers' });
   sky.away = h('button', { class: 'away-pill hidden', onClick: () => openHuntSheet(game.state.explorations.length ? 'explore' : 'hunt') });
+  sky.cartBadge = h('i', { class: 'cart-badge hidden' }, '!');
+  sky.cart = h('button', { class: 'trader-cart hidden', 'aria-label': 'Fahrender Händler', onClick: () => openTraderSheet() },
+    h('span', { class: 'cart-body' }, '🐴🛒'), sky.cartBadge);
   const birds = h('div', { class: 'birds' });
   birds.innerHTML = BIRDS_SVG;
   sky.el = h('div', { class: 'surface' },
@@ -67,7 +72,7 @@ function buildSurface() {
   sky.el.append(
     h('span', { class: 'torch t1' }, '🔥'), h('span', { class: 'torch t2' }, '🔥'),
     h('h1', {}, CONFIG.gameTitle), h('div', { class: 'sub' }, 'Jägerdorf am Rand der Wildnis'),
-    sky.walkers, sky.away);
+    sky.walkers, sky.cart, sky.away);
   sky.phase = null;
 }
 
@@ -84,6 +89,9 @@ function updateSurface() {
   sky.away.classList.toggle('hidden', !hunts && !trips);
   const text = [hunts && `🏹 ${hunts}`, trips && `🧭 ${trips}`].filter(Boolean).join('  ');
   if (sky.away.textContent !== text) sky.away.textContent = text;
+  const trader = traderAvailable(s);
+  sky.cart.classList.toggle('hidden', !trader);
+  sky.cartBadge.classList.toggle('hidden', !trader || traderState(s).seen);
 }
 
 // Jäger laufen durchs Tor hinaus (out) oder kommen heim (in).

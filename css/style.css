@@ -470,6 +470,30 @@ textarea { width: 100%; min-height: 90px; border-radius: 10px; border: 1px solid
 @keyframes alarm { 50% { color: #fff; text-shadow: 0 0 14px #ff5a3c; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ── Ausrüstung verbessern ──────────────────────── */
+.gear-hero { text-align: center; padding-top: 14px; }
+.gear-big { font-size: 60px; line-height: 1.1; display: inline-block; animation: floaty 3.5s ease-in-out infinite; }
+.gear-big.forged { animation: forged .7s cubic-bezier(.3,1.6,.5,1); }
+@keyframes forged { 0% { transform: scale(1); filter: brightness(1); } 30% { transform: scale(1.35) rotate(-8deg); filter: brightness(2.2) drop-shadow(0 0 18px #ffd36a); } 100% { transform: none; filter: none; } }
+.gear-stars { color: var(--gold); letter-spacing: 2px; margin: 2px 0 4px; font-size: 15px; }
+.plus-3 .gear-big, .plus-4 .gear-big { filter: drop-shadow(0 0 8px rgba(255,210,100,.7)); }
+.plus-5 .gear-big { filter: drop-shadow(0 0 12px rgba(255,190,60,1)); }
+.avatar.plus-3, .avatar.plus-4 { filter: drop-shadow(0 0 4px rgba(255,210,100,.8)); }
+.avatar.plus-5 { filter: drop-shadow(0 0 6px rgba(255,180,50,1)); }
+.upgrade-arrow { font-size: 14px; }
+.upgrade-arrow .up { color: var(--good); font-size: 16px; }
+
+/* ── Fahrender Händler ──────────────────────────── */
+.trader-cart { position: absolute; left: 24%; bottom: 1px; z-index: 3; font-size: 20px; padding: 0; }
+.trader-cart .cart-body { display: inline-block; animation: cartBob 2.2s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes cartBob { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-3deg) translateY(-1px); } }
+.cart-badge { position: absolute; top: -8px; right: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--bad); color: #fff; font: 800 11px/16px system-ui; font-style: normal; text-align: center; animation: badgePop .5s cubic-bezier(.3,1.8,.5,1), pillPulse 1.6s 1s ease-in-out infinite; }
+.trader-hero { display: flex; gap: 10px; align-items: center; background: linear-gradient(135deg, #3d2c1c, #2a1d14); box-shadow: inset 0 0 0 1px var(--line); }
+.trader-face { font-size: 44px; animation: petIdle2 3s ease-in-out infinite; }
+.speech { margin-top: 4px; padding: 5px 8px; border-radius: 10px 10px 10px 2px; background: rgba(255,236,200,.12); color: #f3e6cc; font-style: italic; }
+.offer .offer-icon { font-size: 30px; width: 38px; text-align: center; flex-shrink: 0; }
+.offer.sold { opacity: .5; }
+
 /* ── Veteranen ──────────────────────────────────── */
 .tag.vet { background: linear-gradient(#6a2a8a, #42165a); color: #f3d6ff; }
 .vet-card { background: linear-gradient(135deg, #3a2040, #2a1730); box-shadow: inset 0 0 0 1px rgba(214,140,255,.55), 0 0 14px rgba(170,90,230,.25); }

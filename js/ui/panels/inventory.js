@@ -5,11 +5,14 @@ import { GEAR, MATERIALS, SLOT_NAMES } from '../../data/items.js';
 import { resourceCaps } from '../../systems/economy.js';
 import { equippedBy, gearValue, sellGear, sellMat } from '../../systems/inventory.js';
 import { h, btn, fmt } from '../dom.js';
-import { openSheet, refreshSheet, toast } from '../overlays.js';
+import { openSheet, refreshSheet, toast, pushView } from '../overlays.js';
 import { gearStatsText } from './common.js';
 import { CHESTS } from '../../data/chests.js';
 import { chestCount, totalChests } from '../../systems/chests.js';
 import { openChestUI } from './daily.js';
+import { gearView } from './gear.js';
+import { traderTab } from './trader.js';
+import { gearName, gearPower, gearPlus } from '../../systems/gear.js';
 
 let tab = 'gear';
 
@@ -22,11 +25,13 @@ export function openInventorySheet() {
       const s = game.state;
       const caps = resourceCaps(s);
       const seg = h('div', { class: 'seg' },
-        [['chests', `Kisten${totalChests(s) ? ` (${totalChests(s)})` : ''}`], ['gear', 'Ausrüstung'], ['mats', 'Material'], ['res', 'Vorräte']].map(([id, label]) =>
+        [['chests', `Kisten${totalChests(s) ? ` (${totalChests(s)})` : ''}`], ['gear', 'Ausrüstung'], ['mats', 'Material'], ['res', 'Vorräte'], ['trader', '🛒']].map(([id, label]) =>
           h('button', { class: tab === id ? 'active' : '', onClick: () => { tab = id; refreshSheet(); } }, label)));
 
       let content;
-      if (tab === 'chests') {
+      if (tab === 'trader') {
+        content = traderTab(s);
+      } else if (tab === 'chests') {
         content = h('div', {},
           Object.entries(CHESTS).map(([id, c]) => {
             const n = chestCount(s, id);
@@ -51,19 +56,16 @@ export function openInventorySheet() {
             btn('Verkaufen', () => { const r = sellMat(s, id, 1); if (r.ok) toast(`+${r.value} 🪙`); }, { cls: 'secondary small' }));
         }) : h('div', { class: 'card muted' }, 'Noch keine Materialien. Geh auf die Jagd!');
       } else {
-        const gear = [...s.inventory.gear].sort((a, b) => GEAR[a.id].slot.localeCompare(GEAR[b.id].slot) || (GEAR[b.id].atk || GEAR[b.id].def) - (GEAR[a.id].atk || GEAR[a.id].def));
+        const gear = [...s.inventory.gear].sort((a, b) => GEAR[a.id].slot.localeCompare(GEAR[b.id].slot) || gearPower(b) - gearPower(a));
         content = gear.length ? gear.map((g) => {
           const owner = equippedBy(s, g.uid);
-          return h('div', { class: 'list-item' },
-            h('div', { class: 'avatar' }, GEAR[g.id].icon),
-            h('div', { class: 'grow' }, h('b', {}, GEAR[g.id].name),
-              h('div', { class: 'small muted' }, `${SLOT_NAMES[GEAR[g.id].slot]} · ${gearStatsText(g.id)}`)),
-            owner
-              ? h('span', { class: 'tag good' }, `${owner.avatar} ${owner.name}`)
-              : btn(`${gearValue(g.id)} 🪙`, () => {
-                if (confirm(`${GEAR[g.id].name} für ${gearValue(g.id)} Münzen verkaufen?`)) { const r = sellGear(s, g.uid); if (!r.ok) toast(r.reason, 'warn'); }
-              }, { cls: 'secondary small' }));
+          return h('button', { class: 'list-item', onClick: () => pushView(gearView(g.uid)) },
+            h('div', { class: `avatar plus-${gearPlus(g)}` }, GEAR[g.id].icon),
+            h('div', { class: 'grow' }, h('b', {}, gearName(g)),
+              h('div', { class: 'small muted' }, `${SLOT_NAMES[GEAR[g.id].slot]} · ${gearStatsText(g)}`)),
+            owner ? h('span', { class: 'tag good' }, `${owner.avatar} ${owner.name}`) : h('span', { class: 'muted' }, '🔨 ›'));
         }) : h('div', { class: 'card muted' }, 'Keine Ausrüstung vorhanden.');
+        if (gear.length) content = [h('div', { class: 'small muted', style: { margin: '0 2px 8px' } }, 'Antippen zum Verbessern (+1 bis +5) oder Verkaufen.'), content];
       }
       return h('div', {}, seg, content);
     },

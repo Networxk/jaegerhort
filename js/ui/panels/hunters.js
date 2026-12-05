@@ -17,6 +17,7 @@ import { hunterRow, gearStatsText, gearLine } from './common.js';
 import { companionsView, hunterPetPicker } from './companions.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { companionOf, bonusLines } from '../../systems/companions.js';
+import { gearPower, gearName } from '../../systems/gear.js';
 
 const fail = (r) => { if (!r.ok) toast(r.reason, 'warn'); return r.ok; };
 const ORDER = { down: 0, idle: 1, working: 2, hunting: 3, exploring: 3 };
@@ -112,7 +113,7 @@ function gearPickerView(uid, slot) {
       const x = getHunter(s, uid);
       if (!x) return null;
       const items = s.inventory.gear.filter((g) => GEAR[g.id].slot === slot)
-        .sort((a, b) => (GEAR[b.id].atk || GEAR[b.id].def || 0) - (GEAR[a.id].atk || GEAR[a.id].def || 0));
+        .sort((a, b) => gearPower(b) - gearPower(a));
       return h('div', {},
         x[slot] && btn('Ablegen', () => { if (fail(unequip(s, uid, slot))) popView(); }, { cls: 'secondary block' }),
         !items.length && h('div', { class: 'card muted' }, 'Keine passende Ausrüstung im Lager. Baue eine Schmiede!'),
@@ -123,7 +124,7 @@ function gearPickerView(uid, slot) {
             onClick: () => { if (fail(equip(s, uid, g.uid))) popView(); },
           },
           h('div', { class: 'avatar' }, GEAR[g.id].icon),
-          h('div', { class: 'grow' }, h('b', {}, GEAR[g.id].name), h('div', { class: 'small muted' }, gearStatsText(g.id))),
+          h('div', { class: 'grow' }, h('b', {}, gearName(g)), h('div', { class: 'small muted' }, gearStatsText(g))),
           owner && h('span', { class: 'tag' }, owner.uid === uid ? 'angelegt' : owner.name));
         }));
     },

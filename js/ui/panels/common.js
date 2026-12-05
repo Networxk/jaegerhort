@@ -6,6 +6,7 @@ import { matCount } from '../../systems/inventory.js';
 import { h, bar } from '../dom.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { companionOf } from '../../systems/companions.js';
+import { gearAtk, gearDef, gearName } from '../../systems/gear.js';
 
 export function statsMini(state, hunter, highlight) {
   return h('div', { class: 'stats-mini' }, STAT_ORDER.map((s) =>
@@ -35,16 +36,18 @@ export function hunterRow(state, hunter, opts = {}) {
     : h('div', { class: cls }, inner);
 }
 
-export function gearStatsText(id) {
-  const g = GEAR[id];
-  const main = g.slot === 'weapon' ? `⚔️ ${g.atk}` : `🛡️ ${g.def}`;
+// Werte eines Ausrüstungsteils. Nimmt eine Rezept-ID (Grundwerte) oder ein Teil aus dem Lager (mit +n).
+export function gearStatsText(idOrGear) {
+  const item = typeof idOrGear === 'string' ? { id: idOrGear } : idOrGear;
+  const g = GEAR[item.id];
+  const main = g.slot === 'weapon' ? `⚔️ ${gearAtk(item)}` : `🛡️ ${gearDef(item)}`;
   const bonus = Object.entries(g.bonus || {}).map(([s, v]) => `${STATS[s].short} +${v}`).join(' · ');
   return bonus ? `${main} · ${bonus}` : main;
 }
 
 export function gearLine(state, hunter, slot) {
   const g = gearOf(state, hunter[slot]);
-  return g ? `${GEAR[g.id].icon} ${GEAR[g.id].name}` : '—';
+  return g ? `${GEAR[g.id].icon} ${gearName(g)}` : '—';
 }
 
 export function matsView(state, mats = {}) {

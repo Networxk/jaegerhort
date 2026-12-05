@@ -59,12 +59,13 @@ export function unequip(state, hunterUid, slot) {
   return { ok: true };
 }
 
-export function gearValue(id) {
+// Verkaufswert; verbesserte Teile (+n) sind mehr wert.
+export function gearValue(id, plus = 0) {
   const r = GEAR[id]?.recipe;
   if (!r) return 10;
   let v = (r.cost.coins || 0) * 0.4 + (r.cost.ore || 0);
   for (const [m, n] of Object.entries(r.mats)) v += (MATERIALS[m]?.value || 0) * n * 0.5;
-  return Math.max(5, Math.round(v));
+  return Math.max(5, Math.round(v * (1 + 0.5 * plus)));
 }
 
 export function sellGear(state, gearUid) {
@@ -72,7 +73,7 @@ export function sellGear(state, gearUid) {
   if (!gear) return { ok: false, reason: 'Nicht gefunden' };
   if (equippedBy(state, gearUid)) return { ok: false, reason: 'Erst ablegen' };
   state.inventory.gear = state.inventory.gear.filter((g) => g !== gear);
-  const value = gearValue(gear.id);
+  const value = gearValue(gear.id, gear.plus || 0);
   addResource(state, 'coins', value);
   emit('structure');
   return { ok: true, value };

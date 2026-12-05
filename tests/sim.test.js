@@ -30,6 +30,9 @@ import { COMPANIONS } from '../js/data/companions.js';
 import { addCompanion, assignCompanion, companionOf, companionGainXp, releaseCompanion, bonusLines } from '../js/systems/companions.js';
 import { applyEffects } from '../js/systems/effects.js';
 import { monsterStats, vetUnlocked, resolveHunt } from '../js/systems/expeditions.js';
+import { upgradeGear, gearAtk } from '../js/systems/gear.js';
+import { addGear, equip, gearValue } from '../js/systems/inventory.js';
+import { traderState, buyOffer, refreshOffers, refreshCost, generateOffers, offerInfo } from '../js/systems/trader.js';
 import { ACHIEVEMENTS } from '../js/data/achievements.js';
 import { ACHIEVEMENT_TYPES, checkAchievements, claimAchievement, claimableAchievements } from '../js/systems/achievements.js';
 
@@ -445,6 +448,61 @@ test('Migration: v4 erhält Erfolge und Veteranen-Zähler', () => {
   const m = migrate(old);
   assert.ok(m.achievements && m.stats.vetHunts && m.stats.vetHuntsTotal === 0);
   checkAchievements(m);
+});
+
+test('Ausrüstung verbessern: Kosten, Schmiede-Stufe, Werte', () => {
+  const s = createNewGame(0);
+  s.resources.coins = 99999; s.resources.ore = 999;
+  const sword = addGear(s, 'hauerschwert');
+  const h = s.hunters[0];
+  assert.ok(equip(s, h.uid, sword.uid).ok);
+  const atk0 = attackPower(s, h);
+  assert.equal(upgradeGear(s, sword.uid).ok, false, 'ohne Schmiede nicht möglich');
+  while (s.hunters.length < ROOMS.forge.unlockPop) s.hunters.push(createHunter(s));
+  const forge = buildRoom(s, 'forge', 2, 2).room;
+  assert.equal(upgradeGear(s, sword.uid).reason, 'Materialien fehlen');
+  addMat(s, 'keiler_hauer', 50); addMat(s, 'dorn_borste', 50);
+  assert.ok(upgradeGear(s, sword.uid).ok);
+  assert.ok(upgradeGear(s, sword.uid).ok);
+  assert.equal(sword.plus, 2);
+  assert.ok(attackPower(s, h) > atk0, 'Angriff steigt');
+  assert.ok(upgradeGear(s, sword.uid).reason.includes('Stufe 2'), 'Schmiede Stufe 2 nötig für +3');
+  forge.level = 3;
+  assert.ok(upgradeGear(s, sword.uid).ok);
+  assert.equal(upgradeGear(s, sword.uid).reason, 'Materialien fehlen', '+4 braucht seltenes Material');
+  addMat(s, 'waldjuwel', 2);
+  assert.ok(upgradeGear(s, sword.uid).ok && upgradeGear(s, sword.uid).ok);
+  assert.equal(sword.plus, CONFIG.gearUpgrade.maxPlus);
+  assert.equal(upgradeGear(s, sword.uid).ok, false, 'nicht über +5');
+  assert.ok(gearAtk(sword) >= GEAR.hauerschwert.atk + 5);
+  assert.ok(gearValue('hauerschwert', 5) > gearValue('hauerschwert'));
+});
+
+test('Händler: Angebote, Kaufen, neue Ware', () => {
+  const s = createNewGame(new Date(2026, 11, 1, 10).getTime());
+  assert.equal(buyOffer(s, 0).ok, false, 'ohne Handelsposten kein Händler');
+  s.resources.coins = 99999;
+  buildRoom(s, 'trade', 2, 0);
+  const t = traderState(s);
+  assert.equal(t.offers.length, CONFIG.trader.offers);
+  for (const o of t.offers) assert.ok(o.price > 0 && offerInfo(o).name, `Angebot ${o.kind}`);
+  const idx = t.offers.findIndex((o) => !['potions', 'resource'].includes(o.kind));
+  const coins = s.resources.coins;
+  assert.ok(buyOffer(s, idx).ok);
+  assert.ok(s.resources.coins < coins);
+  assert.equal(buyOffer(s, idx).reason, 'Verkauft');
+  const day1 = t.offers.map((o) => o.item).join();
+  const cost1 = refreshCost(s);
+  assert.ok(refreshOffers(s).ok);
+  assert.ok(refreshCost(s) > cost1, 'Neue Ware wird teurer');
+  s.time = new Date(2026, 11, 2, 10).getTime();
+  assert.equal(traderState(s).refreshes, 0, 'neuer Tag, neue Ware');
+  assert.ok(day1.length > 0);
+  // Alle Angebotsarten lassen sich erzeugen
+  s.stats.hunts = Object.fromEntries(Object.keys(MONSTERS).map((id) => [id, 1]));
+  const kinds = new Set();
+  for (let i = 0; i < 60; i++) for (const o of generateOffers(s)) kinds.add(o.kind);
+  for (const k of ['mats', 'rareMat', 'chest', 'potions', 'resource', 'companion', 'gear']) assert.ok(kinds.has(k), `Art ${k} kommt vor`);
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);

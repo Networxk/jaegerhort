@@ -4,7 +4,7 @@
 export const CONFIG = {
   gameTitle: 'Jägerhort',
   saveKey: 'jaegerhort-save',
-  saveVersion: 5,
+  saveVersion: 6,
   autosaveSec: 10,
   offlineMaxHours: 8,     // so viel Abwesenheit wird maximal nachgerechnet
   offlineStepSec: 5,      // Schrittweite der Nachberechnung
@@ -51,6 +51,21 @@ export const CONFIG = {
     potionHeal: 0.5,
     rollsBase: 2,               // Beutewürfe = rollsBase + Anzahl Jäger
     previewRuns: 200,           // Simulationen für die Erfolgschance
+  },
+
+  // Ausrüstung verbessern (+1 bis +5) in der Schmiede
+  gearUpgrade: {
+    maxPlus: 5,
+    statPerPlus: 0.15,                // +15 % Angriff bzw. Schutz je Stufe (mindestens +1)
+    forgeLevel: [1, 1, 2, 2, 3],      // nötige Schmiede-Stufe für +1 … +5
+    costShare: 0.5,                   // Münzen/Erz je Stufe: Anteil der Herstellkosten × Zielstufe
+    rareFrom: 4,                      // ab +4 zusätzlich 1 seltenes Material
+  },
+
+  // Fahrender Händler (Angebote in data/trader.js)
+  trader: {
+    offers: 5,                        // Angebote pro Tag
+    refreshBase: 150,                 // Kosten für neue Ware (steigt mit jedem Mal am selben Tag)
   },
 
   // Veteranen: stärkere Version eines Monsters, frei nach unlockKills Erlegungen

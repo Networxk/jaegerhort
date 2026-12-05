@@ -70,6 +70,8 @@ Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gib
 
 - **Tierbegleiter** (Jäger → 🐾 Begleiter): Jeder Jäger kann ein Tier mitnehmen, z. B. Jagdhund (Extrabeute), Waldkatze (mehr Funde), Eule (mehr Erfahrung) oder Glutdrache (viel Angriff). Begleiter sammeln Erfahrung auf Jagden und Erkundungen und werden stärker. Man bekommt sie als Jungtiere auf Erkundungen, aus Ältestenkisten und über Aufträge.
 
+- **Ausrüstung verbessern** (🎒 Lager → Ausrüstung → Teil antippen): +1 bis +5, je Stufe +15 % Angriff bzw. Schutz. Kostet Münzen, Erz und die Materialien aus dem Rezept, ab +4 ein seltenes Material. Für höhere Stufen braucht es eine ausgebaute Schmiede (+3/+4: Stufe 2, +5: Stufe 3).
+- **Fahrender Händler** (Wagen 🐴🛒 neben dem Tor oder Lager → 🛒): erscheint, sobald ein Handelsposten steht. Jeden Tag 5 neue Angebote – Materialien, Seltenes, Kisten, Tränke, Erz, Jungtiere, Ausrüstung. „Neue Ware holen“ kostet Münzen und wird jedes Mal teurer.
 - **Veteranen-Monster:** Nach 3 Erlegungen eines Monsters gibt es seine Veteranen-Version (★, Umschalter in der Monster-Ansicht). Viel stärker, dafür doppelte Münzen, Extrabeute, öfter Seltenes und manchmal eine Kiste.
 - **Erfolge** (📜 Aufträge → „Erfolge“): 49 dauerhafte Ziele in Bronze, Silber und Gold, z. B. Jagden, Monsterarten, Erkundungen, Begleiter, Einwohner. Erreichte Erfolge melden sich mit einem Pop-up, die Belohnung holst du im Reiter ab.
 
@@ -88,6 +90,8 @@ Alle Inhalte stehen als Daten in `js/data/`. Für neue Inhalte braucht es meist 
 | Auftrag | `js/data/quests.js` | `type`, `target`, `amount`, `reward` |
 | Tagesmission / Login-Belohnung | `js/data/daily.js` | Eintrag in `MISSION_POOL` bzw. `LOGIN_REWARDS` |
 | Beutekiste | `js/data/chests.js` | Beutetabelle mit `kind` und Gewicht `w` |
+| Händler-Angebot | `js/data/trader.js` | `kind`, Gewicht `w`, Menge `qty`, Preis, `minTier` |
+| Verbessern (Kosten, Stufen) | `js/config.js` → `gearUpgrade` | Prozent pro Stufe, Schmiede-Stufe, Kostenanteil |
 | Erfolg | `js/data/achievements.js` | `type` (Zähler), `amount`, `reward`; Stufen mit `tiers(…)` |
 | Veteranen-Stärke | `js/config.js` → `veteran` | Faktoren für Werte, Beute, Kistenchance |
 | Tierbegleiter | `js/data/companions.js` | `bonus` (atk, def, hp, xp, loot, finds, rare), Seltenheit; Fundorte über `companions` in `regions.js` |

@@ -29,6 +29,12 @@ const MIGRATIONS = {
     data.stats.bestStreak ??= data.daily?.streak || 0;
     data.achievements ||= { claimed: [], notified: [], ready: false };
   },
+  // v5 → v6: Ausrüstung verbessern und fahrender Händler
+  5: (data) => {
+    data.trader ||= null;
+    data.stats.traderBought ??= 0;
+    data.stats.gearUpgrades ??= 0;
+  },
 };
 
 export function migrate(data) {

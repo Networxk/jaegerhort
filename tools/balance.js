@@ -18,6 +18,7 @@ import { rollDay, claimLogin, claimMission, claimMissionBonus, missionViews } fr
 import { openChest } from '../js/systems/chests.js';
 import { ACHIEVEMENTS } from '../js/data/achievements.js';
 import { claimAchievement } from '../js/systems/achievements.js';
+import { traderAvailable, traderState, buyOffer } from '../js/systems/trader.js';
 
 const DAYS = Number(process.argv[2] || 30);
 const RUNS = Number(process.argv[3] || 3);
@@ -102,6 +103,12 @@ function explore(s, hours) {
   if (region) startExploration(s, region.id, [h.uid], dur);
 }
 
+// Kauft beim Händler, was er sich bequem leisten kann (dreifacher Preis auf dem Konto).
+function shop(s) {
+  if (!traderAvailable(s)) return;
+  traderState(s).offers.forEach((o, i) => { if (!o.sold && s.resources.coins > o.price * 3) buyOffer(s, i); });
+}
+
 function claimAll(s) {
   if (s.daily.loginPending) claimLogin(s);
   for (const m of missionViews(s)) if (m.done && !m.claimed) claimMission(s, m.id);
@@ -133,7 +140,7 @@ function runOnce() {
         if (t % 120 === 0) collectAll(s); // ernten alle 2 Minuten
         autoAssign(s);
         claimAll(s);
-        if (t % 300 === 0) manage(s, d);
+        if (t % 300 === 0) { manage(s, d); shop(s); }
         limitPop(s, Math.min(8 + Math.floor(d * 0.8), 32));
         hunt(s);
         if (t === 0) explore(s, nextHour - hour);

@@ -49,7 +49,14 @@ Stand: 2026-12-03
 - Vorher (Simulation, Tag 10, 18 Jäger): Proviant beim Öffnen immer 0, Kräuter 60–90 % der Zeit voll
 - Änderungen: Garküche liefert automatisch (`autoCollect`), Ertrag 10 → 6; Kräuter beschleunigen Heilung (×2, 1 Kraut = 5 LP); Kräutergarten 8 → 6; Belohnungswachstum je Monsterstufe 40 % → 30 %
 - Nachher: kein Hunger, Proviant beim Öffnen voll mit ~6–8 Küchen-Stufen für 18 Jäger; Kräuter nie am Limit; Tränke voll
-- Offen: Münzen häufen sich ab Tag ~10 an (Test-Spieler gibt wenig aus) → Ausgabemöglichkeiten nötig (Ausrüstung verbessern, Händler)
+- Offen: Münzen häufen sich ab Tag ~10 an (Test-Spieler gibt wenig aus) → mit v0.7 (Händler, Verbessern) angegangen
+
+## v0.7 (2026-12-05)
+- Ausrüstung verbessern: +1 bis +5 (+15 % je Stufe), Kosten = Anteil der Herstellkosten × Stufe + Rezeptmaterial, ab +4 seltenes Material; Schmiede-Stufe 1/1/2/2/3
+- Fahrender Händler: ab Handelsposten, 5 Tagesangebote (keine Doppelten), neue Ware gegen steigende Münzkosten; Wagen am Tor mit „!“ bei neuer Ware
+- 6 neue Erfolge (Feinschmied, Stammkunde); Spielstand-Version 6, Service Worker v8
+- Simulation: Test-Spieler kauft beim Händler (nur bei 3× Kontostand) → Münzen Tag 10: 64k → 33k, Tag 30: 274k → 138k; Verbessern noch nicht im Test-Spieler
+- 30 Logiktests bestehen (20 Läufe)
 
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
