@@ -38,28 +38,30 @@ h1, h2, h3 { font-family: var(--serif); margin: 0; font-weight: 700; letter-spac
 
 /* ── HUD ─────────────────────────────────────────── */
 /* Heller, warmer Hintergrund: Statusleiste (Uhr, Akku) und Symbole bleiben gut lesbar. */
+/* Helle Pergament-Felder mit dunkler Schrift: graue iOS-Symbole (🪙 🪨 👥) heben sich klar ab.
+   Der Bereich unter der Statusleiste ist einfarbig (iOS legt dort sonst eine Abdunklung darüber). */
 #hud {
   display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
   padding: calc(var(--safe-top) + 6px) 6px 7px;
-  background: linear-gradient(#6a4a32, #4e3624);
-  border-bottom: 2px solid #8a6438; box-shadow: 0 2px 8px rgba(0,0,0,.45); z-index: 5;
+  background: linear-gradient(#5a3e2a 0, #5a3e2a var(--safe-top), #8a6440 var(--safe-top), #6e4e34 100%);
+  border-bottom: 2px solid #b8894a; box-shadow: 0 2px 8px rgba(0,0,0,.45); z-index: 5;
 }
 .res {
   display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
   padding: 4px 1px 3px; border-radius: 10px;
-  background: rgba(255, 236, 200, .16); box-shadow: inset 0 0 0 1px rgba(255, 236, 200, .18);
+  background: linear-gradient(#fbf1dc, #ead6ae); box-shadow: 0 1px 0 rgba(0,0,0,.35), inset 0 0 0 1px #c9a46a;
 }
-.res-top { display: flex; align-items: center; gap: 3px; font-weight: 800; font-size: 13px; color: #fff6e4; text-shadow: 0 1px 2px rgba(0,0,0,.55); font-variant-numeric: tabular-nums; }
-.res-top .ico { font-size: 17px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
-.res .cap { width: 80%; height: 3px; border-radius: 2px; background: rgba(0,0,0,.3); overflow: hidden; }
-.res .cap i { display: block; height: 100%; background: var(--gold); }
-.res.low .res-top { color: #ffb0a0; }
-.res.low { background: rgba(229, 83, 61, .35); }
+.res-top { display: flex; align-items: center; gap: 3px; font-weight: 800; font-size: 13px; color: #3a2414; font-variant-numeric: tabular-nums; }
+.res-top .ico { font-size: 17px; }
+.res .cap { width: 80%; height: 3px; border-radius: 2px; background: rgba(90, 60, 30, .2); overflow: hidden; }
+.res .cap i { display: block; height: 100%; background: #c9913c; }
+.res.low .res-top { color: #a3200f; }
+.res.low { background: linear-gradient(#ffd9cf, #f0b3a3); box-shadow: 0 1px 0 rgba(0,0,0,.35), inset 0 0 0 1px #d0614c; }
 .res.full .cap i { background: var(--warn); }
 .res.gain { animation: gain .6s ease-out; }
 .res.spend { animation: spend .6s ease-out; }
-@keyframes gain { 0% { transform: scale(1); } 30% { transform: scale(1.14); background: rgba(255, 220, 120, .55); box-shadow: 0 0 12px rgba(255,220,120,.8); } 100% { transform: scale(1); } }
-@keyframes spend { 30% { background: rgba(229, 83, 61, .5); transform: scale(.94); } }
+@keyframes gain { 0% { transform: scale(1); } 30% { transform: scale(1.14); box-shadow: 0 0 14px rgba(255,220,120,.95), inset 0 0 0 2px #e0b25c; } 100% { transform: scale(1); } }
+@keyframes spend { 30% { box-shadow: 0 0 10px rgba(229,83,61,.8), inset 0 0 0 2px #d0614c; transform: scale(.94); } }
 
 /* ── Hinweise ────────────────────────────────────── */
 #alerts { z-index: 4; }
