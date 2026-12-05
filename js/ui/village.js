@@ -58,7 +58,7 @@ function skyPhase(hour) {
 
 function buildSurface() {
   sky.walkers = h('div', { class: 'walkers' });
-  sky.away = h('button', { class: 'away-pill hidden', onClick: () => openHuntSheet(game.state.explorations.length ? 'explore' : 'hunt') });
+  sky.away = h('button', { class: 'away-pill hidden', onClick: () => openHuntSheet('map') });
   sky.cartBadge = h('i', { class: 'cart-badge hidden' }, '!');
   sky.cart = h('button', { class: 'trader-cart hidden', 'aria-label': 'Fahrender Händler', onClick: () => openTraderSheet() },
     h('span', { class: 'cart-body' }, '🐴🛒'), sky.cartBadge);

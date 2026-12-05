@@ -11,6 +11,7 @@ import { h, btn, fmtDuration } from '../dom.js';
 import { openSheet, pushView, popView, toast, refreshSheet } from '../overlays.js';
 import { hunterRow, trail } from './common.js';
 import { exploreTab } from './explore.js';
+import { mapTab } from './worldmap.js';
 import { unseenReports } from '../../systems/expeditions.js';
 import { unseenExploreReports } from '../../systems/explore.js';
 import { withPet } from '../../systems/companions.js';
@@ -30,21 +31,23 @@ function elementInfo(m) {
 
 const sel = { monsterId: null, party: [], potions: 0, veteran: false };
 const OUTCOME = { success: '🏆 Erfolg', fainted: '💫 Gescheitert', timeout: '⌛ Entkommen' };
-let tab = 'hunt';
+let tab = 'map';
 
 export function openHuntSheet(startTab) {
   if (startTab) tab = startTab;
   openSheet({
     id: 'hunt',
-    title: () => (tab === 'hunt' ? '🏹 Jagd' : '🧭 Erkundungen'),
+    title: () => ({ map: '🗺️ Weltkarte', hunt: '🏹 Jagd', explore: '🧭 Erkundungen' })[tab],
     render: () => {
       const s = game.state;
       const count = (n) => (n ? h('i', { class: 'seg-badge' }, n) : null);
       const seg = h('div', { class: 'seg' },
+        h('button', { class: tab === 'map' ? 'active' : '', onClick: () => { tab = 'map'; refreshSheet(); } }, '🗺️ Karte'),
         h('button', { class: tab === 'hunt' ? 'active' : '', onClick: () => { tab = 'hunt'; refreshSheet(); } }, '🏹 Jagen ', count(unseenReports(s))),
         h('button', { class: tab === 'explore' ? 'active' : '', onClick: () => { tab = 'explore'; refreshSheet(); } },
           `🧭 Erkunden ${s.explorations.length ? `(${s.explorations.length}) ` : ''}`, count(unseenExploreReports(s))));
       if (tab === 'explore') return h('div', {}, seg, exploreTab(s));
+      if (tab === 'map') return h('div', {}, seg, mapTab(s));
       return h('div', {}, seg,
         s.expeditions.length > 0 && h('div', { class: 'section-title' }, 'Unterwegs'),
         s.expeditions.map((exp) => {
@@ -81,6 +84,12 @@ export function openHuntSheet(startTab) {
         m.kills > 0 && h('span', { class: 'tag good' }, `${m.kills}×`))));
     },
   });
+}
+
+// Von außen (Weltkarte): Jagdplanung für ein Monster öffnen.
+export function monsterPlanView(id) {
+  if (sel.monsterId !== id) { sel.monsterId = id; sel.party = []; sel.potions = 0; sel.veteran = false; }
+  return monsterView(id);
 }
 
 function monsterView(id) {

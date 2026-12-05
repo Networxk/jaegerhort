@@ -173,6 +173,12 @@ export function exploreReportView(uid) {
   };
 }
 
+// Von außen (Weltkarte): Erkundung für ein Gebiet planen.
+export function regionPlanView(id) {
+  if (sel.regionId !== id) { sel.regionId = id; sel.party = []; sel.potions = 0; }
+  return regionView(id);
+}
+
 function regionView(id) {
   return {
     id: 'region',

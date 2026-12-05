@@ -71,6 +71,13 @@ Stand: 2026-12-03
 - Jagd wiederholen im Bericht; Material: Überschuss verkaufen (behält 10, Seltenes nie), „1“/„Alle“
 - 34 Logiktests bestehen; im Browser alle Töne fehlerfrei erzeugt (hörbar nicht geprüft)
 
+## v0.10 Weltkarte (2026-12-05)
+- Neuer erster Reiter im Jagd-Menü: Pergament-Karte (SVG-Hintergrund + HTML-Knoten), Pfad nach Monsterstufe, Nebel über gesperrten Gebieten, „Neu!“ am nächsten Gebiet, Fluss und Pfad animiert
+- Trupps live auf der Karte: Jagd hin 40 % / Kampf 35 % / zurück 25 %; Erkundung Hinweg, Suche, Heimweg (auch nach Zurückrufen)
+- Gebietsansicht mit Monster, Schwäche, „jagen“ und „Erkundung planen“ sowie aktiven Trupps
+- Geometrie rein in `js/systems/worldmap.js` (getestet), Lage pro Gebiet in `data/regions.js → map`
+- 35 Logiktests bestehen; im Browser in iPhone-Größe geprüft
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)
@@ -87,7 +94,7 @@ Stand: 2026-12-03
 - Auf echtem iPhone testen (über WLAN oder GitHub Pages)
 - Balancing über längere Spielzeit prüfen (vor allem Stufe 4–8 und Münzen)
 - Veteranen-Balance auf echtem Spielstand prüfen (Erfolgschance mit Ausrüstung/Begleitern)
-- Nächste Kandidaten: Weltkarte, zeitlich begrenzte Ereignisse, Spezialisierung ab Jäger-Stufe 10, Einführung beim ersten Start, Forschung im Archiv, Neue Ära (Neustart mit Dauerbonus)
+- Nächste Kandidaten: zeitlich begrenzte Ereignisse, Spezialisierung ab Jäger-Stufe 10, Einführung beim ersten Start, Forschung im Archiv, Neue Ära (Neustart mit Dauerbonus)
 - Töne auf dem iPhone anhören (Lautstärke, Stummschalter)
 - Animationen auf echtem iPhone prüfen (Flüssigkeit, Akku); in der Desktop-Vorschau nur eingeschränkt sichtbar
 - Sound und Musik

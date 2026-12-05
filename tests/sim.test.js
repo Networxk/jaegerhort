@@ -31,6 +31,7 @@ import { addCompanion, assignCompanion, companionOf, companionGainXp, releaseCom
 import { applyEffects } from '../js/systems/effects.js';
 import { monsterStats, vetUnlocked, resolveHunt, repeatHuntPlan, repeatHunt } from '../js/systems/expeditions.js';
 import { sellSurplus } from '../js/systems/inventory.js';
+import { regionOrder, regionOfMonster, routePoints, pointAlong, huntTravel, exploreTravel, VILLAGE_POS } from '../js/systems/worldmap.js';
 import { upgradeGear, gearAtk } from '../js/systems/gear.js';
 import { ELEMENTS } from '../js/data/elements.js';
 import { elementMult, armorMult } from '../js/systems/elements.js';
@@ -570,6 +571,31 @@ test('Material: Überschuss verkaufen behält je 10, Seltenes bleibt', () => {
   assert.equal(s.inventory.mats.waldjuwel, 30, 'Seltenes nicht verkauft');
   assert.equal(s.resources.coins, coins + expected);
   assert.equal(sellSurplus(s, 10).ok, false, 'danach kein Überschuss');
+});
+
+test('Weltkarte: Lage, Pfad, Position der Trupps', () => {
+  const order = regionOrder();
+  assert.equal(order.length, Object.keys(REGIONS).length);
+  for (const id of order) {
+    const m = REGIONS[id].map;
+    assert.ok(m && m.x >= 5 && m.x <= 95 && m.y >= 3 && m.y <= 90, `${id}: Kartenlage fehlt oder außerhalb`);
+    assert.ok(regionOfMonster(REGIONS[id].monster) === id);
+  }
+  assert.equal(order[0], 'fluesterwald');
+  const route = routePoints('nebelsumpf');
+  assert.equal(route.length, 4, 'Dorf + 3 Gebiete');
+  const start = pointAlong(route, 0); const end = pointAlong(route, 1); const mid = pointAlong(route, 0.5);
+  assert.deepEqual(start, VILLAGE_POS);
+  assert.ok(Math.abs(end.x - REGIONS.nebelsumpf.map.x) < 0.01 && Math.abs(end.y - REGIONS.nebelsumpf.map.y) < 0.01);
+  assert.ok(mid.y < start.y && mid.y > end.y, 'Mitte liegt dazwischen');
+  const exp = { startedAt: 0, endsAt: 1000 };
+  assert.equal(huntTravel(exp, 200).phase, 'out');
+  assert.equal(huntTravel(exp, 500).phase, 'fight');
+  assert.equal(huntTravel(exp, 900).phase, 'back');
+  assert.ok(huntTravel(exp, 1000).f < 0.01, 'am Ende wieder im Dorf');
+  const ex = { startedAt: 0, endsAt: 3600e3, returning: false };
+  assert.equal(exploreTravel(ex, 1800e3).phase, 'search');
+  assert.equal(exploreTravel({ ...ex, returning: true, returnFrom: 1800e3, returnAt: 1900e3 }, 1850e3).phase, 'back');
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);

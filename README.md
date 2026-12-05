@@ -59,6 +59,7 @@ Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gib
 - **Jäger zuweisen:** Raum antippen → „Jäger zuweisen“. Jeder Raum nutzt einen Wert (Stärke, Geschick, Ausdauer, Wissen, Charisma). Je höher der Wert, desto schneller die Arbeit.
 - **Ernten:** Ist ein Raum fertig, erscheint eine Blase. Antippen sammelt den Ertrag ein. Stehen mehrere bereit, erntet der Korb unten rechts alles auf einmal. Ausnahme: Die **Garküche liefert Proviant von selbst** ins Lager, auch wenn die App zu ist. Faustregel: etwa 1 Küchen-Stufe (Module × Ausbaustufe) pro 3 Jäger.
 - **Kräuter:** Verletzte Jäger heilen im Dorf doppelt so schnell, solange Kräuter im Lager sind, und verbrauchen sie dabei. Das Lazarett braut daraus Heiltränke.
+- **Weltkarte** (🏹 Jagd → „🗺️ Karte“, öffnet sich zuerst): Pergament-Karte mit dem Dorf und den 8 Gebieten entlang eines Pfads. Gesperrte Gebiete liegen im Nebel, das nächste neue pulsiert. Laufende Jagden und Erkundungen laufen live über die Karte (hin, Kampf ⚔️ bzw. Suche 🔍 vor Ort, zurück). Antippen eines Gebiets → Jagen oder Erkunden.
 - **Jagd:** Monster wählen, bis zu 4 Jäger und Heiltränke mitgeben, Erfolgschance prüfen, losschicken. Jagden laufen in Echtzeit weiter, auch wenn die App zu ist.
 - **Schmiede:** Aus Monster-Materialien Waffen und Rüstungen herstellen und im Jäger-Menü anlegen.
 - **Überfälle:** Ab und zu dringt ein Monster ein. Jäger im betroffenen Raum kämpfen automatisch, „Hilfe“ schickt Verstärkung.
@@ -100,7 +101,7 @@ Alle Inhalte stehen als Daten in `js/data/`. Für neue Inhalte braucht es meist 
 | Erfolg | `js/data/achievements.js` | `type` (Zähler), `amount`, `reward`; Stufen mit `tiers(…)` |
 | Veteranen-Stärke | `js/config.js` → `veteran` | Faktoren für Werte, Beute, Kistenchance |
 | Tierbegleiter | `js/data/companions.js` | `bonus` (atk, def, hp, xp, loot, finds, rare), Seltenheit; Fundorte über `companions` in `regions.js` |
-| Erkundungsgebiet | `js/data/regions.js` | `monster` (Stufe, Beute, Freischaltung), Tiere, Stimmungstexte, Fundgewichte |
+| Erkundungsgebiet | `js/data/regions.js` | `monster` (Stufe, Beute, Freischaltung), Tiere, Stimmungstexte, Fundgewichte, `map` (Lage auf der Weltkarte, Farbe, Deko) |
 | Balancing | `js/config.js` | Startwerte, Zeiten, Kosten, Kampfregeln |
 
 Beispiel für einen neuen Produktionsraum:
