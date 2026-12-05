@@ -4,7 +4,7 @@
 export const CONFIG = {
   gameTitle: 'Jägerhort',
   saveKey: 'jaegerhort-save',
-  saveVersion: 1,
+  saveVersion: 3,
   autosaveSec: 10,
   offlineMaxHours: 8,     // so viel Abwesenheit wird maximal nachgerechnet
   offlineStepSec: 5,      // Schrittweite der Nachberechnung
@@ -60,5 +60,28 @@ export const CONFIG = {
   },
   randomEvents: { minGapSec: 240, maxGapSec: 540, firstDelaySec: 120 },
 
+  // Erkundungen (Gebiete in data/regions.js)
+  explore: {
+    maxParty: 2,
+    durations: [900, 1800, 3600, 7200, 14400, 28800], // wählbare Dauer in Sekunden
+    eventSec: 300,              // im Schnitt ein Fund alle 5 Minuten
+    firstEventSec: 40,          // erster Fund kurz nach dem Aufbruch
+    minHpPct: 0.5,              // so gesund muss ein Jäger beim Aufbruch sein
+    potionThreshold: 0.4,       // darunter trinkt ein Jäger einen mitgenommenen Heiltrank
+    retreatHpPct: 0.25,         // darunter kehrt der Trupp um
+    returnShare: 0.15,          // Heimweg nach Zurückrufen: Anteil der bisherigen Zeit …
+    returnMinSec: 20,           // … mindestens
+    returnMaxSec: 600,          // … höchstens
+    xpPerFind: 4,               // Erfahrung je Ereignis (mal Gebietsstufe)
+    maxPotions: 5,
+    maxLog: 80,
+  },
+
   quests: { activeCount: 3 },
+
+  // Login-Bonus, Tagesmissionen, Kisten
+  daily: {
+    missionCount: 3,
+    rewardScalePerTier: 0.4,    // Belohnungen wachsen je erlegter Monsterstufe um 40 %
+  },
 };

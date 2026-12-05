@@ -44,6 +44,7 @@ export function buildRoom(state, type, floor, slot) {
   if (!isSlotFree(state, floor, slot)) return { ok: false, reason: 'Platz belegt' };
   pay(state, status.cost);
   const room = placeRoom(state, type, floor, slot);
+  state.stats.built += 1;
   const merged = tryMerge(state, room);
   const def = ROOMS[type];
   emit('structure');

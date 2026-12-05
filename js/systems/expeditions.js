@@ -116,6 +116,7 @@ export function startHunt(state, monsterId, hunterUids, potions = 0) {
   }
   state.resources.potions -= potions;
   state.expeditions.push(exp);
+  emit('depart', { avatars: hunterUids.map((uid) => getHunter(state, uid)?.avatar).filter(Boolean) });
   emit('structure');
   emit('toast', { text: `🏹 Die Jagd auf ${m.name} beginnt!` });
   return { ok: true, exp };
@@ -169,6 +170,7 @@ export function resolveHunt(state, exp) {
   state.expeditions = state.expeditions.filter((e) => e !== exp);
   state.reports.unshift(report);
   state.reports.length = Math.min(state.reports.length, 25);
+  emit('arrive', { avatars: hunters.map((h) => h.avatar) });
   emit('structure');
   emit('report', report);
   emit('toast', result.success

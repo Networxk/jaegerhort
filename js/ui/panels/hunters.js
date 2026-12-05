@@ -16,7 +16,7 @@ import { openSheet, pushView, popView, toast } from '../overlays.js';
 import { hunterRow, gearStatsText, gearLine } from './common.js';
 
 const fail = (r) => { if (!r.ok) toast(r.reason, 'warn'); return r.ok; };
-const ORDER = { down: 0, idle: 1, working: 2, hunting: 3 };
+const ORDER = { down: 0, idle: 1, working: 2, hunting: 3, exploring: 3 };
 
 export function openHuntersSheet() {
   openSheet({

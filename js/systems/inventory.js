@@ -40,7 +40,7 @@ export function equip(state, hunterUid, gearUid) {
   const h = getHunter(state, hunterUid);
   const gear = findGear(state, gearUid);
   if (!h || !gear) return { ok: false, reason: 'Nicht gefunden' };
-  if (h.expUid) return { ok: false, reason: `${h.name} ist auf der Jagd.` };
+  if (h.expUid) return { ok: false, reason: `${h.name} ist unterwegs.` };
   const slot = GEAR[gear.id].slot;
   const other = equippedBy(state, gearUid);
   if (other) other[slot] = null;

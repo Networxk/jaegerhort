@@ -56,6 +56,12 @@ Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gib
 - **Schmiede:** Aus Monster-Materialien Waffen und Rüstungen herstellen und im Jäger-Menü anlegen.
 - **Überfälle:** Ab und zu dringt ein Monster ein. Jäger im betroffenen Raum kämpfen automatisch, „Hilfe“ schickt Verstärkung.
 - **Aufträge** führen durchs Spiel und geben Belohnungen.
+- **Täglicher Login-Bonus:** 7-Tage-Kalender mit steigenden Belohnungen (Tag 5 eine Jagdkiste, Tag 7 eine Ältestenkiste). Wer einen Tag auslässt, beginnt wieder bei Tag 1.
+- **Tagesmissionen:** Jeden Tag um Mitternacht kommen 3 neue Missionen. Sind alle erledigt, gibt es eine Jagdkiste. Was erfüllt, aber nicht abgeholt wurde, wird am nächsten Tag automatisch gutgeschrieben.
+- **Beutekisten** öffnest du im Lager. Drin sind Münzen, Erz, Tränke, Monster-Materialien, manchmal Ausrüstung oder ein neuer Jäger.
+- **Erkundungen** (🏹 Jagd → „Erkunden“): 1–2 Jäger ziehen für 15 Minuten bis 8 Stunden in ein Gebiet. Unterwegs finden sie Kräuter, Erz, Münzen, Materialien und Kisten, kämpfen gegen Tiere und schreiben ein Tagebuch, das live mitläuft. Alles kommt bei der Rückkehr ins Dorf. Wer zu verletzt ist, kehrt von selbst um. „Zurückrufen“ beendet die Reise früher (kurzer Heimweg). Neue Gebiete öffnen sich mit den Monstern.
+
+Das Dorf ist animiert: Der Himmel folgt der echten Tageszeit, Jäger werkeln in ihren Räumen, Erträge fliegen in die Leiste, Trupps laufen sichtbar durchs Tor. Mit der iOS-Einstellung „Bewegung reduzieren“ werden die Animationen abgeschaltet.
 
 ## Erweitern
 
@@ -68,6 +74,9 @@ Alle Inhalte stehen als Daten in `js/data/`. Für neue Inhalte braucht es meist 
 | Material / Ausrüstung | `js/data/items.js` | Material in `MATERIALS`, Waffe/Rüstung mit `recipe` in `GEAR` |
 | Zufallsereignis | `js/data/events.js` | Text, Bedingung, Auswahlmöglichkeiten mit `effects` |
 | Auftrag | `js/data/quests.js` | `type`, `target`, `amount`, `reward` |
+| Tagesmission / Login-Belohnung | `js/data/daily.js` | Eintrag in `MISSION_POOL` bzw. `LOGIN_REWARDS` |
+| Beutekiste | `js/data/chests.js` | Beutetabelle mit `kind` und Gewicht `w` |
+| Erkundungsgebiet | `js/data/regions.js` | `monster` (Stufe, Beute, Freischaltung), Tiere, Stimmungstexte, Fundgewichte |
 | Balancing | `js/config.js` | Startwerte, Zeiten, Kosten, Kampfregeln |
 
 Beispiel für einen neuen Produktionsraum:
@@ -97,10 +106,11 @@ Für **neue Spielmechaniken**:
 index.html, css/style.css     Seite und Aussehen
 manifest.webmanifest, sw.js   Web-App-Hülle (Home-Bildschirm, offline)
 js/config.js                  Balancing
-js/data/                      Inhalte (Räume, Monster, Items, Ereignisse, Aufträge, Namen)
+js/data/                      Inhalte (Räume, Monster, Items, Ereignisse, Aufträge, Gebiete, Kisten, Namen)
 js/core/                      Zustand, Spielschleife, Speichern, Ereignis-Bus
 js/systems/                   Spiellogik (testbar ohne Browser)
 js/ui/                        Oberfläche (Dorfansicht, Panels, Dialoge)
+js/ui/fx.js                   Effekte (fliegende Symbole, Konfetti) – rein optisch
 tests/sim.test.js             Logiktests
 tools/make-icons.js           erzeugt die App-Icons
 serve.js                      lokaler Testserver

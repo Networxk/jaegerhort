@@ -1,4 +1,4 @@
-// Querschnitt des Dorfs: Oberfläche, Ebenen, Räume, Bauplätze.
+// Querschnitt des Dorfs: Oberfläche (mit Tageszeit, Wolken, Vögeln), Ebenen, Räume, Bauplätze.
 import { game } from '../game.js';
 import { CONFIG } from '../config.js';
 import { ROOMS } from '../data/rooms.js';
@@ -6,19 +6,25 @@ import { RESOURCES } from '../data/resources.js';
 import { GEAR } from '../data/items.js';
 import { MONSTERS } from '../data/monsters.js';
 import { getRoom, getHunter, roomAt, roomCapacity } from '../core/state.js';
-import { collectRoom } from '../systems/production.js';
+import { on } from '../core/bus.js';
+import { collectRoom, collectAll } from '../systems/production.js';
 import { digStatus, digFloor } from '../systems/rooms.js';
+import { canWork } from '../systems/hunters.js';
 import { h, costView, amountsView, flyText } from './dom.js';
 import { toast } from './overlays.js';
 import { updateLive } from './live.js';
+import { flyIcons } from './fx.js';
+import { hudChip, bumpRes } from './hud.js';
 import { openRoomSheet } from './panels/room.js';
 import { openBuildSheet } from './panels/build.js';
+import { openHuntSheet } from './panels/hunt.js';
 
 const roomEls = new Map();
+const prevRooms = new Map(); // Stand der letzten Darstellung: erkennt neue Räume, Ausbauten, neue Arbeiter
+let firstRender = true;
 
-const SURFACE_SVG = `
+const MOUNTAINS_SVG = `
 <svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  <circle cx="305" cy="66" r="20" fill="#ffd28a" opacity=".85"/>
   <path d="M0 112 L40 72 L70 96 L112 50 L150 92 L190 62 L232 102 L270 66 L312 99 L352 58 L400 96 V150 H0Z" fill="#5b4560" opacity=".75"/>
   <path d="M0 126 L30 106 L62 118 L96 92 L132 121 L170 101 L210 124 L250 104 L290 122 L332 98 L370 118 L400 108 V150 H0Z" fill="#3e2c36"/>
   <g fill="#2b2a1e">
@@ -29,15 +35,72 @@ const SURFACE_SVG = `
   <path d="M8 138 h30 v-14 a15 15 0 0 1 30 0 v14" fill="none" stroke="#6d4c41" stroke-width="5"/>
 </svg>`;
 
+const BIRDS_SVG = `<svg viewBox="0 0 44 16" width="44" height="16" aria-hidden="true">
+  <path class="wing" d="M2 9 q5 -6 10 0 q5 -6 10 0" fill="none" stroke="#2a1d25" stroke-width="1.6" stroke-linecap="round"/>
+  <path class="wing w2" d="M26 4 q4 -5 8 0 q4 -5 8 0" fill="none" stroke="#2a1d25" stroke-width="1.4" stroke-linecap="round"/>
+</svg>`;
+
+// ── Oberfläche ───────────────────────────────────────────
+// Bleibt über Neuzeichnungen hinweg bestehen, damit Wolken, Vögel und Läufer nicht springen.
+const sky = {};
+
+function skyPhase(hour) {
+  if (hour >= 21 || hour < 5) return 'night';
+  if (hour < 8) return 'dawn';
+  if (hour < 17) return 'day';
+  return 'dusk';
+}
+
+function buildSurface() {
+  sky.walkers = h('div', { class: 'walkers' });
+  sky.away = h('button', { class: 'away-pill hidden', onClick: () => openHuntSheet(game.state.explorations.length ? 'explore' : 'hunt') });
+  const birds = h('div', { class: 'birds' });
+  birds.innerHTML = BIRDS_SVG;
+  sky.el = h('div', { class: 'surface' },
+    h('div', { class: 'stars' }),
+    h('div', { class: 'sun' }),
+    h('div', { class: 'cloud c1' }), h('div', { class: 'cloud c2' }), h('div', { class: 'cloud c3' }),
+    birds);
+  sky.el.insertAdjacentHTML('beforeend', MOUNTAINS_SVG);
+  sky.el.append(
+    h('span', { class: 'torch t1' }, '🔥'), h('span', { class: 'torch t2' }, '🔥'),
+    h('h1', {}, CONFIG.gameTitle), h('div', { class: 'sub' }, 'Jägerdorf am Rand der Wildnis'),
+    sky.walkers, sky.away);
+  sky.phase = null;
+}
+
+function updateSurface() {
+  const s = game.state;
+  const phase = skyPhase(new Date().getHours());
+  if (phase !== sky.phase) {
+    sky.el.classList.remove(`sky-${sky.phase}`);
+    sky.el.classList.add(`sky-${phase}`);
+    sky.phase = phase;
+  }
+  const hunts = s.expeditions.length;
+  const trips = s.explorations.length;
+  sky.away.classList.toggle('hidden', !hunts && !trips);
+  const text = [hunts && `🏹 ${hunts}`, trips && `🧭 ${trips}`].filter(Boolean).join('  ');
+  if (sky.away.textContent !== text) sky.away.textContent = text;
+}
+
+// Jäger laufen durchs Tor hinaus (out) oder kommen heim (in).
+function spawnWalkers(avatars, dir) {
+  if (!sky.walkers || !avatars?.length) return;
+  const el = h('div', { class: `walker ${dir}` }, h('span', { class: 'trail-step' }, avatars.join('')));
+  sky.walkers.append(el);
+  setTimeout(() => el.remove(), 6500);
+}
+on('depart', ({ avatars }) => spawnWalkers(avatars, 'out'));
+on('arrive', ({ avatars }) => spawnWalkers(avatars, 'in'));
+
+// ── Dorf zeichnen ────────────────────────────────────────
 export function renderVillage() {
   const s = game.state;
   const root = document.getElementById('village');
   const scroll = root.scrollTop;
   roomEls.clear();
-
-  const surface = h('div', { class: 'surface' });
-  surface.innerHTML = SURFACE_SVG;
-  surface.append(h('h1', {}, CONFIG.gameTitle), h('div', { class: 'sub' }, 'Jägerdorf am Rand der Wildnis'));
+  if (!sky.el) buildSurface();
 
   const floors = [];
   for (let f = 0; f < s.floors; f++) {
@@ -62,10 +125,17 @@ export function renderVillage() {
     onClick: () => { const r = digFloor(game.state); if (!r.ok) toast(r.reason, 'warn'); },
   }, '⛏️ Neue Ebene graben ', costView(s, dig.cost)));
 
-  root.replaceChildren(surface, ...floors, digRow, h('div', { class: 'bedrock' }));
+  root.replaceChildren(sky.el, ...floors, digRow, h('div', { class: 'bedrock' }));
   root.scrollTop = scroll;
+
+  prevRooms.clear();
+  for (const room of s.rooms) prevRooms.set(room.uid, { level: room.level, width: room.width, workers: new Set(room.workers) });
+  firstRender = false;
+  updateSurface();
   updateVillage();
 }
+
+const randDelay = () => `${-(Math.random() * 2.4).toFixed(2)}s`;
 
 function renderRoom(room) {
   const s = game.state;
@@ -73,20 +143,27 @@ function renderRoom(room) {
   const seats = roomCapacity(room);
   const workers = room.workers.map((uid) => getHunter(s, uid)).filter(Boolean);
   const inc = s.incident?.roomUid === room.uid ? s.incident : null;
+  const prev = prevRooms.get(room.uid);
+  const isNew = !firstRender && !prev;
+  const grown = prev && (prev.level < room.level || prev.width < room.width);
 
-  const avatars = workers.map((w) => h('span', { class: `w ${w.down ? 'down' : ''}` }, w.avatar));
+  const worker = (w) => h('span', {
+    class: `w ${w.down ? 'down' : ''} ${prev && !prev.workers.has(w.uid) ? 'w-new' : ''}`,
+    style: { '--d': randDelay() },
+  }, w.avatar);
+  const avatars = workers.map(worker);
   for (let i = workers.length; i < seats; i++) avatars.push(h('span', { class: 'w empty' }, '👤'));
   if (inc) {
     for (const uid of inc.helpers) {
       const helper = getHunter(s, uid);
-      if (helper && !room.workers.includes(uid)) avatars.push(h('span', { class: `w ${helper.down ? 'down' : ''}` }, helper.avatar));
+      if (helper && !room.workers.includes(uid)) avatars.push(worker(helper));
     }
   }
 
   const bubble = h('div', { class: 'bubble hidden', role: 'button', 'aria-label': 'Ernten' });
   const note = h('div', { class: 'room-note' }, roomNote(room, workers));
   const el = h('button', {
-    class: `room ${inc ? 'incident' : ''}`,
+    class: `room ${inc ? 'incident' : ''} ${isNew ? 'room-new' : ''} ${grown ? 'room-up' : ''}`,
     style: { '--c': def.color, gridColumn: `${room.slot + 2} / span ${room.width}` },
     dataset: { uid: room.uid },
     onClick: (e) => {
@@ -104,6 +181,7 @@ function renderRoom(room) {
   inc && h('div', { class: 'monster' }, MONSTERS[inc.monsterId].icon),
   ['production', 'crafting'].includes(def.kind) && h('div', { class: 'room-bar', dataset: { roomProgress: room.uid } }, h('i')),
   inc && h('div', { class: 'room-bar', 'data-inc-hp': '', style: { bottom: '14px' } }, h('i', { style: { background: 'var(--bad)' } })),
+  grown && h('span', { class: 'sparkle' }, '✨'),
   bubble);
 
   roomEls.set(room.uid, { el, bubble, note });
@@ -128,6 +206,16 @@ function bubbleIcon(room) {
   return RESOURCES[res]?.icon || '✨';
 }
 
+// Ertrag fliegt als Symbole in die Ressourcenleiste.
+function flyGains(got, from) {
+  for (const [res, v] of Object.entries(got)) {
+    if (!RESOURCES[res] || !(v > 0)) continue;
+    flyIcons(RESOURCES[res].icon, from, hudChip(res), Math.min(6, 2 + Math.floor(v / 15)), () => bumpRes(res));
+  }
+}
+
+const center = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+
 function collect(uid, bubbleEl) {
   const s = game.state;
   const room = getRoom(s, uid);
@@ -137,26 +225,46 @@ function collect(uid, bubbleEl) {
   if (got) {
     const text = got.gear ? `${GEAR[got.gear].icon} fertig` : got.recruit ? '+1 🧑' : amountsView(got);
     flyText(text, rect.left - 4, rect.top);
+    flyGains(got, center(bubbleEl));
   }
   updateVillage();
 }
 
-// Wird jede Viertelsekunde aufgerufen: Blasen, Fortschritt, Hinweise.
+// Korb „Alles ernten“: aus jeder Blase fliegen die Erträge los.
+export function collectAllWithFx() {
+  const s = game.state;
+  const sources = [];
+  for (const [uid, refs] of roomEls) {
+    const room = getRoom(s, uid);
+    if (room?.ready && !refs.bubble.classList.contains('hidden')) sources.push({ from: center(refs.bubble), ready: { ...room.ready } });
+  }
+  const got = collectAll(s);
+  sources.forEach((src, i) => setTimeout(() => flyGains(src.ready, src.from), i * 90));
+  updateVillage();
+  return got;
+}
+
+// Wird jede Viertelsekunde aufgerufen: Blasen, Arbeits-Animation, Hinweise.
 export function updateVillage() {
   const s = game.state;
   for (const [uid, refs] of roomEls) {
     const room = getRoom(s, uid);
     if (!room) continue;
+    const def = ROOMS[room.type];
     const show = !!room.ready;
     if (show !== !refs.bubble.classList.contains('hidden')) {
       refs.bubble.classList.toggle('hidden', !show);
       if (show) refs.bubble.textContent = bubbleIcon(room);
     }
-    refs.el.classList.toggle('blocked', !!room.blocked);
     const workers = room.workers.map((w) => getHunter(s, w)).filter(Boolean);
+    const busy = workers.some(canWork) && !room.ready && !room.blocked
+      && (def.kind === 'production' || def.kind === 'training' || (def.kind === 'crafting' && !!room.craft));
+    refs.el.classList.toggle('working', busy);
+    refs.el.classList.toggle('blocked', !!room.blocked);
     const note = roomNote(room, workers);
     if (refs.note.textContent !== note) refs.note.textContent = note;
   }
+  if (sky.el) updateSurface();
   updateLive(document.getElementById('village'));
 }
 

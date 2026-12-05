@@ -12,6 +12,7 @@
 //   floors    Ebenen
 //   equip     Jäger mit Waffe
 //   defend    Überfälle abgewehrt
+//   explore   Erkundungen abgeschlossen
 
 export const QUESTS = [
   { id: 'q_food', title: 'Erste Ernte', text: 'Sammle 50 Proviant. Tippe dafür auf die Blase über der Garküche.', type: 'collect', target: 'food', amount: 50, reward: { resources: { coins: 100 } } },
@@ -19,6 +20,7 @@ export const QUESTS = [
   { id: 'q_mine', title: 'Tief im Fels', text: 'Baue eine Erzmine.', type: 'build', target: 'mine', amount: 1, reward: { resources: { coins: 150 } } },
   { id: 'q_hunt1', title: 'Erste Jagd', text: 'Erlege einen Dornenhauer.', type: 'hunt', target: 'dornenhauer', amount: 1, reward: { resources: { coins: 200, potions: 2 } } },
   { id: 'q_trade', title: 'Handel blüht', text: 'Baue einen Handelsposten.', type: 'build', target: 'trade', amount: 1, reward: { resources: { ore: 30 } } },
+  { id: 'q_explore1', title: 'Hinter dem Tor', text: 'Schicke einen Jäger auf Erkundung (🏹 Jagd → Erkunden) und warte seine Rückkehr ab.', type: 'explore', amount: 1, reward: { resources: { coins: 150, potions: 1 } } },
   { id: 'q_pop7', title: 'Neue Gesichter', text: 'Erreiche 7 Einwohner. Jäger in den Quartieren werben Neue an.', type: 'population', amount: 7, reward: { resources: { coins: 200 } } },
   { id: 'q_forge', title: 'Feuer und Amboss', text: 'Baue eine Schmiede.', type: 'build', target: 'forge', amount: 1, reward: { resources: { ore: 50 } } },
   { id: 'q_craft2', title: 'Geschmiedet', text: 'Stelle 2 Ausrüstungsteile her.', type: 'craft', amount: 2, reward: { resources: { coins: 300 } } },
@@ -30,6 +32,7 @@ export const QUESTS = [
   { id: 'q_pop12', title: 'Wachsendes Dorf', text: 'Erreiche 12 Einwohner.', type: 'population', amount: 12, reward: { resources: { coins: 500, potions: 3 } } },
   { id: 'q_hunt3', title: 'Ins Moor', text: 'Erlege einen Sumpfschlund.', type: 'hunt', target: 'sumpfschlund', amount: 1, reward: { resources: { coins: 600 } } },
   { id: 'q_hunts10', title: 'Jägerroutine', text: 'Schließe 10 Jagden erfolgreich ab.', type: 'hunt', target: 'any', amount: 10, reward: { resources: { coins: 600, ore: 60 } } },
+  { id: 'q_explore5', title: 'Weitgereist', text: 'Schließe 5 Erkundungen ab.', type: 'explore', amount: 5, reward: { resources: { coins: 700 }, chests: { jagd: 1 } } },
   { id: 'q_hunt4', title: 'Rudelführer', text: 'Erlege eine Klingenkralle.', type: 'hunt', target: 'klingenkralle', amount: 1, reward: { resources: { coins: 900 } } },
   { id: 'q_pop20', title: 'Ein echtes Dorf', text: 'Erreiche 20 Einwohner.', type: 'population', amount: 20, reward: { resources: { coins: 1000, potions: 5 } } },
   { id: 'q_hunt5', title: 'Ewiges Eis', text: 'Erlege eine Frostmähne.', type: 'hunt', target: 'frostmaehne', amount: 1, reward: { resources: { coins: 1200 } } },

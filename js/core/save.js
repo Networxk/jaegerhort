@@ -4,7 +4,19 @@ import { CONFIG } from '../config.js';
 // Wenn sich das Format des Spielstands ändert: CONFIG.saveVersion erhöhen und hier
 // eine Funktion ergänzen, die einen Stand von Version n auf n+1 bringt.
 const MIGRATIONS = {
-  // 1: (data) => { data.neuesFeld = 0; },
+  // v1 → v2: Login-Bonus, Tagesmissionen und Kisten
+  1: (data) => {
+    data.inventory.chests ||= {};
+    data.stats.built ??= 0;
+    data.stats.chestsOpened ??= 0;
+    data.daily ||= { day: null, streak: 0, loginPending: false, missions: [], bonusClaimed: false };
+  },
+  // v2 → v3: Erkundungen
+  2: (data) => {
+    data.explorations ||= [];
+    data.exploreReports ||= [];
+    data.stats.explorations ??= 0;
+  },
 };
 
 export function migrate(data) {

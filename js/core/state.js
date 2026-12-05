@@ -12,15 +12,18 @@ export function createEmptyState(now = Date.now()) {
     floors: CONFIG.startFloors,
     rooms: [],
     hunters: [],
-    inventory: { mats: {}, gear: [] },
+    inventory: { mats: {}, gear: [], chests: {} },
     expeditions: [],
     reports: [],
+    explorations: [],
+    exploreReports: [],
     incident: null,
     pendingEvent: null,
     hungry: false,
     timers: { event: CONFIG.randomEvents.firstDelaySec, incident: CONFIG.incidents.firstDelaySec },
-    stats: { collected: {}, hunts: {}, huntsTotal: 0, crafted: 0, upgrades: 0, trained: 0, recruited: 0, incidentsWon: 0 },
+    stats: { collected: {}, hunts: {}, huntsTotal: 0, crafted: 0, upgrades: 0, trained: 0, recruited: 0, incidentsWon: 0, built: 0, chestsOpened: 0, explorations: 0 },
     quests: { claimed: [] },
+    daily: { day: null, streak: 0, loginPending: false, missions: [], bonusClaimed: false },
   };
 }
 

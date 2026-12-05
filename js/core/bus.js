@@ -1,5 +1,6 @@
 // Kleiner Ereignis-Bus: Spiellogik meldet Dinge, die Oberfläche hört zu.
-// Ereignisse: 'toast' {text, type}, 'structure' (Dorf neu zeichnen), 'report', 'event', 'incident'
+// Ereignisse: 'toast' {text, type}, 'structure' (Dorf neu zeichnen), 'report', 'event', 'incident',
+// 'daily', 'reset', 'depart'/'arrive' {avatars} (Trupp zieht los/kehrt heim), 'exploreReport'
 
 const listeners = {};
 let muted = false;

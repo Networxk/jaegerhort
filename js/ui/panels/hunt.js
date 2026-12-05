@@ -8,26 +8,39 @@ import { monsterList, isUnlocked, huntPreview, huntStatus, startHunt } from '../
 import { attackPower, canWork } from '../../systems/hunters.js';
 import { h, btn, fmtDuration } from '../dom.js';
 import { openSheet, pushView, popView, toast, refreshSheet } from '../overlays.js';
-import { hunterRow } from './common.js';
+import { hunterRow, trail } from './common.js';
+import { exploreTab } from './explore.js';
+import { unseenReports } from '../../systems/expeditions.js';
+import { unseenExploreReports } from '../../systems/explore.js';
 
 const sel = { monsterId: null, party: [], potions: 0 };
 const OUTCOME = { success: '🏆 Erfolg', fainted: '💫 Gescheitert', timeout: '⌛ Entkommen' };
+let tab = 'hunt';
 
-export function openHuntSheet() {
+export function openHuntSheet(startTab) {
+  if (startTab) tab = startTab;
   openSheet({
     id: 'hunt',
-    title: '🏹 Jagd',
+    title: () => (tab === 'hunt' ? '🏹 Jagd' : '🧭 Erkundungen'),
     render: () => {
       const s = game.state;
-      return h('div', {},
+      const count = (n) => (n ? h('i', { class: 'seg-badge' }, n) : null);
+      const seg = h('div', { class: 'seg' },
+        h('button', { class: tab === 'hunt' ? 'active' : '', onClick: () => { tab = 'hunt'; refreshSheet(); } }, '🏹 Jagen ', count(unseenReports(s))),
+        h('button', { class: tab === 'explore' ? 'active' : '', onClick: () => { tab = 'explore'; refreshSheet(); } },
+          `🧭 Erkunden ${s.explorations.length ? `(${s.explorations.length}) ` : ''}`, count(unseenExploreReports(s))));
+      if (tab === 'explore') return h('div', {}, seg, exploreTab(s));
+      return h('div', {}, seg,
         s.expeditions.length > 0 && h('div', { class: 'section-title' }, 'Unterwegs'),
         s.expeditions.map((exp) => {
           const m = MONSTERS[exp.monsterId];
-          return h('div', { class: 'card row' },
-            h('span', { class: 'big-icon' }, m.icon),
-            h('div', { class: 'grow' }, h('b', {}, m.name),
-              h('div', { class: 'small' }, exp.party.map((uid) => getHunter(s, uid)?.avatar).join(' '))),
-            h('div', { class: 'center' }, h('div', { class: 'small muted' }, 'zurück in'), h('b', { dataset: { countdown: exp.endsAt } }, '')));
+          const avatars = exp.party.map((uid) => getHunter(s, uid)?.avatar).join('');
+          return h('div', { class: 'card' },
+            h('div', { class: 'row' },
+              h('span', { class: 'big-icon' }, m.icon),
+              h('div', { class: 'grow' }, h('b', {}, m.name), h('div', { class: 'small muted' }, `${exp.party.length} Jäger · ${m.region}`)),
+              h('div', { class: 'center' }, h('div', { class: 'small muted' }, 'zurück in'), h('b', { dataset: { countdown: exp.endsAt } }, ''))),
+            trail(s.time, avatars, m.icon, exp.startedAt, exp.endsAt));
         }),
         s.reports.length > 0 && h('div', { class: 'section-title' }, 'Berichte'),
         s.reports.slice(0, 5).map((r) => h('button', {

@@ -1,6 +1,6 @@
 // Service Worker: macht das Spiel offline spielbar.
 // Strategie "Netz zuerst": Mit Internet gibt es immer die neueste Version, ohne Internet die gespeicherte.
-const CACHE = 'jaegerhort-v1';
+const CACHE = 'jaegerhort-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest'])));
@@ -25,8 +25,12 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // cache: 'no-cache' fragt beim Server nach, ob sich die Datei geändert hat. So mischt ein Update
+  // nie alte und neue Dateien aus dem Browser-Zwischenspeicher (GitHub Pages speichert 10 Minuten).
+  // Seitenaufrufe (navigate) bleiben unverändert, damit Weiterleitungen in Safari funktionieren.
+  const fresh = req.mode === 'navigate' ? fetch(req) : fetch(req, { cache: 'no-cache' });
   event.respondWith(
-    fetch(req)
+    fresh
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();

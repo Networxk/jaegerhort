@@ -5,16 +5,22 @@ import { ROOMS } from '../data/rooms.js';
 import { RESOURCES } from '../data/resources.js';
 import { getRoom } from '../core/state.js';
 import { on } from '../core/bus.js';
-import { collectAll, readyCount } from '../systems/production.js';
+import { readyCount } from '../systems/production.js';
 import { unseenReports } from '../systems/expeditions.js';
+import { unseenExploreReports } from '../systems/explore.js';
+import { showExploreReturn, exploreReportView } from './panels/explore.js';
+import { bump, confettiAt, flash } from './fx.js';
 import { claimableCount } from '../systems/quests.js';
 import { sendHelpers, defenders } from '../systems/incidents.js';
 import { currentEvent, choiceAvailable, resolveEvent } from '../systems/events.js';
+import { claimableDailyCount } from '../systems/daily.js';
+import { totalChests } from '../systems/chests.js';
+import { showLoginModal } from './panels/daily.js';
 import { h, amountsView, flyText, fmtDuration, bar } from './dom.js';
-import { toast, initSheet, refreshSheet, showModal, currentViewId, closeSheet, sheetOpen } from './overlays.js';
+import { toast, initSheet, refreshSheet, showModal, currentViewId, closeSheet, sheetOpen, pushView } from './overlays.js';
 import { updateLive } from './live.js';
 import { renderHud, updateHud } from './hud.js';
-import { renderVillage, updateVillage, scrollToRoom } from './village.js';
+import { renderVillage, updateVillage, scrollToRoom, collectAllWithFx } from './village.js';
 import { openHuntersSheet } from './panels/hunters.js';
 import { openHuntSheet } from './panels/hunt.js';
 import { openInventorySheet } from './panels/inventory.js';
@@ -53,6 +59,7 @@ export function initUI() {
 
   for (const button of document.querySelectorAll('#nav button')) {
     button.addEventListener('click', () => {
+      bump(button.querySelector('b'), 'tap');
       const tab = TABS[button.dataset.tab];
       if (sheetOpen() && currentViewId() === tab.view) closeSheet();
       else tab.open();
@@ -61,7 +68,8 @@ export function initUI() {
 
   const fab = document.getElementById('fab-collect');
   fab.addEventListener('click', () => {
-    const got = collectAll(game.state);
+    const got = collectAllWithFx();
+    bump(fab, 'tap');
     const rect = fab.getBoundingClientRect();
     const text = amountsView(Object.fromEntries(Object.entries(got).filter(([k]) => RESOURCES[k])));
     if (text) flyText(text, rect.left - 60, rect.top - 10);
@@ -73,6 +81,13 @@ export function initUI() {
   on('structure', scheduleRender);
   on('reset', () => { renderHud(); closeSheet(); });
   on('event', () => showPendingEvent());
+  on('daily', () => showLoginModal());
+  on('exploreReport', (report) => showExploreReturn(report, () => {
+    openHuntSheet('explore');
+    pushView(exploreReportView(report.uid));
+  }));
+  on('report', (r) => { if (r.success) confettiAt(document.querySelector('#nav [data-tab="hunt"]'), 16); });
+  on('incident', () => { flash('flash-red'); bump(document.getElementById('village'), 'quake'); });
 
   window.addEventListener('error', (e) => toast(`Fehler: ${e.message}`, 'danger'));
   window.addEventListener('unhandledrejection', (e) => toast(`Fehler: ${e.reason?.message || e.reason}`, 'danger'));
@@ -93,15 +108,19 @@ function updateFab() {
   if (n >= 2) fab.innerHTML = `🧺<span class="count">${n}</span>`;
 }
 
+const lastBadge = {};
 function updateBadges() {
   const s = game.state;
   const set = (tab, n) => {
     const badge = document.querySelector(`#nav [data-tab="${tab}"] .badge`);
     badge.classList.toggle('hidden', !n);
     badge.textContent = n;
+    if (n > (lastBadge[tab] ?? n)) bump(badge, 'pop');
+    lastBadge[tab] = n;
   };
-  set('hunt', unseenReports(s));
-  set('quests', claimableCount(s));
+  set('hunt', unseenReports(s) + unseenExploreReports(s));
+  set('quests', claimableCount(s) + claimableDailyCount(s));
+  set('inventory', totalChests(s));
 }
 
 function renderAlerts() {
@@ -154,6 +173,7 @@ export function showWelcome(summary) {
     body: h('div', {},
       gained.length > 0 && h('p', { class: 'small' }, gained.map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${RESOURCES[k]?.icon || k}`).join('   ')),
       summary.newReports.length > 0 && h('p', { class: 'small' }, `${summary.newReports.length} Jagd(en) beendet – Berichte unter 🏹 Jagd.`),
+      summary.newExplorations?.length > 0 && h('p', { class: 'small' }, `🧭 ${summary.newExplorations.length} Erkundung(en) heimgekehrt – Tagebuch unter 🏹 Jagd → Erkunden.`),
       h('p', { class: 'small muted' }, 'Volle Räume warten darauf, geerntet zu werden.')),
     actions: [{ label: 'Weiter' }],
   });

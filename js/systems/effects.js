@@ -8,12 +8,19 @@ import { addResource } from './economy.js';
 import { addMat } from './inventory.js';
 import { recruitHunter, maxHp } from './hunters.js';
 import { startIncident } from './incidents.js';
+import { addChest } from './chests.js';
+import { CHESTS } from '../data/chests.js';
 
-export function applyEffects(state, fx = {}) {
+// scale: Faktor für positive Ressourcen (z. B. wachsende Tagesbelohnungen).
+export function applyEffects(state, fx = {}, { scale = 1 } = {}) {
   const log = [];
   for (const [res, v] of Object.entries(fx.resources || {})) {
-    const got = addResource(state, res, v);
+    const got = addResource(state, res, v > 0 ? Math.round(v * scale) : v);
     if (got) log.push(`${got > 0 ? '+' : ''}${Math.round(got)} ${RESOURCES[res]?.icon || res}`);
+  }
+  for (const [id, n] of Object.entries(fx.chests || {})) {
+    addChest(state, id, n);
+    log.push(`+${n} ${CHESTS[id]?.icon || ''} ${CHESTS[id]?.name || id}`);
   }
   for (const [id, n] of Object.entries(fx.mats || {})) {
     addMat(state, id, n);

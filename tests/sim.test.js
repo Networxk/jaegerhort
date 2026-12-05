@@ -18,6 +18,14 @@ import { addMat } from '../js/systems/inventory.js';
 import { startIncident, sendHelpers } from '../js/systems/incidents.js';
 import { resolveEvent } from '../js/systems/events.js';
 import { activeQuests, claimQuest } from '../js/systems/quests.js';
+import { rollDay, claimLogin, claimMission, claimMissionBonus } from '../js/systems/daily.js';
+import { addChest, openChest, chestCount } from '../js/systems/chests.js';
+import { CHESTS } from '../js/data/chests.js';
+import { MISSION_POOL, LOGIN_REWARDS, MISSION_BONUS } from '../js/data/daily.js';
+import { QUEST_TYPES } from '../js/systems/quests.js';
+import { REGIONS, EXPLORE_FINDS } from '../js/data/regions.js';
+import { startExploration, recallExploration, explorePreview, exploreStatus } from '../js/systems/explore.js';
+import { canWork, maxHp } from '../js/systems/hunters.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -41,6 +49,11 @@ test('Daten sind in sich stimmig', () => {
   }
   assert.equal(new Set(QUESTS.map((q) => q.id)).size, QUESTS.length, 'doppelte Auftrags-IDs');
   assert.equal(new Set(EVENTS.map((e) => e.id)).size, EVENTS.length, 'doppelte Ereignis-IDs');
+  for (const m of MISSION_POOL) assert.ok(QUEST_TYPES[m.type], `Mission ${m.id}: unbekannter Typ ${m.type}`);
+  assert.equal(new Set(MISSION_POOL.map((m) => m.id)).size, MISSION_POOL.length, 'doppelte Missions-IDs');
+  for (const r of [...LOGIN_REWARDS, MISSION_BONUS]) {
+    for (const id of Object.keys(r.chests || {})) assert.ok(CHESTS[id], `unbekannte Kiste ${id}`);
+  }
 });
 
 test('Neues Spiel startet sinnvoll', () => {
@@ -162,6 +175,131 @@ test('Langzeitlauf: 1 Stunde Spiel mit Ernten ohne Fehler', () => {
   }
   console.log(`    nach 1 h: ${s.hunters.length} Jäger, ${Math.round(s.resources.food)} Proviant, ${Math.round(s.resources.coins)} Münzen`);
   assert.ok(s.hunters.length >= CONFIG.startHunters);
+});
+
+test('Login-Bonus: Serie zählt hoch und bricht bei Lücke ab', () => {
+  const s = createNewGame(0);
+  const day1 = new Date(2026, 11, 1, 10).getTime();
+  assert.ok(rollDay(s, day1));
+  assert.equal(s.daily.streak, 1);
+  assert.equal(rollDay(s, day1 + 3600e3), false, 'gleicher Tag');
+  const coins = s.resources.coins;
+  assert.ok(claimLogin(s).ok);
+  assert.ok(s.resources.coins > coins, 'Tag 1 gibt Münzen');
+  assert.equal(claimLogin(s).ok, false, 'nur einmal pro Tag');
+  rollDay(s, new Date(2026, 11, 2, 9).getTime());
+  assert.equal(s.daily.streak, 2);
+  rollDay(s, new Date(2026, 11, 5, 9).getTime());
+  assert.equal(s.daily.streak, 1, 'Lücke setzt Serie zurück');
+});
+
+test('Tagesmissionen: Fortschritt, Abholen, Bonus-Kiste', () => {
+  const s = createNewGame(0);
+  rollDay(s, new Date(2026, 11, 1, 10).getTime());
+  assert.equal(s.daily.missions.length, CONFIG.daily.missionCount);
+  // Missionen künstlich erfüllen, indem die Zähler steigen
+  s.stats.collected.food = (s.stats.collected.food || 0) + 9999;
+  s.stats.collected.herbs = (s.stats.collected.herbs || 0) + 9999;
+  s.stats.huntsTotal += 99; s.stats.upgrades += 9; s.stats.built += 9; s.stats.recruited += 9; s.stats.explorations += 9;
+  for (const m of s.daily.missions) {
+    const r = claimMission(s, m.id);
+    assert.ok(r.ok, `${m.id}: ${r.reason}`);
+  }
+  assert.ok(claimMissionBonus(s).ok);
+  assert.equal(chestCount(s, 'jagd'), 1);
+});
+
+test('Nicht abgeholte Belohnungen werden am nächsten Tag gutgeschrieben', () => {
+  const s = createNewGame(0);
+  rollDay(s, new Date(2026, 11, 1, 10).getTime());
+  const coins = s.resources.coins;
+  rollDay(s, new Date(2026, 11, 2, 10).getTime());
+  assert.ok(s.resources.coins > coins, 'Login von Tag 1 automatisch gutgeschrieben');
+  assert.equal(s.daily.loginPending, true);
+});
+
+test('Kisten öffnen liefert Beute', () => {
+  const s = createNewGame(0);
+  addChest(s, 'jagd', 1);
+  addChest(s, 'aeltesten', 1);
+  const a = openChest(s, 'jagd');
+  const b = openChest(s, 'aeltesten');
+  assert.ok(a.ok && b.ok);
+  assert.equal(a.results.length, CHESTS.jagd.rolls);
+  assert.equal(b.results.length, CHESTS.aeltesten.rolls);
+  assert.equal(openChest(s, 'jagd').ok, false, 'keine Kiste mehr');
+});
+
+test('Migration: Spielstand v1 wird zu v2', () => {
+  const s = createNewGame(0);
+  const old = JSON.parse(JSON.stringify(s));
+  old.version = 1;
+  delete old.daily; delete old.inventory.chests; delete old.stats.built; delete old.stats.chestsOpened;
+  delete old.explorations; delete old.exploreReports; delete old.stats.explorations;
+  const m = migrate(old);
+  assert.equal(m.version, CONFIG.saveVersion);
+  assert.ok(m.daily && m.inventory.chests && m.stats.built === 0);
+  assert.ok(Array.isArray(m.explorations) && Array.isArray(m.exploreReports) && m.stats.explorations === 0);
+  assert.ok(rollDay(m, Date.now()));
+  simulate(m, 5);
+});
+
+test('Erkundungsgebiete sind stimmig', () => {
+  for (const [id, r] of Object.entries(REGIONS)) {
+    assert.ok(MONSTERS[r.monster], `${id}.monster`);
+    assert.ok(r.critters.length && r.sights.length, `${id}: Texte fehlen`);
+    for (const k of Object.keys(r.finds || {})) assert.ok(k in EXPLORE_FINDS, `${id}: unbekannte Fundart ${k}`);
+  }
+});
+
+test('Erkundung: Aufbruch, Funde, Rückkehr mit Beute', () => {
+  const s = createNewGame(0);
+  const h = s.hunters.find((x) => x.roomUid);
+  const room = h.roomUid;
+  assert.equal(exploreStatus(s, 'rotsand', [h.uid]).ok, false, 'Gebiet 2 noch gesperrt');
+  const r = startExploration(s, 'fluesterwald', [h.uid], 3600, 1);
+  assert.ok(r.ok, r.reason);
+  assert.equal(canWork(h), false);
+  assert.equal(startExploration(s, 'fluesterwald', [h.uid], 1800).ok, false, 'nicht doppelt');
+  simulate(s, 1800);
+  assert.ok(r.exp.log.length >= 3, `Tagebuch: ${r.exp.log.length} Einträge`);
+  simulate(s, 1802);
+  assert.equal(s.explorations.length, 0);
+  const rep = s.exploreReports[0];
+  assert.ok(rep && rep.finds > 0, 'Funde');
+  console.log(`    1 h Flüsterwald: ${rep.finds} Funde, ${rep.xp} EP, HP ${Math.round(rep.party[0].hpPct * 100)} %`);
+  assert.equal(h.expUid, null);
+  assert.equal(h.roomUid, room, 'zurück im alten Raum');
+  assert.equal(QUEST_TYPES.explore(s), 1);
+});
+
+test('Erkundung: Zurückrufen und Umkehr bei Verletzung', () => {
+  const s = createNewGame(0);
+  const [a, b] = s.hunters;
+  assert.ok(startExploration(s, 'fluesterwald', [a.uid], 28800).ok);
+  simulate(s, 600);
+  assert.ok(recallExploration(s, s.explorations[0].uid).ok);
+  simulate(s, 600 * CONFIG.explore.returnShare + 2);
+  assert.equal(s.explorations.length, 0, 'nach kurzem Heimweg zurück');
+  assert.ok(s.exploreReports[0].reason);
+  // Starttrupp im letzten Gebiet: muss vorzeitig umkehren, überlebt aber
+  s.stats.hunts.glutschwinge = 1;
+  assert.equal(explorePreview(s, 'wolkenthron', [b.uid], 3600).level, 3, 'Gefahr sehr hoch');
+  assert.ok(startExploration(s, 'wolkenthron', [b.uid], 28800).ok);
+  simulate(s, 6 * 3600);
+  const rep = s.exploreReports[0];
+  assert.ok(rep.reason?.includes('verletzt'), 'kehrt verletzt um');
+  const hpPct = rep.party[0].hpPct;
+  assert.ok(hpPct > 0 && hpPct < 0.5, `HP bei Rückkehr: ${hpPct}`); // Stufenaufstiege heilen etwas
+  assert.ok(b.hp >= 1 && !b.down && b.hp <= maxHp(s, b));
+});
+
+test('Erkundung läuft offline weiter', () => {
+  const s = createNewGame(0);
+  assert.ok(startExploration(s, 'fluesterwald', [s.hunters[0].uid], 7200).ok);
+  const summary = catchUp(s, 3 * 3600 * 1000);
+  assert.equal(summary.newExplorations.length, 1);
+  assert.equal(s.explorations.length, 0);
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);

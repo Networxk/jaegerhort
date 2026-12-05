@@ -13,6 +13,22 @@ Stand: 2026-12-03
 - Speichern (automatisch), Nachberechnung nach Abwesenheit (max. 8 h), Export/Import
 - 11 Logiktests (`npm test`) bestehen, im Browser in iPhone-Größe durchgespielt
 
+## v0.2 (2026-12-05)
+- HUD heller und kontrastreicher (Rückmeldung vom iPhone: oberer Rand zu dunkel)
+- Täglicher Login-Bonus (7-Tage-Serie), 3 Tagesmissionen pro Tag, Beutekisten (Jagd-/Ältestenkiste)
+- Spielstand-Version 2 mit Migration von v1 (bestehende Spielstände bleiben erhalten)
+- Service Worker v2: holt Dateien beim Update immer frisch (kein Mischen alter/neuer Dateien)
+- 16 Logiktests bestehen; Login, Missionen und Kisten im Browser durchgeklickt
+- Veröffentlicht unter https://networxk.github.io/jaegerhort/ (Upload per Browser, kein Git)
+
+## v0.3 (2026-12-05)
+- Erkundungen: 8 Gebiete (an die Monster gekoppelt), 1–2 Jäger, 15 min bis 8 h, Funde alle ~5 min, Live-Tagebuch, Zurückrufen, automatische Umkehr bei Verletzung, Rückkehr-Dialog, Berichte; läuft offline weiter
+- Neuer Auftragstyp `explore`, 2 Aufträge, 1 Tagesmission
+- Animationen: Himmel nach Tageszeit (Morgen/Tag/Abend/Nacht), Wolken, Vögel, Fackeln, Jäger laufen durchs Tor, arbeitende Jäger und Räume, Ernte-Symbole fliegen in die Leiste, Zahlen zählen hoch, Bau/Ausbau-Effekte, Menüs gleiten, Kisten wackeln, Konfetti bei Belohnungen, Beben bei Überfällen
+- „Bewegung reduzieren“ (iOS) schaltet Animationen ab
+- Spielstand-Version 3 mit Migration, Service Worker v3
+- 20 Logiktests bestehen (20 Läufe ohne Zufallsfehler); Erkundung im Browser durchgeklickt
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)
@@ -28,6 +44,8 @@ Stand: 2026-12-03
 ## Offen / Ideen
 - Auf echtem iPhone testen (über WLAN oder GitHub Pages)
 - Balancing über längere Spielzeit prüfen (vor allem Stufe 4–8 und Münzen)
+- Weitere Inhalte (Vorschläge): Veteranen-Monster (höherer Rang), Erfolge, Tierbegleiter
+- Animationen auf echtem iPhone prüfen (Flüssigkeit, Akku); in der Desktop-Vorschau nur eingeschränkt sichtbar
 - Sound und Musik
 - Gefährten (Tierbegleiter auf der Jagd), seltene Materialien für Raumausbau nutzen
 - Echte Grafiken statt Emoji (zentral über `icon`-Felder austauschbar)

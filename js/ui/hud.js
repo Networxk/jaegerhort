@@ -5,12 +5,52 @@ import { CONFIG } from '../config.js';
 import { resourceCaps, population, populationCap } from '../systems/economy.js';
 import { h, fmt } from './dom.js';
 import { toast } from './overlays.js';
+import { bump } from './fx.js';
 
 const refs = {};
+const shown = {};   // angezeigter Wert je Ressource (zählt sichtbar hoch/runter)
+const tweens = {};
+
+// Ziel für fliegende Symbole und kurzer Hüpfer beim Eintreffen.
+export const hudChip = (res) => refs[res]?.chip || null;
+export const bumpRes = (res) => bump(refs[res]?.chip, 'gain');
+
+// Große Sprünge (Ernte, Kauf) zählen in ~0,5 s hoch bzw. runter, kleine Änderungen sofort.
+function showValue(res, target) {
+  const r = refs[res];
+  const now = performance.now();
+  const tw = tweens[res];
+  if (tw && now - tw.start > 900) { // Animation hängt (Browser drosselt) → Endwert direkt zeigen
+    delete tweens[res];
+    shown[res] = target;
+    r.val.textContent = fmt(target);
+    return;
+  }
+  if (shown[res] == null || Math.abs(target - shown[res]) < 3) {
+    if (!tweens[res]) { shown[res] = target; r.val.textContent = fmt(target); }
+    else tweens[res].to = target;
+    return;
+  }
+  if (tweens[res]) { tweens[res].to = target; return; }
+  bump(r.chip, target > shown[res] ? 'gain' : 'spend');
+  tweens[res] = { from: shown[res], to: target, start: now };
+  const step = (t) => {
+    const cur = tweens[res];
+    if (!cur) return;
+    const k = Math.min(1, (t - cur.start) / 500);
+    const eased = 1 - Math.pow(1 - k, 3);
+    shown[res] = cur.from + (cur.to - cur.from) * eased;
+    r.val.textContent = fmt(shown[res]);
+    if (k < 1) requestAnimationFrame(step);
+    else { shown[res] = cur.to; r.val.textContent = fmt(cur.to); delete tweens[res]; }
+  };
+  requestAnimationFrame(step);
+}
 
 export function renderHud() {
   const root = document.getElementById('hud');
   root.replaceChildren();
+  for (const k of Object.keys(shown)) delete shown[k]; // neuer Spielstand: nicht hochzählen
   for (const res of RESOURCE_ORDER) {
     const val = h('span', {}, '0');
     const capBar = h('i');
@@ -44,7 +84,7 @@ export function updateHud() {
   for (const res of RESOURCE_ORDER) {
     const r = refs[res];
     const v = s.resources[res] || 0;
-    r.val.textContent = fmt(v);
+    showValue(res, v);
     if (caps[res]) {
       r.capBar.style.width = `${Math.min(100, (v / caps[res]) * 100)}%`;
       r.chip.classList.toggle('full', v >= caps[res]);

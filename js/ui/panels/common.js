@@ -14,7 +14,7 @@ export function statsMini(state, hunter, highlight) {
 export function hunterRow(state, hunter, opts = {}) {
   const status = hunterStatus(state, hunter);
   const tag = opts.showStatus !== false && h('span', {
-    class: `tag ${status.key === 'down' ? 'bad' : status.key === 'hunting' ? 'gold' : status.key === 'idle' ? '' : 'good'}`,
+    class: `tag ${status.key === 'down' ? 'bad' : ['hunting', 'exploring'].includes(status.key) ? 'gold' : status.key === 'idle' ? '' : 'good'}`,
   }, status.text);
   const inner = [
     h('div', { class: 'avatar' }, hunter.avatar),
@@ -51,6 +51,16 @@ export function matsView(state, mats = {}) {
     const have = matCount(state, id);
     return h('span', { class: `tag ${have >= n ? 'good' : 'bad'}` }, `${MATERIALS[id].icon} ${MATERIALS[id].name} ${have}/${n}`);
   }));
+}
+
+// Wegleiste: Jäger laufen von zu Hause zum Ziel (back = auf dem Heimweg). Wird live über data-span bewegt.
+export function trail(now, walkers, goal, start, end, { back = false } = {}) {
+  const p = Math.max(0, Math.min(1, (now - start) / Math.max(1, end - start)));
+  return h('div', { class: `trail ${back ? 'back' : ''}`, dataset: { span: `${start},${end}` }, style: { '--p': p.toFixed(4) } },
+    h('span', { class: 'trail-home' }, '🏡'),
+    h('i', { class: 'trail-line' }, h('i', { class: 'trail-fill' })),
+    h('span', { class: 'trail-goal' }, goal),
+    h('span', { class: 'trail-walker' }, h('span', { class: 'trail-step' }, walkers)));
 }
 
 export function progressBlock(label, pct, attrs = {}) {

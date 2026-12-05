@@ -7,10 +7,14 @@ import { equippedBy, gearValue, sellGear, sellMat } from '../../systems/inventor
 import { h, btn, fmt } from '../dom.js';
 import { openSheet, refreshSheet, toast } from '../overlays.js';
 import { gearStatsText } from './common.js';
+import { CHESTS } from '../../data/chests.js';
+import { chestCount, totalChests } from '../../systems/chests.js';
+import { openChestUI } from './daily.js';
 
 let tab = 'gear';
 
 export function openInventorySheet() {
+  if (totalChests(game.state)) tab = 'chests';
   openSheet({
     id: 'inventory',
     title: '🎒 Lager',
@@ -18,11 +22,21 @@ export function openInventorySheet() {
       const s = game.state;
       const caps = resourceCaps(s);
       const seg = h('div', { class: 'seg' },
-        [['gear', 'Ausrüstung'], ['mats', 'Materialien'], ['res', 'Vorräte']].map(([id, label]) =>
+        [['chests', `Kisten${totalChests(s) ? ` (${totalChests(s)})` : ''}`], ['gear', 'Ausrüstung'], ['mats', 'Material'], ['res', 'Vorräte']].map(([id, label]) =>
           h('button', { class: tab === id ? 'active' : '', onClick: () => { tab = id; refreshSheet(); } }, label)));
 
       let content;
-      if (tab === 'res') {
+      if (tab === 'chests') {
+        content = h('div', {},
+          Object.entries(CHESTS).map(([id, c]) => {
+            const n = chestCount(s, id);
+            return h('div', { class: `list-item ${n ? '' : 'disabled'}` },
+              h('div', { class: 'avatar' }, c.icon),
+              h('div', { class: 'grow' }, h('b', {}, `${c.name} ×${n}`), h('div', { class: 'small muted' }, c.desc)),
+              btn('Öffnen', () => openChestUI(id), { disabled: !n, cls: 'small' }));
+          }),
+          h('div', { class: 'small muted', style: { marginTop: '8px' } }, 'Kisten gibt es beim täglichen Login-Bonus und für erledigte Tagesmissionen.'));
+      } else if (tab === 'res') {
         content = RESOURCE_ORDER.map((res) => h('div', { class: 'list-item' },
           h('div', { class: 'avatar' }, RESOURCES[res].icon),
           h('b', { class: 'grow' }, RESOURCES[res].name),

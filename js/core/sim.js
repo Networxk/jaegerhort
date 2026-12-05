@@ -3,6 +3,7 @@ import { CONFIG } from '../config.js';
 import { tickHunters } from '../systems/hunters.js';
 import { tickRooms } from '../systems/production.js';
 import { tickExpeditions } from '../systems/expeditions.js';
+import { tickExplorations } from '../systems/explore.js';
 import { tickIncident, maybeStartIncident } from '../systems/incidents.js';
 import { maybeTriggerEvent } from '../systems/events.js';
 import { setMuted } from './bus.js';
@@ -17,6 +18,7 @@ export function simulate(state, seconds, { offline = false } = {}) {
     tickHunters(state, dt);
     tickRooms(state, dt);
     tickExpeditions(state);
+    tickExplorations(state);
     if (!offline) {
       tickIncident(state, dt);
       maybeTriggerEvent(state, dt);
@@ -32,6 +34,7 @@ export function catchUp(state, now = Date.now()) {
   const simulated = Math.min(elapsed, CONFIG.offlineMaxHours * 3600);
   const before = { ...state.resources };
   const reportsBefore = state.reports.length ? state.reports[0].uid : 0;
+  const exploreBefore = state.exploreReports.length ? state.exploreReports[0].uid : 0;
   setMuted(true);
   try {
     simulate(state, simulated, { offline: true });
@@ -42,5 +45,6 @@ export function catchUp(state, now = Date.now()) {
   const gained = {};
   for (const [res, v] of Object.entries(state.resources)) gained[res] = Math.round(v - (before[res] || 0));
   const newReports = state.reports.filter((r) => r.uid > reportsBefore);
-  return { elapsed, simulated, gained, newReports };
+  const newExplorations = state.exploreReports.filter((r) => r.uid > exploreBefore);
+  return { elapsed, simulated, gained, newReports, newExplorations };
 }

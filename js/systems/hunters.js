@@ -112,7 +112,7 @@ export function assignHunter(state, hunterUid, roomUid, { silent = false } = {})
   const h = getHunter(state, hunterUid);
   const room = getRoom(state, roomUid);
   if (!h || !room) return { ok: false, reason: 'Nicht gefunden' };
-  if (h.expUid) return { ok: false, reason: `${h.name} ist auf der Jagd.` };
+  if (h.expUid) return { ok: false, reason: `${h.name} ist unterwegs.` };
   if (h.down) return { ok: false, reason: `${h.name} ist ohnmächtig und muss sich erholen.` };
   if (h.roomUid === roomUid) return { ok: true };
   if (room.workers.length >= roomCapacity(room)) return { ok: false, reason: 'Der Raum ist voll.' };
@@ -156,7 +156,11 @@ export function autoAssign(state) {
 }
 
 export function hunterStatus(state, h) {
-  if (h.expUid) return { key: 'hunting', text: 'Auf der Jagd' };
+  if (h.expUid) {
+    return state.explorations?.some((e) => e.uid === h.expUid)
+      ? { key: 'exploring', text: 'Auf Erkundung' }
+      : { key: 'hunting', text: 'Auf der Jagd' };
+  }
   if (h.down) return { key: 'down', text: 'Ohnmächtig' };
   if (h.roomUid) {
     const room = getRoom(state, h.roomUid);

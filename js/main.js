@@ -5,6 +5,8 @@ import { loadGame, saveGame } from './core/save.js';
 import { createNewGame } from './core/newgame.js';
 import { simulate, catchUp } from './core/sim.js';
 import { initUI, updateUI, showWelcome, showPendingEvent } from './ui/app.js';
+import { rollDay } from './systems/daily.js';
+import { showLoginModal } from './ui/panels/daily.js';
 
 function loop() {
   const s = game.state;
@@ -19,6 +21,7 @@ function loop() {
   } else if (dt < -5) {
     s.time = now; // Uhr wurde zurückgestellt
   }
+  rollDay(s, now); // Mitternacht: neuer Login-Bonus und neue Tagesmissionen
   updateUI();
 }
 
@@ -47,6 +50,7 @@ function boot() {
   initUI();
   if (summary && summary.simulated > 60) showWelcome(summary);
   showPendingEvent();
+  if (!rollDay(state)) showLoginModal(); // bei neuem Tag öffnet rollDay den Dialog selbst
 
   setInterval(loop, 250);
   setInterval(() => saveGame(game.state), CONFIG.autosaveSec * 1000);

@@ -16,6 +16,9 @@ export const QUEST_TYPES = {
   floors: (s) => s.floors,
   equip: (s) => s.hunters.filter((h) => h.weapon).length,
   defend: (s) => s.stats.incidentsWon,
+  recruit: (s) => s.stats.recruited,
+  builds: (s) => s.stats.built,
+  explore: (s) => s.stats.explorations || 0,
 };
 
 export function questProgress(state, q) {
