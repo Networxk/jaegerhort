@@ -3,6 +3,7 @@
 // Felder:
 //   name, title, icon, region, desc   Anzeige
 //   tier      Stärkestufe (bestimmt auch, welche Monster das Dorf überfallen)
+//   element   eigene Angriffsart und Widerstand, weak = Schwäche (siehe data/elements.js)
 //   hp, atk, def   Lebenspunkte, Angriff pro Treffer, Rüstung
 //   hits      Angriffe pro Runde (Standard 1)
 //   huntSec   Dauer der Jagd in Echtzeit
@@ -13,49 +14,49 @@
 
 export const MONSTERS = {
   dornenhauer: {
-    name: 'Dornenhauer', title: 'Keilerbestie', icon: '🐗', region: 'Flüsterwald', tier: 1,
+    name: 'Dornenhauer', title: 'Keilerbestie', icon: '🐗', region: 'Flüsterwald', tier: 1, weak: 'feuer',
     desc: 'Ein Keiler so groß wie ein Ochse, der Rücken voller Dornenborsten. Stürmt blind auf alles los.',
     hp: 150, atk: 14, def: 2, huntSec: 90, coins: [40, 80], xp: 30, requires: null,
     drops: [{ item: 'dorn_borste', w: 6 }, { item: 'keiler_hauer', w: 5 }, { item: 'waldjuwel', w: 1 }],
   },
   schnappechse: {
-    name: 'Schnappechse', title: 'Raubechse', icon: '🦎', region: 'Rotsandsteppe', tier: 2,
+    name: 'Schnappechse', title: 'Raubechse', icon: '🦎', region: 'Rotsandsteppe', tier: 2, element: 'gift', weak: 'eis',
     desc: 'Jagt im Rudel, beißt mit giftigem Speichel und verschwindet blitzschnell im Sand.',
     hp: 420, atk: 26, def: 4, huntSec: 150, coins: [70, 130], xp: 60, requires: 'dornenhauer',
     drops: [{ item: 'echsen_schuppe', w: 6 }, { item: 'gift_druese', w: 3 }, { item: 'sandperle', w: 1 }],
   },
   sumpfschlund: {
-    name: 'Sumpfschlund', title: 'Moorschlinger', icon: '🐸', region: 'Nebelsumpf', tier: 3,
+    name: 'Sumpfschlund', title: 'Moorschlinger', icon: '🐸', region: 'Nebelsumpf', tier: 3, element: 'gift', weak: 'donner',
     desc: 'Lauert reglos im Schlamm und verschlingt seine Beute mit einem einzigen Zug seiner Zunge.',
     hp: 900, atk: 45, def: 6, huntSec: 240, coins: [120, 200], xp: 100, requires: 'schnappechse',
     drops: [{ item: 'schlund_haut', w: 6 }, { item: 'schleim_sack', w: 3 }, { item: 'moorperle', w: 1 }],
   },
   klingenkralle: {
-    name: 'Klingenkralle', title: 'Raptor-Alpha', icon: '🦖', region: 'Splitterschlucht', tier: 4,
+    name: 'Klingenkralle', title: 'Raptor-Alpha', icon: '🦖', region: 'Splitterschlucht', tier: 4, element: 'donner', weak: 'gift',
     desc: 'Anführer eines Raptorrudels. Seine Krallen schneiden durch Leder wie durch Papier.',
     hp: 1350, atk: 36, hits: 2, def: 9, huntSec: 360, coins: [180, 300], xp: 160, requires: 'sumpfschlund',
     drops: [{ item: 'klingen_klaue', w: 6 }, { item: 'raptor_feder', w: 3 }, { item: 'alphazahn', w: 1 }],
   },
   frostmaehne: {
-    name: 'Frostmähne', title: 'Eisbestie', icon: '🐺', region: 'Weißhorn-Gletscher', tier: 5,
+    name: 'Frostmähne', title: 'Eisbestie', icon: '🐺', region: 'Weißhorn-Gletscher', tier: 5, element: 'eis', weak: 'feuer',
     desc: 'Ein riesiger Wolf, dessen Atem alles in Eis hüllt. Jagt nur bei Schneesturm.',
     hp: 1700, atk: 85, def: 12, huntSec: 480, coins: [260, 420], xp: 240, requires: 'klingenkralle',
     drops: [{ item: 'frost_fell', w: 6 }, { item: 'eiszahn', w: 3 }, { item: 'nordlicht', w: 1 }],
   },
   felskoloss: {
-    name: 'Felskoloss', title: 'Panzerriese', icon: '🦏', region: 'Donnerklippen', tier: 6,
+    name: 'Felskoloss', title: 'Panzerriese', icon: '🦏', region: 'Donnerklippen', tier: 6, element: 'feuer', weak: 'donner',
     desc: 'Sein Panzer ist mit dem Gestein verwachsen. Wenn er rennt, bebt das ganze Tal.',
     hp: 2000, atk: 115, def: 18, huntSec: 600, coins: [380, 600], xp: 340, requires: 'frostmaehne',
     drops: [{ item: 'fels_platte', w: 6 }, { item: 'koloss_horn', w: 3 }, { item: 'erdherz', w: 1 }],
   },
   glutschwinge: {
-    name: 'Glutschwinge', title: 'Feuer-Wyvern', icon: '🐉', region: 'Aschegipfel', tier: 7,
+    name: 'Glutschwinge', title: 'Feuer-Wyvern', icon: '🐉', region: 'Aschegipfel', tier: 7, element: 'feuer', weak: 'eis',
     desc: 'Kreist über dem Vulkan und stößt mit brennenden Schwingen auf ihre Beute herab.',
     hp: 2700, atk: 80, hits: 2, def: 22, huntSec: 780, coins: [550, 850], xp: 470, requires: 'felskoloss',
     drops: [{ item: 'glut_schuppe', w: 6 }, { item: 'flammen_beutel', w: 3 }, { item: 'feuerherz', w: 1 }],
   },
   himmelsfuerst: {
-    name: 'Himmelsfürst', title: 'Ältester Sturmdrache', icon: '🐲', region: 'Wolkenthron', tier: 8,
+    name: 'Himmelsfürst', title: 'Ältester Sturmdrache', icon: '🐲', region: 'Wolkenthron', tier: 8, element: 'donner', weak: 'gift',
     desc: 'Ein uralter Drache, der Gewitter mit sich trägt. Kaum ein Jäger hat ihn je gesehen – und überlebt.',
     hp: 3600, atk: 105, hits: 2, def: 30, huntSec: 900, coins: [900, 1400], xp: 650, requires: 'glutschwinge',
     drops: [{ item: 'sturm_schuppe', w: 6 }, { item: 'himmels_horn', w: 3 }, { item: 'aeltesten_juwel', w: 1 }],

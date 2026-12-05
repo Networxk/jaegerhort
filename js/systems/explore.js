@@ -12,6 +12,7 @@ import { addMat } from './inventory.js';
 import { addChest } from './chests.js';
 import { attackPower, defensePower, maxHp, statValue, addXp, unassignHunter, assignHunter } from './hunters.js';
 import { isUnlocked } from './expeditions.js';
+import { weaponElement, armorElement, elementMult, armorMult } from './elements.js';
 import { emit } from '../core/bus.js';
 import { COMPANIONS } from '../data/companions.js';
 import { partyBonus, companionBonus, companionGainXp, withPet, addCompanion } from './companions.js';
@@ -31,18 +32,18 @@ export function regionList(state) {
 // Kleinere Tiere im Gebiet: abgeschwächte Form des Gebietsmonsters.
 function critterOf(regionId) {
   const m = MONSTERS[REGIONS[regionId].monster];
-  return { hp: m.hp * 0.08, atk: m.atk * 0.5 * (m.hits || 1), def: m.def };
+  return { hp: m.hp * 0.08, atk: m.atk * 0.5 * (m.hits || 1), def: m.def, weak: m.weak, element: m.element };
 }
 
 // Kurzer Kampf. Mit rng = () => 0.5 ergibt sich ein Durchschnittswert für die Vorschau.
 export function critterFight(state, hunters, regionId, rng = Math.random) {
   const c = critterOf(regionId);
-  const dps = hunters.reduce((s, h) => s + Math.max(1, attackPower(state, h) * (0.85 + rng() * 0.3) - c.def), 0);
+  const dps = hunters.reduce((s, h) => s + Math.max(1, attackPower(state, h) * elementMult(weaponElement(state, h), c) * (0.85 + rng() * 0.3) - c.def), 0);
   const rounds = Math.ceil(c.hp / dps);
   const won = rounds <= 6;
   const target = hunters[Math.floor(rng() * hunters.length)];
   const def = defensePower(state, target);
-  const dmg = Math.round(Math.min(rounds, 6) * c.atk * (0.8 + rng() * 0.4) * (1 - def / (def + 50)));
+  const dmg = Math.round(Math.min(rounds, 6) * c.atk * (0.8 + rng() * 0.4) * (1 - def / (def + 50)) * armorMult(armorElement(state, target), c));
   return { won, dmg, target };
 }
 

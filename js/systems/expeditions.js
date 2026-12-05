@@ -9,6 +9,7 @@ import { emit } from '../core/bus.js';
 import { companionBonus, companionGainXp, withPet } from './companions.js';
 import { MATERIALS } from '../data/items.js';
 import { addChest } from './chests.js';
+import { weaponElement, armorElement, elementMult, armorMult } from './elements.js';
 
 export function isUnlocked(state, monsterId) {
   const m = MONSTERS[monsterId];
@@ -49,6 +50,7 @@ export function fightersFor(state, hunterUids) {
   return hunterUids.map((uid) => getHunter(state, uid)).filter(Boolean).map((h) => ({
     uid: h.uid, name: h.name, hp: h.hp, maxHp: maxHp(state, h),
     atk: attackPower(state, h), def: defensePower(state, h), mf: moraleFactor(h), faints: 0,
+    wElem: weaponElement(state, h), aElem: armorElement(state, h),
   }));
 }
 
@@ -68,7 +70,7 @@ export function simulateCombat(fighters, monster, potions = 0, rng = Math.random
   while (round < H.maxRounds && faints < H.faintLimit) {
     round += 1;
     let dmg = 0;
-    for (const f of party) dmg += Math.max(1, f.atk * (0.85 + rng() * 0.3) - monster.def) * f.mf;
+    for (const f of party) dmg += Math.max(1, f.atk * elementMult(f.wElem, monster) * (0.85 + rng() * 0.3) - monster.def) * f.mf;
     hp -= dmg;
     if (hp <= 0) break;
     if (!enraged && hp < monster.hp * 0.4) { enraged = true; say(`💢 ${monster.name} gerät in Raserei!`); }
@@ -76,7 +78,7 @@ export function simulateCombat(fighters, monster, potions = 0, rng = Math.random
     const hits = (monster.hits || 1) + (enraged && round % 3 === 0 ? 1 : 0);
     for (let i = 0; i < hits && faints < H.faintLimit; i++) {
       const target = party[Math.floor(rng() * party.length)];
-      const hit = monster.atk * (0.8 + rng() * 0.4) * (1 - reduction(target.def));
+      const hit = monster.atk * (0.8 + rng() * 0.4) * (1 - reduction(target.def)) * armorMult(target.aElem, monster);
       target.hp -= hit;
       if (target.hp <= 0) {
         faints += 1;

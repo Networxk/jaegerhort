@@ -58,6 +58,13 @@ Stand: 2026-12-03
 - Simulation: Test-Spieler kauft beim Händler (nur bei 3× Kontostand) → Münzen Tag 10: 64k → 33k, Tag 30: 274k → 138k; Verbessern noch nicht im Test-Spieler
 - 30 Logiktests bestehen (20 Läufe)
 
+## v0.8 (2026-12-05)
+- Jäger-Sortierung (Status, Stufe, Angriff, Schutz, Leben, 5 Werte), Wahl in localStorage
+- Elemente Feuer/Eis/Gift/Donner: Monster mit Schwäche und Element, Waffen- und Rüstungselemente; 3 neue Waffen (Funkenaxt 🔥, Frostbeil ❄️, Blitzspeer ⚡), damit es für jede Schwäche rechtzeitig eine Waffe gibt
+- Faktoren: Schwäche ×1,3, Widerstand ×0,85, passende Rüstung −30 % Schaden. Mit ×1,5/×0,6 entschied das Element alles (100 % vs. 0 %), weil der Kampf durch die Rundengrenze sehr empfindlich ist
+- Gilt bei Jagden, Erkundungs-Kämpfen und Überfällen; Anzeige in Monster-Ansicht, Trupp-Auswahl, Gebiet, Ausrüstung, Händler
+- 32 Logiktests bestehen
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)
@@ -74,6 +81,7 @@ Stand: 2026-12-03
 - Auf echtem iPhone testen (über WLAN oder GitHub Pages)
 - Balancing über längere Spielzeit prüfen (vor allem Stufe 4–8 und Münzen)
 - Veteranen-Balance auf echtem Spielstand prüfen (Erfolgschance mit Ausrüstung/Begleitern)
+- Nächste Kandidaten: Soundeffekte, Komfort-Paket (Jagd wiederholen, Versionsnummer, Statistik, Material-Sammelverkauf), Weltkarte, zeitlich begrenzte Ereignisse
 - Animationen auf echtem iPhone prüfen (Flüssigkeit, Akku); in der Desktop-Vorschau nur eingeschränkt sichtbar
 - Sound und Musik
 - Gefährten (Tierbegleiter auf der Jagd), seltene Materialien für Raumausbau nutzen

@@ -7,6 +7,7 @@ import { h, bar } from '../dom.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { companionOf } from '../../systems/companions.js';
 import { gearAtk, gearDef, gearName } from '../../systems/gear.js';
+import { ELEMENTS } from '../../data/elements.js';
 
 export function statsMini(state, hunter, highlight) {
   return h('div', { class: 'stats-mini' }, STAT_ORDER.map((s) =>
@@ -40,7 +41,8 @@ export function hunterRow(state, hunter, opts = {}) {
 export function gearStatsText(idOrGear) {
   const item = typeof idOrGear === 'string' ? { id: idOrGear } : idOrGear;
   const g = GEAR[item.id];
-  const main = g.slot === 'weapon' ? `⚔️ ${gearAtk(item)}` : `🛡️ ${gearDef(item)}`;
+  const elem = g.element ? ` ${ELEMENTS[g.element].icon} ${ELEMENTS[g.element].name}` : '';
+  const main = (g.slot === 'weapon' ? `⚔️ ${gearAtk(item)}` : `🛡️ ${gearDef(item)}`) + elem;
   const bonus = Object.entries(g.bonus || {}).map(([s, v]) => `${STATS[s].short} +${v}`).join(' · ');
   return bonus ? `${main} · ${bonus}` : main;
 }

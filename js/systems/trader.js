@@ -7,6 +7,7 @@ import { MATERIALS, GEAR } from '../data/items.js';
 import { RESOURCES } from '../data/resources.js';
 import { CHESTS } from '../data/chests.js';
 import { COMPANIONS } from '../data/companions.js';
+import { ELEMENTS } from '../data/elements.js';
 import { randInt, pick, weightedPick } from '../core/state.js';
 import { pay, addResource, capOf } from './economy.js';
 import { addMat, addGear, gearValue } from './inventory.js';
@@ -149,7 +150,11 @@ export function offerInfo(o) {
     case 'chest': return { icon: CHESTS[o.item].icon, name: CHESTS[o.item].name, text: CHESTS[o.item].desc };
     case 'potions': case 'resource': return { icon: RESOURCES[o.item].icon, name: `${o.qty} ${RESOURCES[o.item].name}`, text: 'Direkt ins Lager' };
     case 'companion': return { icon: COMPANIONS[o.item].icon, name: `Jungtier: ${COMPANIONS[o.item].name}`, text: COMPANIONS[o.item].desc };
-    case 'gear': return { icon: GEAR[o.item].icon, name: GEAR[o.item].name, text: GEAR[o.item].slot === 'weapon' ? `Waffe · ⚔️ ${GEAR[o.item].atk}` : `Rüstung · 🛡️ ${GEAR[o.item].def}` };
+    case 'gear': {
+      const g = GEAR[o.item];
+      const elem = g.element ? ` · ${ELEMENTS[g.element].icon} ${ELEMENTS[g.element].name}` : '';
+      return { icon: g.icon, name: g.name, text: (g.slot === 'weapon' ? `Waffe · ⚔️ ${g.atk}` : `Rüstung · 🛡️ ${g.def}`) + elem };
+    }
     default: return { icon: '❔', name: o.kind, text: '' };
   }
 }

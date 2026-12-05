@@ -31,6 +31,8 @@ import { addCompanion, assignCompanion, companionOf, companionGainXp, releaseCom
 import { applyEffects } from '../js/systems/effects.js';
 import { monsterStats, vetUnlocked, resolveHunt } from '../js/systems/expeditions.js';
 import { upgradeGear, gearAtk } from '../js/systems/gear.js';
+import { ELEMENTS } from '../js/data/elements.js';
+import { elementMult, armorMult } from '../js/systems/elements.js';
 import { addGear, equip, gearValue } from '../js/systems/inventory.js';
 import { traderState, buyOffer, refreshOffers, refreshCost, generateOffers, offerInfo } from '../js/systems/trader.js';
 import { ACHIEVEMENTS } from '../js/data/achievements.js';
@@ -503,6 +505,38 @@ test('Händler: Angebote, Kaufen, neue Ware', () => {
   const kinds = new Set();
   for (let i = 0; i < 60; i++) for (const o of generateOffers(s)) kinds.add(o.kind);
   for (const k of ['mats', 'rareMat', 'chest', 'potions', 'resource', 'companion', 'gear']) assert.ok(kinds.has(k), `Art ${k} kommt vor`);
+});
+
+test('Elemente: Daten stimmig, jede Schwäche hat eine Waffe', () => {
+  for (const [id, m] of Object.entries(MONSTERS)) {
+    if (m.weak) assert.ok(ELEMENTS[m.weak], `${id}.weak`);
+    if (m.element) assert.ok(ELEMENTS[m.element], `${id}.element`);
+    assert.notEqual(m.weak, m.element, `${id}: Schwäche = eigenes Element`);
+  }
+  for (const [id, g] of Object.entries(GEAR)) if (g.element) assert.ok(ELEMENTS[g.element], `${id}.element`);
+  for (const el of Object.keys(ELEMENTS)) assert.ok(Object.values(GEAR).some((g) => g.slot === 'weapon' && g.element === el), `Waffe für ${el}`);
+});
+
+test('Elemente: Schwäche erhöht die Erfolgschance, Widerstand senkt sie', () => {
+  const s = createNewGame(0);
+  const party = s.hunters.slice(0, 3);
+  for (const h of party) { h.level = 12; h.hp = maxHp(s, h); }
+  const ids = party.map((h) => h.uid);
+  const chanceWith = (gearId) => {
+    for (const h of party) { const g = addGear(s, gearId); equip(s, h.uid, g.uid); h.hp = maxHp(s, h); }
+    let wins = 0;
+    const f = fightersFor(s, ids);
+    for (let i = 0; i < 600; i++) if (simulateCombat(f, MONSTERS.klingenkralle, 3).success) wins++;
+    return wins / 600;
+  };
+  // Klingenkralle: schwach gegen Gift, widersteht Donner. Schlundhammer (Gift, 19) vs Blitzspeer (Donner, 23).
+  const gift = chanceWith('schlundhammer');
+  const donner = chanceWith('blitzspeer');
+  console.log(`    Klingenkralle: Gift-Waffe ${Math.round(gift * 100)} %, Donner-Waffe ${Math.round(donner * 100)} %`);
+  assert.ok(gift > donner + 0.15, 'schwächere Waffe mit passendem Element gewinnt deutlich öfter');
+  assert.equal(elementMult('gift', MONSTERS.klingenkralle), CONFIG.elements.weakMult);
+  assert.equal(elementMult('donner', MONSTERS.klingenkralle), CONFIG.elements.resistMult);
+  assert.equal(armorMult('donner', MONSTERS.klingenkralle), 1 - CONFIG.elements.armorReduce);
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);

@@ -8,6 +8,7 @@ import { RESOURCES } from '../../data/resources.js';
 import { CHESTS } from '../../data/chests.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { withPet } from '../../systems/companions.js';
+import { ELEMENTS } from '../../data/elements.js';
 import { getHunter } from '../../core/state.js';
 import {
   regionList, regionUnlocked, explorePreview, exploreStatus, startExploration,
@@ -193,6 +194,9 @@ function regionView(id) {
         h('div', { class: 'card region-hero' },
           h('div', { class: 'region-icon' }, region.icon),
           h('p', { class: 'small', style: { margin: '0 0 8px' } }, region.desc),
+          (monster.weak || monster.element) && h('div', { class: 'row wrap small elem-row' },
+            monster.weak && h('span', { class: 'tag elem-weak' }, `Tiere hier: schwach gegen ${ELEMENTS[monster.weak].icon} ${ELEMENTS[monster.weak].name}`),
+            monster.element && h('span', { class: 'tag elem-resist' }, `widerstehen ${ELEMENTS[monster.element].icon}`)),
           h('div', { class: 'small muted' }, 'Mögliche Funde'),
           h('div', { class: 'row wrap small' },
             ['herbs', 'food', 'ore', 'coins'].map((k) => h('span', { class: 'tag' }, `${RESOURCES[k].icon} ${RESOURCES[k].name}`)),

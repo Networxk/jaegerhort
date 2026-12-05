@@ -53,6 +53,13 @@ export const CONFIG = {
     previewRuns: 200,           // Simulationen für die Erfolgschance
   },
 
+  // Elemente (data/elements.js)
+  elements: {
+    weakMult: 1.3,      // Waffe trifft die Schwäche des Monsters
+    resistMult: 0.85,   // Monster widersteht dem Element der Waffe (Kampf reagiert empfindlich – sanft halten)
+    armorReduce: 0.3,   // Rüstung im Element des Monsters fängt 30 % seiner Treffer ab
+  },
+
   // Ausrüstung verbessern (+1 bis +5) in der Schmiede
   gearUpgrade: {
     maxPlus: 5,

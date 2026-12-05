@@ -9,6 +9,7 @@ import { addResource, population } from './economy.js';
 import { addMat } from './inventory.js';
 import { maxDefeatedTier } from './expeditions.js';
 import { emit } from '../core/bus.js';
+import { weaponElement, armorElement, elementMult, armorMult } from './elements.js';
 
 export function startIncident(state, monsterId) {
   if (state.incident) return null;
@@ -61,7 +62,7 @@ export function tickIncident(state, dt) {
 
   if (defs.length) {
     inc.inRoom = 0;
-    let dps = defs.reduce((sum, h) => sum + Math.max(1, attackPower(state, h) - m.def), 0) * C.dpsFactor;
+    let dps = defs.reduce((sum, h) => sum + Math.max(1, attackPower(state, h) * elementMult(weaponElement(state, h), m) - m.def), 0) * C.dpsFactor;
     if (room?.type === 'gate') dps += ROOMS.gate.defense?.[room.level - 1] || 0;
     inc.hp -= dps * dt;
     if (inc.hp <= 0) { winIncident(state, defs); return; }
@@ -73,7 +74,7 @@ export function tickIncident(state, dt) {
       if (!alive.length) break;
       const target = alive[Math.floor(Math.random() * alive.length)];
       const def = defensePower(state, target);
-      target.hp -= m.atk * (m.hits || 1) * C.dpsFactor * (1 - def / (def + 50));
+      target.hp -= m.atk * (m.hits || 1) * C.dpsFactor * (1 - def / (def + 50)) * armorMult(armorElement(state, target), m);
       if (target.hp <= 0) {
         target.hp = 0;
         target.down = true;

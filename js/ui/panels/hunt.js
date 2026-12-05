@@ -14,6 +14,19 @@ import { exploreTab } from './explore.js';
 import { unseenReports } from '../../systems/expeditions.js';
 import { unseenExploreReports } from '../../systems/explore.js';
 import { withPet } from '../../systems/companions.js';
+import { ELEMENTS } from '../../data/elements.js';
+import { weaponElement, armorElement, elementMult, matchup } from '../../systems/elements.js';
+
+const el = (id) => (id ? `${ELEMENTS[id].icon} ${ELEMENTS[id].name}` : '');
+const effAtk = (s, x, m) => attackPower(s, x) * elementMult(weaponElement(s, x), m);
+
+// Schwäche/Element eines Monsters als kleine Zeile.
+function elementInfo(m) {
+  if (!m.weak && !m.element) return null;
+  return h('div', { class: 'row wrap small elem-row' },
+    m.weak && h('span', { class: 'tag elem-weak' }, `Schwach gegen ${el(m.weak)}`),
+    m.element && h('span', { class: 'tag elem-resist' }, `Element ${el(m.element)} (widersteht)`));
+}
 
 const sel = { monsterId: null, party: [], potions: 0, veteran: false };
 const OUTCOME = { success: '🏆 Erfolg', fainted: '💫 Gescheitert', timeout: '⌛ Entkommen' };
@@ -63,7 +76,7 @@ export function openHuntSheet(startTab) {
         h('div', { class: 'avatar' }, m.unlocked ? m.icon : '❔'),
         h('div', { class: 'grow' },
           h('div', { class: 'row' }, h('b', {}, m.unlocked ? m.name : '???'), h('span', { class: 'tag' }, `Stufe ${m.tier}`)),
-          h('div', { class: 'small muted' }, m.unlocked ? `${m.title} · ${m.region} · ${fmtDuration(m.huntSec)}` : `Erst ${MONSTERS[m.requires].name} erlegen`)),
+          h('div', { class: 'small muted' }, m.unlocked ? `${m.title} · ${m.region} · ${fmtDuration(m.huntSec)}${m.weak ? ' · schwach: ' + ELEMENTS[m.weak].icon : ''}` : `Erst ${MONSTERS[m.requires].name} erlegen`)),
         m.vetUnlocked && h('span', { class: 'tag vet' }, `★ ${m.vetKills}`),
         m.kills > 0 && h('span', { class: 'tag good' }, `${m.kills}×`))));
     },
@@ -86,7 +99,7 @@ function monsterView(id) {
       const chance = huntPreview(s, id, sel.party, sel.potions, sel.veteran);
       const status = huntStatus(s, id, sel.party, sel.potions, sel.veteran);
       const candidates = s.hunters.filter((x) => canWork(x) || sel.party.includes(x.uid))
-        .sort((a, b) => attackPower(s, b) - attackPower(s, a));
+        .sort((a, b) => effAtk(s, b, m) - effAtk(s, a, m));
 
       return h('div', {},
         h('div', { class: 'seg' },
@@ -102,6 +115,7 @@ function monsterView(id) {
           sel.veteran && h('div', { class: 'vet-note small' }, `★ Veteran: viel stärker, dafür doppelte Münzen, ${CONFIG.veteran.extraRolls} Extrabeute, öfter Seltenes und ${Math.round(CONFIG.veteran.chestChance * 100)} % Chance auf eine Kiste.`),
           h('div', { class: 'small muted' }, `${m.title} · ${m.region}`),
           h('p', { class: 'small', style: { margin: '6px 0' } }, m.desc),
+          elementInfo(m),
           h('div', { class: 'row wrap small' },
             h('span', { class: 'tag' }, `❤️ ${m.hp}`), h('span', { class: 'tag' }, `⚔️ ${m.atk}${m.hits > 1 ? ` ×${m.hits}` : ''}`),
             h('span', { class: 'tag' }, `🛡️ ${m.def}`), h('span', { class: 'tag' }, `⏱ ${fmtDuration(m.huntSec)}`),
@@ -116,7 +130,16 @@ function monsterView(id) {
           const chosen = sel.party.includes(x.uid);
           return hunterRow(s, x, {
             selected: chosen,
-            right: h('span', { class: 'small muted' }, `⚔️ ${Math.round(attackPower(s, x))}`),
+            right: (() => {
+              const we = weaponElement(s, x);
+              const mu = matchup(we, m);
+              const armorFits = m.element && armorElement(s, x) === m.element;
+              return h('div', { class: 'center' },
+                h('div', { class: `small ${mu === 'weak' ? 'elem-good' : mu === 'resist' ? 'elem-bad' : 'muted'}` }, `⚔️ ${Math.round(effAtk(s, x, m))}${we ? ' ' + ELEMENTS[we].icon : ''}`),
+                mu === 'weak' && h('div', { class: 'tag elem-weak tiny' }, 'Schwäche!'),
+                mu === 'resist' && h('div', { class: 'tag elem-resist tiny' }, 'abgewehrt'),
+                armorFits && h('div', { class: 'tag good tiny' }, '🛡️ passt'));
+            })(),
             onClick: () => {
               if (chosen) sel.party = sel.party.filter((u) => u !== x.uid);
               else if (sel.party.length < CONFIG.hunt.maxParty) sel.party.push(x.uid);

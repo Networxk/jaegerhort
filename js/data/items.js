@@ -1,7 +1,7 @@
 // Materialien (Beute von Monstern) und Ausrüstung (wird in der Schmiede hergestellt).
 //
 // Material:  name, icon, rarity (1 häufig – 3 selten), value (Verkaufswert in Münzen)
-// Ausrüstung: name, icon, slot ('weapon' | 'armor'), atk / def, bonus (Wert-Boni),
+// Ausrüstung: name, icon, slot ('weapon' | 'armor'), atk / def, bonus (Wert-Boni), element (data/elements.js),
 //             recipe: { cost (Ressourcen), mats (Materialien), craftSec, forgeLevel }
 
 export const MATERIALS = {
@@ -42,19 +42,31 @@ export const GEAR = {
     recipe: { cost: { coins: 150, ore: 20 }, mats: { keiler_hauer: 3, dorn_borste: 4 }, craftSec: 60, forgeLevel: 1 },
   },
   echsenbogen: {
-    name: 'Echsenbogen', icon: '🏹', slot: 'weapon', atk: 13, bonus: { DEX: 1 },
+    name: 'Echsenbogen', icon: '🏹', slot: 'weapon', atk: 13, element: 'gift', bonus: { DEX: 1 },
     recipe: { cost: { coins: 260, ore: 30 }, mats: { echsen_schuppe: 4, gift_druese: 2 }, craftSec: 90, forgeLevel: 1 },
   },
   schlundhammer: {
-    name: 'Schlundhammer', icon: '🔨', slot: 'weapon', atk: 19, bonus: { STR: 2 },
+    name: 'Schlundhammer', icon: '🔨', slot: 'weapon', atk: 19, element: 'gift', bonus: { STR: 2 },
     recipe: { cost: { coins: 500, ore: 50 }, mats: { schlund_haut: 4, schleim_sack: 3 }, craftSec: 150, forgeLevel: 2 },
+  },
+  funkenaxt: {
+    name: 'Funkenaxt', icon: '🪓', slot: 'weapon', atk: 17, element: 'feuer',
+    recipe: { cost: { coins: 420, ore: 45 }, mats: { schleim_sack: 3, echsen_schuppe: 3 }, craftSec: 130, forgeLevel: 1 },
+  },
+  blitzspeer: {
+    name: 'Blitzspeer', icon: '🗡️', slot: 'weapon', atk: 23, element: 'donner',
+    recipe: { cost: { coins: 700, ore: 60 }, mats: { raptor_feder: 3, klingen_klaue: 3 }, craftSec: 170, forgeLevel: 2 },
+  },
+  frostbeil: {
+    name: 'Frostbeil', icon: '⛏️', slot: 'weapon', atk: 15, element: 'eis',
+    recipe: { cost: { coins: 380, ore: 40 }, mats: { schleim_sack: 2, schlund_haut: 3, gift_druese: 1 }, craftSec: 120, forgeLevel: 1 },
   },
   klauensichel: {
     name: 'Klauensichel', icon: '🪃', slot: 'weapon', atk: 25, bonus: { DEX: 2 },
     recipe: { cost: { coins: 750, ore: 60 }, mats: { klingen_klaue: 4, raptor_feder: 3 }, craftSec: 180, forgeLevel: 2 },
   },
   frostlanze: {
-    name: 'Frostlanze', icon: '🔱', slot: 'weapon', atk: 32, bonus: { END: 2 },
+    name: 'Frostlanze', icon: '🔱', slot: 'weapon', atk: 32, element: 'eis', bonus: { END: 2 },
     recipe: { cost: { coins: 1100, ore: 80 }, mats: { frost_fell: 4, eiszahn: 3 }, craftSec: 240, forgeLevel: 2 },
   },
   kolossaxt: {
@@ -62,11 +74,11 @@ export const GEAR = {
     recipe: { cost: { coins: 1600, ore: 120 }, mats: { fels_platte: 5, koloss_horn: 3 }, craftSec: 300, forgeLevel: 3 },
   },
   glutklinge: {
-    name: 'Glutklinge', icon: '☄️', slot: 'weapon', atk: 54, bonus: { STR: 2, DEX: 2 },
+    name: 'Glutklinge', icon: '☄️', slot: 'weapon', atk: 54, element: 'feuer', bonus: { STR: 2, DEX: 2 },
     recipe: { cost: { coins: 2400, ore: 160 }, mats: { glut_schuppe: 5, flammen_beutel: 3, feuerherz: 1 }, craftSec: 420, forgeLevel: 3 },
   },
   sturmklinge: {
-    name: 'Sturmfürstklinge', icon: '⚡', slot: 'weapon', atk: 75, bonus: { STR: 2, DEX: 2, END: 2 },
+    name: 'Sturmfürstklinge', icon: '⚡', slot: 'weapon', atk: 75, element: 'donner', bonus: { STR: 2, DEX: 2, END: 2 },
     recipe: { cost: { coins: 4000, ore: 250 }, mats: { sturm_schuppe: 6, himmels_horn: 3, aeltesten_juwel: 1 }, craftSec: 600, forgeLevel: 3 },
   },
 
@@ -80,7 +92,7 @@ export const GEAR = {
     recipe: { cost: { coins: 140, ore: 15 }, mats: { dorn_borste: 5, keiler_hauer: 2 }, craftSec: 60, forgeLevel: 1 },
   },
   schuppenharnisch: {
-    name: 'Schuppenharnisch', icon: '🥋', slot: 'armor', def: 10, bonus: { DEX: 1 },
+    name: 'Schuppenharnisch', icon: '🥋', slot: 'armor', def: 10, element: 'gift', bonus: { DEX: 1 },
     recipe: { cost: { coins: 250, ore: 30 }, mats: { echsen_schuppe: 5, gift_druese: 1 }, craftSec: 90, forgeLevel: 1 },
   },
   moorpanzer: {
@@ -88,11 +100,11 @@ export const GEAR = {
     recipe: { cost: { coins: 480, ore: 50 }, mats: { schlund_haut: 5, schleim_sack: 2 }, craftSec: 150, forgeLevel: 2 },
   },
   federmantel: {
-    name: 'Federmantel', icon: '🧣', slot: 'armor', def: 19, bonus: { DEX: 2 },
+    name: 'Federmantel', icon: '🧣', slot: 'armor', def: 19, element: 'donner', bonus: { DEX: 2 },
     recipe: { cost: { coins: 700, ore: 60 }, mats: { raptor_feder: 4, klingen_klaue: 2 }, craftSec: 180, forgeLevel: 2 },
   },
   frostmantel: {
-    name: 'Frostmantel', icon: '🥼', slot: 'armor', def: 24, bonus: { END: 2 },
+    name: 'Frostmantel', icon: '🥼', slot: 'armor', def: 24, element: 'eis', bonus: { END: 2 },
     recipe: { cost: { coins: 1050, ore: 80 }, mats: { frost_fell: 5, eiszahn: 2 }, craftSec: 240, forgeLevel: 2 },
   },
   kolosspanzer: {
@@ -100,11 +112,11 @@ export const GEAR = {
     recipe: { cost: { coins: 1500, ore: 120 }, mats: { fels_platte: 6, koloss_horn: 2 }, craftSec: 300, forgeLevel: 3 },
   },
   glutpanzer: {
-    name: 'Glutpanzer', icon: '🎽', slot: 'armor', def: 40, bonus: { STR: 2, END: 2 },
+    name: 'Glutpanzer', icon: '🎽', slot: 'armor', def: 40, element: 'feuer', bonus: { STR: 2, END: 2 },
     recipe: { cost: { coins: 2300, ore: 160 }, mats: { glut_schuppe: 6, flammen_beutel: 2 }, craftSec: 420, forgeLevel: 3 },
   },
   himmelsruestung: {
-    name: 'Himmelsrüstung', icon: '👑', slot: 'armor', def: 55, bonus: { STR: 2, DEX: 2, END: 2 },
+    name: 'Himmelsrüstung', icon: '👑', slot: 'armor', def: 55, element: 'donner', bonus: { STR: 2, DEX: 2, END: 2 },
     recipe: { cost: { coins: 3800, ore: 250 }, mats: { sturm_schuppe: 6, himmels_horn: 3, aeltesten_juwel: 1 }, craftSec: 600, forgeLevel: 3 },
   },
 };

@@ -70,6 +70,8 @@ Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gib
 
 - **Tierbegleiter** (Jäger → 🐾 Begleiter): Jeder Jäger kann ein Tier mitnehmen, z. B. Jagdhund (Extrabeute), Waldkatze (mehr Funde), Eule (mehr Erfahrung) oder Glutdrache (viel Angriff). Begleiter sammeln Erfahrung auf Jagden und Erkundungen und werden stärker. Man bekommt sie als Jungtiere auf Erkundungen, aus Ältestenkisten und über Aufträge.
 
+- **Elemente** 🔥 ❄️ ☠️ ⚡: Jedes Monster hat eine Schwäche und meist ein eigenes Element, das es abwehrt. Eine Waffe im Schwäche-Element trifft deutlich härter, eine im Element des Monsters schwächer. Eine Rüstung im Element des Monsters fängt einen Teil seiner Treffer ab. Die Monster-Ansicht zeigt beides, in der Trupp-Auswahl stehen „Schwäche!“, „abgewehrt“ und „🛡️ passt“ direkt am Jäger.
+- **Jäger sortieren** (Jäger-Menü): nach Status, Stufe, Angriff, Schutz, Leben oder einem der fünf Werte. Die Wahl bleibt gespeichert.
 - **Ausrüstung verbessern** (🎒 Lager → Ausrüstung → Teil antippen): +1 bis +5, je Stufe +15 % Angriff bzw. Schutz. Kostet Münzen, Erz und die Materialien aus dem Rezept, ab +4 ein seltenes Material. Für höhere Stufen braucht es eine ausgebaute Schmiede (+3/+4: Stufe 2, +5: Stufe 3).
 - **Fahrender Händler** (Wagen 🐴🛒 neben dem Tor oder Lager → 🛒): erscheint, sobald ein Handelsposten steht. Jeden Tag 5 neue Angebote – Materialien, Seltenes, Kisten, Tränke, Erz, Jungtiere, Ausrüstung. „Neue Ware holen“ kostet Münzen und wird jedes Mal teurer.
 - **Veteranen-Monster:** Nach 3 Erlegungen eines Monsters gibt es seine Veteranen-Version (★, Umschalter in der Monster-Ansicht). Viel stärker, dafür doppelte Münzen, Extrabeute, öfter Seltenes und manchmal eine Kiste.
@@ -90,6 +92,7 @@ Alle Inhalte stehen als Daten in `js/data/`. Für neue Inhalte braucht es meist 
 | Auftrag | `js/data/quests.js` | `type`, `target`, `amount`, `reward` |
 | Tagesmission / Login-Belohnung | `js/data/daily.js` | Eintrag in `MISSION_POOL` bzw. `LOGIN_REWARDS` |
 | Beutekiste | `js/data/chests.js` | Beutetabelle mit `kind` und Gewicht `w` |
+| Element | `js/data/elements.js` | Name, Symbol; Monster: `element`, `weak`; Waffen/Rüstungen: `element` |
 | Händler-Angebot | `js/data/trader.js` | `kind`, Gewicht `w`, Menge `qty`, Preis, `minTier` |
 | Verbessern (Kosten, Stufen) | `js/config.js` → `gearUpgrade` | Prozent pro Stufe, Schmiede-Stufe, Kostenanteil |
 | Erfolg | `js/data/achievements.js` | `type` (Zähler), `amount`, `reward`; Stufen mit `tiers(…)` |

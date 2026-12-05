@@ -12,7 +12,7 @@ import {
 import { equip, unequip, equippedBy } from '../../systems/inventory.js';
 import { population, populationCap } from '../../systems/economy.js';
 import { h, btn, bar } from '../dom.js';
-import { openSheet, pushView, popView, toast } from '../overlays.js';
+import { openSheet, pushView, popView, toast, refreshSheet } from '../overlays.js';
 import { hunterRow, gearStatsText, gearLine } from './common.js';
 import { companionsView, hunterPetPicker } from './companions.js';
 import { COMPANIONS } from '../../data/companions.js';
@@ -22,15 +22,32 @@ import { gearPower, gearName } from '../../systems/gear.js';
 const fail = (r) => { if (!r.ok) toast(r.reason, 'warn'); return r.ok; };
 const ORDER = { down: 0, idle: 1, working: 2, hunting: 3, exploring: 3 };
 
+// Sortierungen der Jägerliste: Schlüssel → [Beschriftung, Wert (größer = weiter oben), Anzeige rechts]
+const SORTS = {
+  status: ['Status', (s, x) => -ORDER[hunterStatus(s, x).key] * 1000 + x.level, null],
+  level: ['Stufe', (s, x) => x.level + x.xp / 1e6, (s, x) => `Stf. ${x.level}`],
+  atk: ['⚔️ Angriff', (s, x) => attackPower(s, x), (s, x) => `⚔️ ${Math.round(attackPower(s, x))}`],
+  def: ['🛡️ Schutz', (s, x) => defensePower(s, x), (s, x) => `🛡️ ${Math.round(defensePower(s, x))}`],
+  hp: ['❤️ Leben', (s, x) => x.hp / maxHp(s, x), (s, x) => `❤️ ${Math.round((x.hp / maxHp(s, x)) * 100)} %`],
+  ...Object.fromEntries(STAT_ORDER.map((st) => [st, [`${STATS[st].icon} ${STATS[st].short}`, (s, x) => statValue(s, x, st), (s, x) => `${STATS[st].icon} ${statValue(s, x, st)}`]])),
+};
+let sortKey = localStorage.getItem('jaegerhort-sort') || 'status';
+if (!SORTS[sortKey]) sortKey = 'status';
+
 export function openHuntersSheet() {
   openSheet({
     id: 'hunters',
     title: () => `🧑‍🤝‍🧑 Jäger (${population(game.state)}/${populationCap(game.state)})`,
     render: () => {
       const s = game.state;
-      const list = [...s.hunters].sort((a, b) =>
-        ORDER[hunterStatus(s, a).key] - ORDER[hunterStatus(s, b).key] || b.level - a.level);
+      const [, value, label] = SORTS[sortKey];
+      const list = [...s.hunters].sort((a, b) => value(s, b) - value(s, a) || b.level - a.level);
       const idle = s.hunters.filter((x) => !x.roomUid && canWork(x)).length;
+      const chips = h('div', { class: 'chips' }, Object.entries(SORTS).map(([key, [name]]) => h('button', {
+        class: `chip ${key === sortKey ? 'active' : ''}`,
+        onClick: () => { sortKey = key; localStorage.setItem('jaegerhort-sort', key); refreshSheet(); },
+      }, name)));
+      setTimeout(() => { const a = chips.querySelector('.active'); if (a) chips.scrollLeft = a.offsetLeft - chips.clientWidth / 2 + a.offsetWidth / 2; }, 0);
       return h('div', {},
         h('div', { class: 'btn-row', style: { marginTop: 0, marginBottom: '10px' } },
           btn(`🤖 Untätige zuweisen (${idle})`, () => {
@@ -38,7 +55,13 @@ export function openHuntersSheet() {
             toast(n ? `${n} Jäger zugewiesen.` : 'Kein freier Platz in Produktionsräumen.');
           }, { cls: 'secondary', disabled: !idle }),
           btn(`🐾 Begleiter (${s.companions.length})`, () => pushView(companionsView()), { cls: 'secondary' })),
-        list.map((x) => hunterRow(s, x, { onClick: () => pushView(hunterView(x.uid)) })));
+        h('div', { class: 'small muted', style: { margin: '0 2px 4px' } }, 'Sortieren nach'),
+        chips,
+        list.map((x) => hunterRow(s, x, {
+          onClick: () => pushView(hunterView(x.uid)),
+          highlight: STAT_ORDER.includes(sortKey) ? sortKey : undefined,
+          right: label ? h('span', { class: 'sort-val' }, label(s, x)) : null,
+        })));
     },
   });
 }
