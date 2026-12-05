@@ -12,6 +12,7 @@ import { openChest, chestCount, rewardScale } from '../../systems/chests.js';
 import { h, btn, bar, fmt } from '../dom.js';
 import { showModal, toast } from '../overlays.js';
 import { confetti } from '../fx.js';
+import { play } from '../sound.js';
 
 // Kurzbeschreibung einer Belohnung, z. B. "150 🪙 · 1 🧪" oder "🎁 Jagdkiste".
 export function rewardLabel(state, reward, scaled = true) {
@@ -75,6 +76,7 @@ function offerOpenChest(id) {
 export function openChestUI(id) {
   const r = openChest(game.state, id);
   if (!r.ok) { toast(r.reason, 'warn'); return; }
+  play('chest');
   const more = chestCount(game.state, id);
   showModal({
     icon: CHESTS[id].icon,

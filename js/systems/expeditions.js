@@ -160,7 +160,7 @@ export function resolveHunt(state, exp) {
   const report = {
     uid: nextUid(state), monsterId: exp.monsterId, time: exp.endsAt, outcome: result.outcome,
     success: result.success, rounds: result.rounds, party: [], loot: {}, coins: 0, xp: 0,
-    potionsUsed: result.potionsUsed, log: result.log, seen: false, veteran: !!exp.veteran,
+    potionsUsed: result.potionsUsed, potionsTaken: exp.potions, log: result.log, seen: false, veteran: !!exp.veteran,
   };
   addResource(state, 'potions', exp.potions - result.potionsUsed);
 
@@ -217,3 +217,16 @@ export function resolveHunt(state, exp) {
 }
 
 export const unseenReports = (state) => state.reports.filter((r) => !r.seen).length;
+
+// „Jagd wiederholen“: gleiches Monster, gleicher Trupp (wer verfügbar ist), gleich viele Tränke (soweit vorhanden).
+export function repeatHuntPlan(state, report) {
+  const party = report.party.map((p) => getHunter(state, p.uid)).filter((x) => x && !x.expUid && !x.down).map((x) => x.uid);
+  const potions = Math.min(report.potionsTaken ?? 0, Math.floor(state.resources.potions));
+  return { monsterId: report.monsterId, party, potions, veteran: !!report.veteran, missing: report.party.length - party.length };
+}
+
+export function repeatHunt(state, report) {
+  const plan = repeatHuntPlan(state, report);
+  if (!plan.party.length) return { ok: false, reason: 'Niemand aus dem Trupp ist einsatzbereit' };
+  return startHunt(state, plan.monsterId, plan.party, plan.potions, plan.veteran);
+}

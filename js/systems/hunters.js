@@ -108,6 +108,7 @@ export function addXp(state, h, amount) {
   if (ups) {
     h.hp = Math.min(maxHp(state, h), h.hp + 8 * ups);
     emit('toast', { text: `⭐ ${h.name} erreicht Stufe ${h.level}!` });
+    emit('levelup', { uid: h.uid, level: h.level });
   }
   return ups;
 }

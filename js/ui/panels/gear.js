@@ -7,6 +7,7 @@ import { upgradeCost, upgradeGearStatus, upgradeGear, gearAtk, gearDef, gearName
 import { h, btn, costView } from '../dom.js';
 import { popView, toast } from '../overlays.js';
 import { bump, confetti } from '../fx.js';
+import { play } from '../sound.js';
 import { gearStatsText, matsView } from './common.js';
 
 const stars = (plus) => '★'.repeat(plus) + '☆'.repeat(CONFIG.gearUpgrade.maxPlus - plus);
@@ -50,6 +51,7 @@ export function gearView(uid) {
             h('div', { class: 'btn-row' }, btn(status.ok ? `🔨 Auf +${next.target} verbessern` : status.reason, () => {
               const r = upgradeGear(s, uid);
               if (!r.ok) { toast(r.reason, 'warn'); return; }
+              play('forge');
               const rect = icon.getBoundingClientRect();
               confetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 22);
               setTimeout(() => bump(document.querySelector('.gear-big'), 'forged'), 20);

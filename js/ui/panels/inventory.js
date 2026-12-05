@@ -3,7 +3,10 @@ import { game } from '../../game.js';
 import { RESOURCES, RESOURCE_ORDER } from '../../data/resources.js';
 import { GEAR, MATERIALS, SLOT_NAMES } from '../../data/items.js';
 import { resourceCaps } from '../../systems/economy.js';
-import { equippedBy, gearValue, sellGear, sellMat } from '../../systems/inventory.js';
+import { equippedBy, sellMat, surplusValue, sellSurplus } from '../../systems/inventory.js';
+import { play } from '../sound.js';
+
+const KEEP = 10; // so viele Stück je Material behält „Überschuss verkaufen“
 import { h, btn, fmt } from '../dom.js';
 import { openSheet, refreshSheet, toast, pushView } from '../overlays.js';
 import { gearStatsText } from './common.js';
@@ -48,13 +51,24 @@ export function openInventorySheet() {
           h('span', {}, `${fmt(s.resources[res])}${caps[res] ? ` / ${fmt(caps[res])}` : ''}`)));
       } else if (tab === 'mats') {
         const mats = Object.entries(s.inventory.mats).sort((a, b) => MATERIALS[a[0]].rarity - MATERIALS[b[0]].rarity);
-        content = mats.length ? mats.map(([id, n]) => {
-          const m = MATERIALS[id];
-          return h('div', { class: 'list-item' },
-            h('div', { class: 'avatar' }, m.icon),
-            h('div', { class: 'grow' }, h('b', { class: `rar-${m.rarity}` }, m.name), h('div', { class: 'small muted' }, `${n}× · je ${m.value} 🪙`)),
-            btn('Verkaufen', () => { const r = sellMat(s, id, 1); if (r.ok) toast(`+${r.value} 🪙`); }, { cls: 'secondary small' }));
-        }) : h('div', { class: 'card muted' }, 'Noch keine Materialien. Geh auf die Jagd!');
+        const sold = (r) => { if (r.ok) { play('coin'); toast(`+${r.value} 🪙`); } else toast(r.reason, 'warn'); };
+        const surplus = surplusValue(s, KEEP);
+        content = mats.length ? [
+          h('div', { class: 'card row' },
+            h('div', { class: 'grow' }, h('b', {}, '💰 Überschuss verkaufen'),
+              h('div', { class: 'small muted' }, `Behält je ${KEEP} Stück für Schmiede und Verbessern. Seltenes (gelb) wird nie verkauft.`)),
+            btn(surplus ? `+${fmt(surplus)} 🪙` : 'Nichts', () => {
+              if (confirm(`Überschüssige Materialien für ${surplus} Münzen verkaufen? Je ${KEEP} Stück bleiben im Lager.`)) sold(sellSurplus(s, KEEP));
+            }, { cls: 'small', disabled: !surplus })),
+          mats.map(([id, n]) => {
+            const m = MATERIALS[id];
+            return h('div', { class: 'list-item' },
+              h('div', { class: 'avatar' }, m.icon),
+              h('div', { class: 'grow' }, h('b', { class: `rar-${m.rarity}` }, m.name), h('div', { class: 'small muted' }, `${n}× · je ${m.value} 🪙`)),
+              h('div', { class: 'row', style: { gap: '4px' } },
+                btn('1', () => sold(sellMat(s, id, 1)), { cls: 'secondary small' }),
+                n > 1 && btn(`Alle (${n})`, () => { if (confirm(`${n}× ${m.name} für ${n * m.value} Münzen verkaufen?`)) sold(sellMat(s, id, n)); }, { cls: 'secondary small' })));
+          })] : h('div', { class: 'card muted' }, 'Noch keine Materialien. Geh auf die Jagd!');
       } else {
         const gear = [...s.inventory.gear].sort((a, b) => GEAR[a.id].slot.localeCompare(GEAR[b.id].slot) || gearPower(b) - gearPower(a));
         content = gear.length ? gear.map((g) => {

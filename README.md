@@ -70,6 +70,8 @@ Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gib
 
 - **Tierbegleiter** (Jäger → 🐾 Begleiter): Jeder Jäger kann ein Tier mitnehmen, z. B. Jagdhund (Extrabeute), Waldkatze (mehr Funde), Eule (mehr Erfahrung) oder Glutdrache (viel Angriff). Begleiter sammeln Erfahrung auf Jagden und Erkundungen und werden stärker. Man bekommt sie als Jungtiere auf Erkundungen, aus Ältestenkisten und über Aufträge.
 
+- **Ton und Einstellungen** (⚙️ Menü): Soundeffekte für Ernten, Bauen, Aufbruch, Jagderfolg, Überfall, Kisten, Schmieden und mehr – im Browser erzeugt, ohne Audiodateien. Auf dem iPhone erklingt Ton erst nach der ersten Berührung und folgt dem Stummschalter. Ton und Animationen lassen sich im Menü abschalten. Dort stehen auch die Versionsnummer und eine ausführliche **Statistik**.
+- **Komfort:** „Gleiche Jagd nochmal“ direkt im Jagdbericht (gleicher Trupp, gleiche Tränke, mit Erfolgschance). Im Lager → Material: „Überschuss verkaufen“ (behält je 10 Stück, Seltenes bleibt) sowie „1“ / „Alle“ pro Material.
 - **Elemente** 🔥 ❄️ ☠️ ⚡: Jedes Monster hat eine Schwäche und meist ein eigenes Element, das es abwehrt. Eine Waffe im Schwäche-Element trifft deutlich härter, eine im Element des Monsters schwächer. Eine Rüstung im Element des Monsters fängt einen Teil seiner Treffer ab. Die Monster-Ansicht zeigt beides, in der Trupp-Auswahl stehen „Schwäche!“, „abgewehrt“ und „🛡️ passt“ direkt am Jäger.
 - **Jäger sortieren** (Jäger-Menü): nach Status, Stufe, Angriff, Schutz, Leben oder einem der fünf Werte. Die Wahl bleibt gespeichert.
 - **Ausrüstung verbessern** (🎒 Lager → Ausrüstung → Teil antippen): +1 bis +5, je Stufe +15 % Angriff bzw. Schutz. Kostet Münzen, Erz und die Materialien aus dem Rezept, ab +4 ein seltenes Material. Für höhere Stufen braucht es eine ausgebaute Schmiede (+3/+4: Stufe 2, +5: Stufe 3).
@@ -133,6 +135,8 @@ js/core/                      Zustand, Spielschleife, Speichern, Ereignis-Bus
 js/systems/                   Spiellogik (testbar ohne Browser)
 js/ui/                        Oberfläche (Dorfansicht, Panels, Dialoge)
 js/ui/fx.js                   Effekte (fliegende Symbole, Konfetti) – rein optisch
+js/ui/sound.js                Soundeffekte (Web Audio, erzeugt); Ereignis → Ton in js/ui/app.js
+js/ui/settings.js             Geräte-Einstellungen (Ton, Animationen)
 tests/sim.test.js             Logiktests
 tools/make-icons.js           erzeugt die App-Icons
 serve.js                      lokaler Testserver

@@ -563,8 +563,21 @@ textarea { width: 100%; min-height: 90px; border-radius: 10px; border: 1px solid
 @keyframes slideUpC { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
 @keyframes slideDownC { from { transform: translate(-50%, 0); } to { transform: translate(-50%, 100%); } }
 
-/* iOS „Bewegung reduzieren“: Animationen weitgehend aus */
+/* iOS „Bewegung reduzieren“ bzw. Menü „Animationen aus“: Animationen weitgehend aus */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .cloud, .birds { display: none; }
 }
+body.no-motion *, body.no-motion *::before, body.no-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+body.no-motion .cloud, body.no-motion .birds, body.no-motion .walkers { display: none; }
+
+/* ── Menü: Schalter und Statistik ───────────────── */
+.toggle-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.toggle-row + .toggle-row { border-top: 1px solid rgba(255,255,255,.06); }
+.switch { position: relative; width: 50px; height: 30px; border-radius: 15px; background: #4a3a2e; flex-shrink: 0; transition: background .2s; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #f3e6cc; box-shadow: 0 1px 3px rgba(0,0,0,.5); transition: transform .2s; }
+.switch.on { background: var(--good); }
+.switch.on::after { transform: translateX(20px); }
+.stat-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.stat-table td { padding: 5px 2px; border-bottom: 1px solid rgba(255,255,255,.05); }
+.stat-table td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }

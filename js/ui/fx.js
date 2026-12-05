@@ -1,7 +1,8 @@
 // Optische Effekte: fliegende Symbole, Konfetti, kurze Hüpfer. Rein dekorativ – ohne
-// Einfluss auf das Spiel. Bei „Bewegung reduzieren“ (iOS-Einstellung) entfallen sie.
+// Einfluss auf das Spiel. Bei „Bewegung reduzieren“ (iOS) oder „Animationen aus“ (Menü) entfallen sie.
+import { play } from './sound.js';
 
-const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => document.body.classList.contains('no-motion') || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const canAnimate = () => !reduced() && typeof document.body.animate === 'function';
 
 // CSS-Animation (Klasse) neu starten, z. B. bump(chip, 'gain').
@@ -46,6 +47,7 @@ const COLORS = ['#f0c873', '#ff8a2a', '#8bc34a', '#6cb4ff', '#e5533d', '#fff3cf'
 
 // Konfetti-Explosion an einer Bildschirmposition.
 export function confetti(x = window.innerWidth / 2, y = window.innerHeight / 2, count = 28) {
+  play('claim'); // leiser Belohnungston (entfällt, wenn gerade ein anderer Ton lief)
   if (!canAnimate()) return;
   for (let i = 0; i < count; i++) {
     const el = document.createElement('i');

@@ -79,6 +79,26 @@ export function sellGear(state, gearUid) {
   return { ok: true, value };
 }
 
+// Überschuss: von häufigen und ungewöhnlichen Materialien alles über „keep“ Stück. Seltenes bleibt.
+export function surplusMats(state, keep = 10) {
+  const out = {};
+  for (const [id, n] of Object.entries(state.inventory.mats)) if ((MATERIALS[id]?.rarity || 3) < 3 && n > keep) out[id] = n - keep;
+  return out;
+}
+
+export const surplusValue = (state, keep = 10) =>
+  Object.entries(surplusMats(state, keep)).reduce((sum, [id, n]) => sum + (MATERIALS[id]?.value || 1) * n, 0);
+
+export function sellSurplus(state, keep = 10) {
+  let value = 0;
+  let count = 0;
+  for (const [id, n] of Object.entries(surplusMats(state, keep))) {
+    const r = sellMat(state, id, n);
+    if (r.ok) { value += r.value; count += n; }
+  }
+  return value ? { ok: true, value, count } : { ok: false, reason: 'Kein Überschuss' };
+}
+
 export function sellMat(state, id, n = 1) {
   if (matCount(state, id) < n) return { ok: false, reason: 'Nicht genug' };
   removeMats(state, { [id]: n });

@@ -16,6 +16,7 @@ import { h, costView, amountsView, flyText } from './dom.js';
 import { toast } from './overlays.js';
 import { updateLive } from './live.js';
 import { flyIcons } from './fx.js';
+import { play } from './sound.js';
 import { hudChip, bumpRes } from './hud.js';
 import { openRoomSheet } from './panels/room.js';
 import { openBuildSheet } from './panels/build.js';
@@ -247,6 +248,7 @@ function collect(uid, bubbleEl) {
     const text = got.gear ? `${GEAR[got.gear].icon} fertig` : got.recruit ? '+1 🧑' : amountsView(got);
     flyText(text, rect.left - 4, rect.top);
     flyGains(got, center(bubbleEl));
+    play('collect');
   }
   updateVillage();
 }

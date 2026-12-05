@@ -48,6 +48,7 @@ export function buildRoom(state, type, floor, slot) {
   const merged = tryMerge(state, room);
   const def = ROOMS[type];
   emit('structure');
+  emit('built', { type });
   emit('toast', { text: `${def.icon} ${def.name} ${merged ? 'erweitert' : 'gebaut'}.` });
   return { ok: true, room: merged || room };
 }
@@ -102,6 +103,7 @@ export function upgradeRoom(state, room) {
   state.stats.upgrades += 1;
   tryMerge(state, room);
   emit('structure');
+  emit('roomUpgraded', { type: room.type });
   emit('toast', { text: `${ROOMS[room.type].icon} ${ROOMS[room.type].name} auf Stufe ${room.level} ausgebaut.` });
   return { ok: true };
 }

@@ -10,6 +10,8 @@ import { unseenReports } from '../systems/expeditions.js';
 import { unseenExploreReports } from '../systems/explore.js';
 import { showExploreReturn, exploreReportView } from './panels/explore.js';
 import { bump, confetti, confettiAt, flash, banner } from './fx.js';
+import { play, unlockAudio } from './sound.js';
+import { applySettings } from './settings.js';
 import { showNewCompanion, companionView } from './panels/companions.js';
 import { claimableCount } from '../systems/quests.js';
 import { sendHelpers, defenders } from '../systems/incidents.js';
@@ -72,12 +74,23 @@ export function initUI() {
   fab.addEventListener('click', () => {
     const got = collectAllWithFx();
     bump(fab, 'tap');
+    play('collect');
     const rect = fab.getBoundingClientRect();
     const text = amountsView(Object.fromEntries(Object.entries(got).filter(([k]) => RESOURCES[k])));
     if (text) flyText(text, rect.left - 60, rect.top - 10);
     if (got.recruit) toast(`${got.recruit} neue(r) Jäger im Dorf!`);
     scheduleRender();
   });
+
+  applySettings();
+  unlockAudio();
+  // Töne zu Spielereignissen (stumm während der Offline-Nachberechnung)
+  const SOUND_EVENTS = {
+    depart: 'depart', incident: 'alarm', incidentWon: 'success', exploreReport: 'success', companion: 'pet',
+    achievement: 'achievement', built: 'build', roomUpgraded: 'upgrade', levelup: 'levelup',
+  };
+  for (const [event, sound] of Object.entries(SOUND_EVENTS)) on(event, () => play(sound));
+  on('report', (r) => play(r.success ? 'success' : 'fail'));
 
   on('toast', ({ text, type }) => toast(text, type));
   on('structure', scheduleRender);

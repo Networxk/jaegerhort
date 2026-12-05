@@ -16,5 +16,6 @@ export function emit(name, data) {
   for (const fn of listeners[name] || []) fn(data);
 }
 
-// Während der Offline-Nachberechnung keine Toasts zeigen.
+// Während der Offline-Nachberechnung keine Toasts zeigen (und keine Töne, siehe ui/sound.js).
 export function setMuted(value) { muted = value; }
+export const isMuted = () => muted;

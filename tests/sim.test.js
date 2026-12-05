@@ -29,7 +29,8 @@ import { canWork, maxHp, attackPower, defensePower, dismissHunter } from '../js/
 import { COMPANIONS } from '../js/data/companions.js';
 import { addCompanion, assignCompanion, companionOf, companionGainXp, releaseCompanion, bonusLines } from '../js/systems/companions.js';
 import { applyEffects } from '../js/systems/effects.js';
-import { monsterStats, vetUnlocked, resolveHunt } from '../js/systems/expeditions.js';
+import { monsterStats, vetUnlocked, resolveHunt, repeatHuntPlan, repeatHunt } from '../js/systems/expeditions.js';
+import { sellSurplus } from '../js/systems/inventory.js';
 import { upgradeGear, gearAtk } from '../js/systems/gear.js';
 import { ELEMENTS } from '../js/data/elements.js';
 import { elementMult, armorMult } from '../js/systems/elements.js';
@@ -537,6 +538,38 @@ test('Elemente: Schwäche erhöht die Erfolgschance, Widerstand senkt sie', () =
   assert.equal(elementMult('gift', MONSTERS.klingenkralle), CONFIG.elements.weakMult);
   assert.equal(elementMult('donner', MONSTERS.klingenkralle), CONFIG.elements.resistMult);
   assert.equal(armorMult('donner', MONSTERS.klingenkralle), 1 - CONFIG.elements.armorReduce);
+});
+
+test('Jagd wiederholen: gleicher Trupp, verfügbare Tränke', () => {
+  const s = createNewGame(0);
+  const party = s.hunters.slice(0, 3).map((h) => h.uid);
+  s.resources.potions = 5;
+  const r = startHunt(s, 'dornenhauer', party, 2);
+  const report = resolveHunt(s, r.exp);
+  assert.equal(report.potionsTaken, 2);
+  for (const h of s.hunters) { h.down = false; h.hp = maxHp(s, h); }
+  s.resources.potions = 1;
+  const plan = repeatHuntPlan(s, report);
+  assert.deepEqual(plan.party, party);
+  assert.equal(plan.potions, 1, 'nur so viele Tränke wie vorhanden');
+  const again = repeatHunt(s, report);
+  assert.ok(again.ok, again.reason);
+  assert.equal(repeatHunt(s, report).ok, false, 'Trupp ist schon unterwegs');
+});
+
+test('Material: Überschuss verkaufen behält je 10, Seltenes bleibt', () => {
+  const s = createNewGame(0);
+  addMat(s, 'dorn_borste', 25); addMat(s, 'keiler_hauer', 4); addMat(s, 'waldjuwel', 30);
+  const coins = s.resources.coins;
+  const expected = 15 * MATERIALS.dorn_borste.value;
+  const r = sellSurplus(s, 10);
+  assert.ok(r.ok);
+  assert.equal(r.value, expected);
+  assert.equal(s.inventory.mats.dorn_borste, 10);
+  assert.equal(s.inventory.mats.keiler_hauer, 4);
+  assert.equal(s.inventory.mats.waldjuwel, 30, 'Seltenes nicht verkauft');
+  assert.equal(s.resources.coins, coins + expected);
+  assert.equal(sellSurplus(s, 10).ok, false, 'danach kein Überschuss');
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);

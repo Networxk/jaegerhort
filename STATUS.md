@@ -65,6 +65,12 @@ Stand: 2026-12-03
 - Gilt bei Jagden, Erkundungs-Kämpfen und Überfällen; Anzeige in Monster-Ansicht, Trupp-Auswahl, Gebiet, Ausrüstung, Händler
 - 32 Logiktests bestehen
 
+## v0.9 (2026-12-05)
+- Soundeffekte (Web Audio, 15 Töne), stumm während Offline-Nachberechnung, Audio-Sitzung „ambient“ (folgt Stummschalter), Freischaltung beim ersten Antippen
+- Menü: Schalter Ton/Animationen (Geräte-Einstellung, nicht im Spielstand), Versionsnummer (CONFIG.version), Statistik-Seite
+- Jagd wiederholen im Bericht; Material: Überschuss verkaufen (behält 10, Seltenes nie), „1“/„Alle“
+- 34 Logiktests bestehen; im Browser alle Töne fehlerfrei erzeugt (hörbar nicht geprüft)
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)
@@ -81,7 +87,8 @@ Stand: 2026-12-03
 - Auf echtem iPhone testen (über WLAN oder GitHub Pages)
 - Balancing über längere Spielzeit prüfen (vor allem Stufe 4–8 und Münzen)
 - Veteranen-Balance auf echtem Spielstand prüfen (Erfolgschance mit Ausrüstung/Begleitern)
-- Nächste Kandidaten: Soundeffekte, Komfort-Paket (Jagd wiederholen, Versionsnummer, Statistik, Material-Sammelverkauf), Weltkarte, zeitlich begrenzte Ereignisse
+- Nächste Kandidaten: Weltkarte, zeitlich begrenzte Ereignisse, Spezialisierung ab Jäger-Stufe 10, Einführung beim ersten Start, Forschung im Archiv, Neue Ära (Neustart mit Dauerbonus)
+- Töne auf dem iPhone anhören (Lautstärke, Stummschalter)
 - Animationen auf echtem iPhone prüfen (Flüssigkeit, Akku); in der Desktop-Vorschau nur eingeschränkt sichtbar
 - Sound und Musik
 - Gefährten (Tierbegleiter auf der Jagd), seltene Materialien für Raumausbau nutzen

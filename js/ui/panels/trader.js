@@ -6,6 +6,7 @@ import { nextMidnight } from '../../systems/daily.js';
 import { h, btn, fmt } from '../dom.js';
 import { openSheet, toast } from '../overlays.js';
 import { confetti } from '../fx.js';
+import { play } from '../sound.js';
 
 const line = (s) => TRADER_LINES[(traderState(s).refreshes + new Date(s.time).getDate()) % TRADER_LINES.length];
 
@@ -38,6 +39,7 @@ export function traderTab(s) {
             : btn(`${fmt(o.price)} 🪙`, (e) => {
               const r = buyOffer(s, i);
               if (!r.ok) { toast(r.reason, 'warn'); return; }
+              play('coin');
               confetti(e.clientX, e.clientY, 14);
             }, { cls: 'small', disabled: !st.ok, title: st.reason })),
         !o.sold && !st.ok && st.reason !== 'Zu wenig Münzen' && h('div', { class: 'small muted', style: { marginTop: '4px' } }, st.reason));

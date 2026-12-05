@@ -4,7 +4,16 @@ import { CONFIG } from '../../config.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { saveNow, newGame, importFromText, exportToText } from '../../session.js';
 import { h, btn, fmtDuration } from '../dom.js';
-import { openSheet, closeSheet, toast } from '../overlays.js';
+import { openSheet, closeSheet, toast, pushView, refreshSheet } from '../overlays.js';
+import { settings, setSetting } from '../settings.js';
+import { play } from '../sound.js';
+import { statsView } from './stats.js';
+
+function toggle(label, sub, key, onChange) {
+  return h('div', { class: 'toggle-row' },
+    h('div', { class: 'grow' }, h('b', {}, label), h('div', { class: 'small muted' }, sub)),
+    h('button', { class: `switch ${settings[key] ? 'on' : ''}`, 'aria-label': label, onClick: () => { setSetting(key, !settings[key]); onChange?.(); refreshSheet(); } }));
+}
 
 export function openMenuSheet() {
   openSheet({
@@ -14,14 +23,14 @@ export function openMenuSheet() {
       const s = game.state;
       const exportBox = h('textarea', { readonly: true, placeholder: 'Hier erscheint dein Spielstand als Text.' });
       const importBox = h('textarea', { placeholder: 'Spielstand-Text hier einfügen …' });
-      const kills = Object.entries(s.stats.hunts).map(([id, n]) => `${MONSTERS[id]?.icon || ''} ${n}`).join('  ') || '–';
 
       return h('div', {},
         h('div', { class: 'card' },
-          h('h3', {}, 'Statistik'),
-          h('div', { class: 'small' }, `Gespielt seit: ${fmtDuration((s.time - s.createdAt) / 1000)}`),
-          h('div', { class: 'small' }, `Erfolgreiche Jagden: ${s.stats.huntsTotal} (${kills})`),
-          h('div', { class: 'small' }, `Überfälle abgewehrt: ${s.stats.incidentsWon} · Geschmiedet: ${s.stats.crafted} · Trainiert: ${s.stats.trained}`)),
+          h('h3', {}, 'Einstellungen'),
+          toggle('🔊 Ton', 'Soundeffekte (folgt dem Stummschalter des iPhones)', 'sound', () => { if (settings.sound) setTimeout(() => play('claim'), 50); }),
+          toggle('✨ Animationen', 'Aus: ruhigeres Bild, schont den Akku', 'motion')),
+        h('button', { class: 'list-item', onClick: () => pushView(statsView()) },
+          h('div', { class: 'avatar' }, '📊'), h('div', { class: 'grow' }, h('b', {}, 'Statistik'), h('div', { class: 'small muted' }, `Jagden, Sammelmengen, Bestenliste · ${fmtDuration((s.time - s.createdAt) / 1000)} gespielt`)), h('span', { class: 'muted' }, '›')),
 
         h('div', { class: 'card' },
           h('h3', {}, 'Spielstand'),
@@ -60,7 +69,7 @@ export function openMenuSheet() {
               newGame(); closeSheet(); toast('Ein neues Dorf entsteht …');
             }
           }, { cls: 'danger' }))),
-        h('div', { class: 'small muted center' }, `${CONFIG.gameTitle} · Spielstand v${CONFIG.saveVersion}`));
+        h('div', { class: 'small muted center' }, `${CONFIG.gameTitle} · Version ${CONFIG.version} · Spielstand v${CONFIG.saveVersion}`));
     },
   });
 }

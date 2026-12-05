@@ -5,7 +5,7 @@ import { MONSTERS } from '../../data/monsters.js';
 import { MATERIALS } from '../../data/items.js';
 import { CHESTS } from '../../data/chests.js';
 import { getHunter } from '../../core/state.js';
-import { monsterList, isUnlocked, huntPreview, huntStatus, startHunt, monsterStats, vetUnlocked, vetKills } from '../../systems/expeditions.js';
+import { monsterList, isUnlocked, huntPreview, huntStatus, startHunt, monsterStats, vetUnlocked, vetKills, repeatHuntPlan, repeatHunt } from '../../systems/expeditions.js';
 import { attackPower, canWork } from '../../systems/hunters.js';
 import { h, btn, fmtDuration } from '../dom.js';
 import { openSheet, pushView, popView, toast, refreshSheet } from '../overlays.js';
@@ -197,6 +197,22 @@ function reportView(uid) {
             p.levelUps > 0 && h('span', { class: 'tag good' }, `+${p.levelUps} Stufe`),
             p.faints > 0 && h('span', { class: 'tag bad' }, `${p.faints}× ohnmächtig`),
             p.down && h('span', { class: 'tag bad' }, 'erholt sich')))),
+        (() => {
+          const plan = repeatHuntPlan(s, r);
+          const st = plan.party.length ? huntStatus(s, plan.monsterId, plan.party, plan.potions, plan.veteran) : { ok: false, reason: 'Niemand aus dem Trupp ist bereit' };
+          const chance = st.ok ? huntPreview(s, plan.monsterId, plan.party, plan.potions, plan.veteran) : null;
+          return h('div', { class: 'card' },
+            h('div', { class: 'row' },
+              h('div', { class: 'grow' }, h('b', {}, '🔁 Gleiche Jagd nochmal'),
+                h('div', { class: 'small muted' }, st.ok
+                  ? `${plan.party.length} Jäger${plan.missing ? ` (${plan.missing} fehlen)` : ''} · ${plan.potions} 🧪`
+                  : st.reason)),
+              chance != null && h('span', { class: `chance ${chance >= 0.75 ? 'good' : chance >= 0.4 ? 'mid' : 'bad'}` }, `${Math.round(chance * 100)} %`)),
+            h('div', { class: 'btn-row' }, btn(st.ok ? '🏹 Wiederholen' : 'Nicht möglich', () => {
+              const res = repeatHunt(s, r);
+              if (res.ok) popView(); else toast(res.reason, 'warn');
+            }, { disabled: !st.ok })));
+        })(),
         h('div', { class: 'card' }, h('b', {}, 'Verlauf'), h('div', { class: 'log' }, r.log.map((l) => h('div', {}, l)))));
     },
   };
