@@ -1,0 +1,153 @@
+// Jagd: laufende Jagden, Berichte, Monsterliste und Trupp-Auswahl.
+import { game } from '../../game.js';
+import { CONFIG } from '../../config.js';
+import { MONSTERS } from '../../data/monsters.js';
+import { MATERIALS } from '../../data/items.js';
+import { getHunter } from '../../core/state.js';
+import { monsterList, isUnlocked, huntPreview, huntStatus, startHunt } from '../../systems/expeditions.js';
+import { attackPower, canWork } from '../../systems/hunters.js';
+import { h, btn, fmtDuration } from '../dom.js';
+import { openSheet, pushView, popView, toast, refreshSheet } from '../overlays.js';
+import { hunterRow } from './common.js';
+
+const sel = { monsterId: null, party: [], potions: 0 };
+const OUTCOME = { success: '🏆 Erfolg', fainted: '💫 Gescheitert', timeout: '⌛ Entkommen' };
+
+export function openHuntSheet() {
+  openSheet({
+    id: 'hunt',
+    title: '🏹 Jagd',
+    render: () => {
+      const s = game.state;
+      return h('div', {},
+        s.expeditions.length > 0 && h('div', { class: 'section-title' }, 'Unterwegs'),
+        s.expeditions.map((exp) => {
+          const m = MONSTERS[exp.monsterId];
+          return h('div', { class: 'card row' },
+            h('span', { class: 'big-icon' }, m.icon),
+            h('div', { class: 'grow' }, h('b', {}, m.name),
+              h('div', { class: 'small' }, exp.party.map((uid) => getHunter(s, uid)?.avatar).join(' '))),
+            h('div', { class: 'center' }, h('div', { class: 'small muted' }, 'zurück in'), h('b', { dataset: { countdown: exp.endsAt } }, '')));
+        }),
+        s.reports.length > 0 && h('div', { class: 'section-title' }, 'Berichte'),
+        s.reports.slice(0, 5).map((r) => h('button', {
+          class: `list-item ${r.seen ? '' : 'selected'}`, onClick: () => pushView(reportView(r.uid)),
+        },
+        h('div', { class: 'avatar' }, MONSTERS[r.monsterId]?.icon),
+        h('div', { class: 'grow' }, h('b', {}, MONSTERS[r.monsterId]?.name), h('div', { class: 'small muted' }, OUTCOME[r.outcome])),
+        !r.seen && h('span', { class: 'tag gold' }, 'neu'))),
+        h('div', { class: 'section-title' }, 'Monster'),
+        monsterList(s).map((m) => h('button', {
+          class: `list-item ${m.unlocked ? '' : 'disabled'}`,
+          onClick: () => {
+            if (!m.unlocked) { toast(`Erst ${MONSTERS[m.requires].name} erlegen.`); return; }
+            if (sel.monsterId !== m.id) { sel.monsterId = m.id; sel.party = []; sel.potions = 0; }
+            pushView(monsterView(m.id));
+          },
+        },
+        h('div', { class: 'avatar' }, m.unlocked ? m.icon : '❔'),
+        h('div', { class: 'grow' },
+          h('div', { class: 'row' }, h('b', {}, m.unlocked ? m.name : '???'), h('span', { class: 'tag' }, `Stufe ${m.tier}`)),
+          h('div', { class: 'small muted' }, m.unlocked ? `${m.title} · ${m.region} · ${fmtDuration(m.huntSec)}` : `Erst ${MONSTERS[m.requires].name} erlegen`)),
+        m.kills > 0 && h('span', { class: 'tag good' }, `${m.kills}×`))));
+    },
+  });
+}
+
+function monsterView(id) {
+  return {
+    id: 'monster',
+    title: () => `${MONSTERS[id].icon} ${MONSTERS[id].name}`,
+    render: () => {
+      const s = game.state;
+      const m = MONSTERS[id];
+      if (!isUnlocked(s, id)) return null;
+      sel.party = sel.party.filter((uid) => { const x = getHunter(s, uid); return x && canWork(x); });
+      sel.potions = Math.min(sel.potions, Math.floor(s.resources.potions));
+      const totalW = m.drops.reduce((a, d) => a + d.w, 0);
+      const chance = huntPreview(s, id, sel.party, sel.potions);
+      const status = huntStatus(s, id, sel.party, sel.potions);
+      const candidates = s.hunters.filter((x) => canWork(x) || sel.party.includes(x.uid))
+        .sort((a, b) => attackPower(s, b) - attackPower(s, a));
+
+      return h('div', {},
+        h('div', { class: 'card' },
+          h('div', { class: 'small muted' }, `${m.title} · ${m.region}`),
+          h('p', { class: 'small', style: { margin: '6px 0' } }, m.desc),
+          h('div', { class: 'row wrap small' },
+            h('span', { class: 'tag' }, `❤️ ${m.hp}`), h('span', { class: 'tag' }, `⚔️ ${m.atk}${m.hits > 1 ? ` ×${m.hits}` : ''}`),
+            h('span', { class: 'tag' }, `🛡️ ${m.def}`), h('span', { class: 'tag' }, `⏱ ${fmtDuration(m.huntSec)}`),
+            h('span', { class: 'tag' }, `🪙 ${m.coins[0]}–${m.coins[1]}`), h('span', { class: 'tag' }, `⭐ ${m.xp} EP`)),
+          h('div', { class: 'small muted', style: { marginTop: '8px' } }, 'Mögliche Beute'),
+          h('div', { class: 'row wrap small' }, m.drops.map((d) => h('span', { class: `tag rar-${MATERIALS[d.item].rarity}` },
+            `${MATERIALS[d.item].icon} ${MATERIALS[d.item].name} ${Math.round((d.w / totalW) * 100)} %`)))),
+
+        h('div', { class: 'section-title' }, `Trupp (${sel.party.length}/${CONFIG.hunt.maxParty})`),
+        candidates.length === 0 && h('div', { class: 'card muted' }, 'Niemand ist einsatzbereit.'),
+        candidates.map((x) => {
+          const chosen = sel.party.includes(x.uid);
+          return hunterRow(s, x, {
+            selected: chosen,
+            right: h('span', { class: 'small muted' }, `⚔️ ${Math.round(attackPower(s, x))}`),
+            onClick: () => {
+              if (chosen) sel.party = sel.party.filter((u) => u !== x.uid);
+              else if (sel.party.length < CONFIG.hunt.maxParty) sel.party.push(x.uid);
+              else toast(`Höchstens ${CONFIG.hunt.maxParty} Jäger.`);
+              refreshTop();
+            },
+          });
+        }),
+
+        h('div', { class: 'card row', style: { marginTop: '10px' } },
+          h('div', { class: 'grow' }, h('b', {}, '🧪 Heiltränke'), h('div', { class: 'small muted' }, `Vorrat: ${Math.floor(s.resources.potions)}`)),
+          h('div', { class: 'stepper' },
+            h('button', { onClick: () => { sel.potions = Math.max(0, sel.potions - 1); refreshTop(); } }, '−'),
+            h('span', { class: 'v' }, sel.potions),
+            h('button', { onClick: () => { sel.potions = Math.min(Math.floor(s.resources.potions), sel.potions + 1); refreshTop(); } }, '+'))),
+
+        h('div', { class: 'card row' },
+          h('div', { class: 'grow' }, h('b', {}, 'Erfolgschance'), h('div', { class: 'small muted' }, 'geschätzt aus 200 Probekämpfen')),
+          h('span', { class: `chance ${chance == null ? '' : chance >= 0.75 ? 'good' : chance >= 0.4 ? 'mid' : 'bad'}` },
+            chance == null ? '–' : `${Math.round(chance * 100)} %`)),
+
+        btn(status.ok ? '🏹 Jagd starten' : status.reason, () => {
+          const r = startHunt(s, id, sel.party, sel.potions);
+          if (r.ok) { sel.party = []; sel.potions = 0; popView(); } else toast(r.reason, 'warn');
+        }, { cls: 'block', disabled: !status.ok }));
+    },
+  };
+}
+
+function reportView(uid) {
+  return {
+    id: 'report',
+    title: '📜 Jagdbericht',
+    render: () => {
+      const s = game.state;
+      const r = s.reports.find((x) => x.uid === uid);
+      if (!r) return null;
+      r.seen = true;
+      const m = MONSTERS[r.monsterId];
+      return h('div', {},
+        h('div', { class: 'card center' },
+          h('div', { class: 'big-icon' }, m.icon),
+          h('h3', {}, `${m.name}: ${OUTCOME[r.outcome]}`),
+          h('div', { class: 'small muted' }, `${r.rounds} Runden · ${r.potionsUsed} Tränke verbraucht`),
+          r.firstKill && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, 'Erstes Mal erlegt – neues Monster freigeschaltet!')),
+        r.success && h('div', { class: 'card' }, h('b', {}, 'Beute'),
+          h('div', { class: 'row wrap small', style: { marginTop: '6px' } },
+            h('span', { class: 'tag gold' }, `🪙 ${r.coins}`),
+            Object.entries(r.loot).map(([id, n]) => h('span', { class: `tag rar-${MATERIALS[id].rarity}` }, `${MATERIALS[id].icon} ${MATERIALS[id].name} ×${n}`)))),
+        h('div', { class: 'card' }, h('b', {}, `Trupp (+${r.xp} EP)`),
+          r.party.map((p) => h('div', { class: 'row small', style: { marginTop: '4px' } },
+            h('span', {}, `${p.avatar} ${p.name}`),
+            p.levelUps > 0 && h('span', { class: 'tag good' }, `+${p.levelUps} Stufe`),
+            p.faints > 0 && h('span', { class: 'tag bad' }, `${p.faints}× ohnmächtig`),
+            p.down && h('span', { class: 'tag bad' }, 'erholt sich')))),
+        h('div', { class: 'card' }, h('b', {}, 'Verlauf'), h('div', { class: 'log' }, r.log.map((l) => h('div', {}, l)))));
+    },
+  };
+}
+
+// Neu zeichnen nach Auswahländerungen (ohne Spielereignis).
+const refreshTop = () => refreshSheet();

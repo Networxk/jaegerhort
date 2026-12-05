@@ -1,0 +1,45 @@
+// Wendet Effekte an – genutzt von Zufallsereignissen und Auftragsbelohnungen.
+// Format siehe data/events.js.
+import { CONFIG } from '../config.js';
+import { STAT_ORDER, STATS, RESOURCES } from '../data/resources.js';
+import { MATERIALS } from '../data/items.js';
+import { clamp, pick } from '../core/state.js';
+import { addResource } from './economy.js';
+import { addMat } from './inventory.js';
+import { recruitHunter, maxHp } from './hunters.js';
+import { startIncident } from './incidents.js';
+
+export function applyEffects(state, fx = {}) {
+  const log = [];
+  for (const [res, v] of Object.entries(fx.resources || {})) {
+    const got = addResource(state, res, v);
+    if (got) log.push(`${got > 0 ? '+' : ''}${Math.round(got)} ${RESOURCES[res]?.icon || res}`);
+  }
+  for (const [id, n] of Object.entries(fx.mats || {})) {
+    addMat(state, id, n);
+    log.push(`+${n} ${MATERIALS[id]?.icon || ''} ${MATERIALS[id]?.name || id}`);
+  }
+  if (fx.morale) {
+    for (const h of state.hunters) h.morale = clamp(h.morale + fx.morale, 0, 100);
+    log.push(`Stimmung ${fx.morale > 0 ? '+' : ''}${fx.morale}`);
+  }
+  for (let i = 0; i < (fx.recruit || 0); i++) {
+    const h = recruitHunter(state);
+    if (h) log.push(`${h.avatar} ${h.name} kommt ins Dorf`);
+  }
+  for (let i = 0; i < (fx.randomStat || 0); i++) {
+    const options = state.hunters.filter((h) => STAT_ORDER.some((s) => h.stats[s] < CONFIG.statMax));
+    if (!options.length) break;
+    const h = pick(options);
+    const stat = pick(STAT_ORDER.filter((s) => h.stats[s] < CONFIG.statMax));
+    h.stats[stat] += 1;
+    log.push(`${h.name}: ${STATS[stat].name} +1`);
+  }
+  if (fx.heal) {
+    for (const h of state.hunters) if (!h.expUid) { h.hp = maxHp(state, h); h.down = false; }
+    log.push('Alle Jäger geheilt');
+  }
+  if (fx.incident) startIncident(state);
+  if (typeof fx.run === 'function') fx.run(state);
+  return log;
+}

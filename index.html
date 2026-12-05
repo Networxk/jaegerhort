@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Jägerhort</title>
+  <meta name="description" content="Baue ein Jägerdorf in der Felswand, jage Monster und schmiede Ausrüstung.">
+  <meta name="theme-color" content="#1b120d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Jägerhort">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="hud"></header>
+    <div id="alerts"></div>
+    <main id="village" aria-label="Dorf"></main>
+    <button id="fab-collect" class="fab hidden" aria-label="Alles ernten">🧺</button>
+    <nav id="nav">
+      <button data-tab="hunters"><b>🧑‍🤝‍🧑</b><span>Jäger</span></button>
+      <button data-tab="hunt"><b>🏹</b><span>Jagd</span><i class="badge hidden"></i></button>
+      <button data-tab="inventory"><b>🎒</b><span>Lager</span></button>
+      <button data-tab="quests"><b>📜</b><span>Aufträge</span><i class="badge hidden"></i></button>
+      <button data-tab="menu"><b>⚙️</b><span>Menü</span></button>
+    </nav>
+  </div>
+
+  <div id="sheet-backdrop" class="hidden"></div>
+  <section id="sheet" class="hidden" role="dialog" aria-modal="true">
+    <header class="sheet-head">
+      <button class="sheet-back hidden" aria-label="Zurück">‹</button>
+      <h2 class="sheet-title"></h2>
+      <button class="sheet-close" aria-label="Schließen">✕</button>
+    </header>
+    <div class="sheet-body"></div>
+  </section>
+
+  <div id="modal" class="hidden"></div>
+  <div id="toasts"></div>
+
+  <noscript>Jägerhort braucht JavaScript.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

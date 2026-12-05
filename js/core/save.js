@@ -1,0 +1,61 @@
+// Speichern, Laden, Export/Import und Migration alter Spielstände.
+import { CONFIG } from '../config.js';
+
+// Wenn sich das Format des Spielstands ändert: CONFIG.saveVersion erhöhen und hier
+// eine Funktion ergänzen, die einen Stand von Version n auf n+1 bringt.
+const MIGRATIONS = {
+  // 1: (data) => { data.neuesFeld = 0; },
+};
+
+export function migrate(data) {
+  if (!data || typeof data !== 'object' || !Array.isArray(data.rooms) || !Array.isArray(data.hunters)) {
+    throw new Error('Kein gültiger Spielstand');
+  }
+  let v = data.version || 1;
+  while (v < CONFIG.saveVersion) {
+    const step = MIGRATIONS[v];
+    if (step) step(data);
+    v += 1;
+  }
+  data.version = CONFIG.saveVersion;
+  return data;
+}
+
+export function saveGame(state) {
+  try {
+    localStorage.setItem(CONFIG.saveKey, JSON.stringify(state));
+    return true;
+  } catch (err) {
+    console.warn('Speichern fehlgeschlagen', err);
+    return false;
+  }
+}
+
+export function loadGame() {
+  const raw = localStorage.getItem(CONFIG.saveKey);
+  if (!raw) return null;
+  try {
+    return migrate(JSON.parse(raw));
+  } catch (err) {
+    console.error('Spielstand defekt', err);
+    return null;
+  }
+}
+
+export function deleteSave() {
+  localStorage.removeItem(CONFIG.saveKey);
+}
+
+// Export als Text (Base64), damit man ihn kopieren und woanders einfügen kann.
+export function exportSave(state) {
+  const bytes = new TextEncoder().encode(JSON.stringify(state));
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+export function importSave(text) {
+  const bin = atob(text.trim());
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  return migrate(JSON.parse(new TextDecoder().decode(bytes)));
+}

@@ -1,0 +1,180 @@
+// Jagden: Monster freischalten, Trupp losschicken, Kampf simulieren, Beute verteilen.
+import { CONFIG } from '../config.js';
+import { MONSTERS } from '../data/monsters.js';
+import { nextUid, getHunter, clamp, randInt, weightedPick } from '../core/state.js';
+import { addResource } from './economy.js';
+import { addMat } from './inventory.js';
+import { attackPower, defensePower, maxHp, moraleFactor, addXp, unassignHunter, assignHunter } from './hunters.js';
+import { emit } from '../core/bus.js';
+
+export function isUnlocked(state, monsterId) {
+  const m = MONSTERS[monsterId];
+  return !!m && (!m.requires || (state.stats.hunts[m.requires] || 0) > 0);
+}
+
+export function monsterList(state) {
+  return Object.entries(MONSTERS).map(([id, m]) => ({ id, ...m, unlocked: isUnlocked(state, id), kills: state.stats.hunts[id] || 0 }));
+}
+
+export function maxDefeatedTier(state) {
+  let tier = 0;
+  for (const [id, m] of Object.entries(MONSTERS)) if ((state.stats.hunts[id] || 0) > 0) tier = Math.max(tier, m.tier);
+  return tier;
+}
+
+export function fightersFor(state, hunterUids) {
+  return hunterUids.map((uid) => getHunter(state, uid)).filter(Boolean).map((h) => ({
+    uid: h.uid, name: h.name, hp: h.hp, maxHp: maxHp(state, h),
+    atk: attackPower(state, h), def: defensePower(state, h), mf: moraleFactor(h), faints: 0,
+  }));
+}
+
+// Reine Funktion: berechnet einen Kampf. Wird für die Jagd und für die Erfolgsvorschau genutzt.
+export function simulateCombat(fighters, monster, potions = 0, rng = Math.random, withLog = false) {
+  const H = CONFIG.hunt;
+  const party = fighters.map((f) => ({ ...f, faints: 0 }));
+  const log = [];
+  const say = (t) => { if (withLog) log.push(t); };
+  const reduction = (def) => def / (def + 50);
+  let hp = monster.hp;
+  let faints = 0;
+  let potionsLeft = potions;
+  let round = 0;
+  let enraged = false;
+
+  while (round < H.maxRounds && faints < H.faintLimit) {
+    round += 1;
+    let dmg = 0;
+    for (const f of party) dmg += Math.max(1, f.atk * (0.85 + rng() * 0.3) - monster.def) * f.mf;
+    hp -= dmg;
+    if (hp <= 0) break;
+    if (!enraged && hp < monster.hp * 0.4) { enraged = true; say(`💢 ${monster.name} gerät in Raserei!`); }
+
+    const hits = (monster.hits || 1) + (enraged && round % 3 === 0 ? 1 : 0);
+    for (let i = 0; i < hits && faints < H.faintLimit; i++) {
+      const target = party[Math.floor(rng() * party.length)];
+      const hit = monster.atk * (0.8 + rng() * 0.4) * (1 - reduction(target.def));
+      target.hp -= hit;
+      if (target.hp <= 0) {
+        faints += 1;
+        target.faints += 1;
+        say(`💫 ${target.name} wird ohnmächtig und ins Lager getragen (${faints}/${H.faintLimit}).`);
+        if (faints < H.faintLimit) target.hp = target.maxHp * 0.5;
+      } else if (target.hp < target.maxHp * H.potionThreshold && potionsLeft > 0) {
+        potionsLeft -= 1;
+        target.hp = Math.min(target.maxHp, target.hp + target.maxHp * H.potionHeal);
+        say(`🧪 ${target.name} trinkt einen Heiltrank.`);
+      }
+    }
+  }
+
+  const success = hp <= 0;
+  const outcome = success ? 'success' : faints >= H.faintLimit ? 'fainted' : 'timeout';
+  if (success) say(`🏆 ${monster.name} wurde nach ${round} Runden erlegt!`);
+  else if (outcome === 'fainted') say('❌ Zu viele Ohnmachten – der Trupp kehrt geschlagen zurück.');
+  else say(`⌛ ${monster.name} ist entkommen.`);
+  return { success, outcome, rounds: round, faints, potionsUsed: potions - potionsLeft, party, log };
+}
+
+export function huntPreview(state, monsterId, hunterUids, potions = 0) {
+  if (!hunterUids.length) return null;
+  const fighters = fightersFor(state, hunterUids);
+  const runs = CONFIG.hunt.previewRuns;
+  let wins = 0;
+  for (let i = 0; i < runs; i++) if (simulateCombat(fighters, MONSTERS[monsterId], potions).success) wins += 1;
+  return wins / runs;
+}
+
+export function huntStatus(state, monsterId, hunterUids, potions = 0) {
+  if (!isUnlocked(state, monsterId)) return { ok: false, reason: 'Noch nicht freigeschaltet' };
+  if (!hunterUids.length) return { ok: false, reason: 'Wähle mindestens einen Jäger' };
+  if (hunterUids.length > CONFIG.hunt.maxParty) return { ok: false, reason: `Höchstens ${CONFIG.hunt.maxParty} Jäger` };
+  for (const uid of hunterUids) {
+    const h = getHunter(state, uid);
+    if (!h) return { ok: false, reason: 'Jäger nicht gefunden' };
+    if (h.expUid) return { ok: false, reason: `${h.name} ist schon unterwegs` };
+    if (h.down) return { ok: false, reason: `${h.name} ist ohnmächtig` };
+  }
+  if (potions > state.resources.potions) return { ok: false, reason: 'Nicht genug Heiltränke' };
+  return { ok: true };
+}
+
+export function startHunt(state, monsterId, hunterUids, potions = 0) {
+  const status = huntStatus(state, monsterId, hunterUids, potions);
+  if (!status.ok) return status;
+  const m = MONSTERS[monsterId];
+  const exp = {
+    uid: nextUid(state), monsterId, party: [...hunterUids], potions,
+    startedAt: state.time, endsAt: state.time + m.huntSec * 1000, prevRooms: {},
+  };
+  for (const uid of hunterUids) {
+    const h = getHunter(state, uid);
+    exp.prevRooms[uid] = h.roomUid;
+    unassignHunter(state, uid, { silent: true });
+    if (state.incident) state.incident.helpers = state.incident.helpers.filter((x) => x !== uid);
+    h.expUid = exp.uid;
+  }
+  state.resources.potions -= potions;
+  state.expeditions.push(exp);
+  emit('structure');
+  emit('toast', { text: `🏹 Die Jagd auf ${m.name} beginnt!` });
+  return { ok: true, exp };
+}
+
+export function tickExpeditions(state) {
+  for (const exp of [...state.expeditions]) if (state.time >= exp.endsAt) resolveHunt(state, exp);
+}
+
+export function resolveHunt(state, exp) {
+  const m = MONSTERS[exp.monsterId];
+  const hunters = exp.party.map((uid) => getHunter(state, uid)).filter(Boolean);
+  const result = simulateCombat(fightersFor(state, hunters.map((h) => h.uid)), m, exp.potions, Math.random, true);
+
+  const report = {
+    uid: nextUid(state), monsterId: exp.monsterId, time: exp.endsAt, outcome: result.outcome,
+    success: result.success, rounds: result.rounds, party: [], loot: {}, coins: 0, xp: 0,
+    potionsUsed: result.potionsUsed, log: result.log, seen: false,
+  };
+  addResource(state, 'potions', exp.potions - result.potionsUsed);
+
+  if (result.success) {
+    report.coins = randInt(m.coins[0], m.coins[1]);
+    addResource(state, 'coins', report.coins);
+    const rolls = CONFIG.hunt.rollsBase + hunters.length;
+    for (let i = 0; i < rolls; i++) {
+      const item = weightedPick(m.drops).item;
+      addMat(state, item, 1);
+      report.loot[item] = (report.loot[item] || 0) + 1;
+    }
+    report.firstKill = !(state.stats.hunts[exp.monsterId] > 0);
+    state.stats.hunts[exp.monsterId] = (state.stats.hunts[exp.monsterId] || 0) + 1;
+    state.stats.huntsTotal += 1;
+    report.xp = m.xp;
+  } else {
+    report.xp = Math.round(m.xp * 0.25);
+  }
+
+  hunters.forEach((h, i) => {
+    const f = result.party[i];
+    h.expUid = null;
+    h.hp = Math.max(0, Math.round(f.hp));
+    if (h.hp <= 0) { h.hp = 0; h.down = true; }
+    h.morale = clamp(h.morale + (result.success ? 8 : -10), 0, 100);
+    const levelUps = addXp(state, h, report.xp);
+    report.party.push({ uid: h.uid, name: h.name, avatar: h.avatar, faints: f.faints, levelUps, down: h.down });
+    const prev = exp.prevRooms?.[h.uid];
+    if (prev && !h.down) assignHunter(state, h.uid, prev, { silent: true });
+  });
+
+  state.expeditions = state.expeditions.filter((e) => e !== exp);
+  state.reports.unshift(report);
+  state.reports.length = Math.min(state.reports.length, 25);
+  emit('structure');
+  emit('report', report);
+  emit('toast', result.success
+    ? { text: `🏆 ${m.name} erlegt! Der Trupp kehrt mit Beute zurück.` }
+    : { text: `💫 Die Jagd auf ${m.name} ist gescheitert.`, type: 'warn' });
+  return report;
+}
+
+export const unseenReports = (state) => state.reports.filter((r) => !r.seen).length;

@@ -1,0 +1,141 @@
+// Bauen, Verschmelzen, Ausbauen, Abreißen und neue Ebenen graben.
+import { CONFIG } from '../config.js';
+import { ROOMS } from '../data/rooms.js';
+import { nextUid, getHunter, roomAt } from '../core/state.js';
+import { canAfford, pay, population, scaleCost, addResource } from './economy.js';
+import { unassignHunter } from './hunters.js';
+import { emit } from '../core/bus.js';
+
+export function moduleCount(state, type) {
+  return state.rooms.filter((r) => r.type === type).reduce((n, r) => n + r.width, 0);
+}
+
+export function buildCost(state, type) {
+  return scaleCost(ROOMS[type].cost, Math.pow(CONFIG.roomCostGrowth, moduleCount(state, type)));
+}
+
+export function buildStatus(state, type) {
+  const def = ROOMS[type];
+  if (!def?.buildable) return { ok: false, reason: 'Nicht baubar' };
+  const cost = buildCost(state, type);
+  if (population(state) < (def.unlockPop || 0)) return { ok: false, reason: `Ab ${def.unlockPop} Einwohnern`, cost, locked: true };
+  if (!canAfford(state, cost)) return { ok: false, reason: 'Zu wenig Ressourcen', cost };
+  return { ok: true, cost };
+}
+
+export function isSlotFree(state, floor, slot) {
+  return floor >= 0 && floor < state.floors && slot >= 0 && slot < CONFIG.slotsPerFloor && !roomAt(state, floor, slot);
+}
+
+function makeRoom(state, type, floor, slot) {
+  return { uid: nextUid(state), type, floor, slot, width: 1, level: 1, workers: [], progress: 0, ready: null, blocked: null, craft: null };
+}
+
+// Für den Spielstart: Raum ohne Kosten setzen.
+export function placeRoom(state, type, floor, slot) {
+  const room = makeRoom(state, type, floor, slot);
+  state.rooms.push(room);
+  return room;
+}
+
+export function buildRoom(state, type, floor, slot) {
+  const status = buildStatus(state, type);
+  if (!status.ok) return status;
+  if (!isSlotFree(state, floor, slot)) return { ok: false, reason: 'Platz belegt' };
+  pay(state, status.cost);
+  const room = placeRoom(state, type, floor, slot);
+  const merged = tryMerge(state, room);
+  const def = ROOMS[type];
+  emit('structure');
+  emit('toast', { text: `${def.icon} ${def.name} ${merged ? 'erweitert' : 'gebaut'}.` });
+  return { ok: true, room: merged || room };
+}
+
+// Gleiche Räume derselben Stufe nebeneinander verschmelzen (bis CONFIG.maxMergeWidth).
+export function tryMerge(state, room) {
+  if (!ROOMS[room.type].mergeable) return null;
+  let target = room;
+  let changed = false;
+  for (const dir of [-1, 1]) {
+    const neighborSlot = dir < 0 ? target.slot - 1 : target.slot + target.width;
+    const n = roomAt(state, target.floor, neighborSlot);
+    if (!n || n === target || n.type !== target.type || n.level !== target.level) continue;
+    if (n.width + target.width > CONFIG.maxMergeWidth) continue;
+    if (n.craft || target.craft) continue;
+    const left = dir < 0 ? n : target;
+    const right = dir < 0 ? target : n;
+    left.width += right.width;
+    for (const hid of right.workers) {
+      left.workers.push(hid);
+      const h = getHunter(state, hid);
+      if (h) h.roomUid = left.uid;
+    }
+    left.progress = Math.max(left.progress, right.progress);
+    if (right.ready && !left.ready) left.ready = right.ready;
+    state.rooms = state.rooms.filter((r) => r !== right);
+    target = left;
+    changed = true;
+  }
+  return changed ? target : null;
+}
+
+export function upgradeCost(room) {
+  const c = ROOMS[room.type].upgradeCost?.[room.level - 1];
+  return c ? scaleCost(c, room.width) : null;
+}
+
+export function upgradeStatus(state, room) {
+  const def = ROOMS[room.type];
+  if (room.level >= (def.maxLevel || 1)) return { ok: false, reason: 'Höchste Stufe erreicht', max: true };
+  const cost = upgradeCost(room);
+  if (!cost) return { ok: false, reason: 'Kein Ausbau möglich', max: true };
+  if (!canAfford(state, cost)) return { ok: false, reason: 'Zu wenig Ressourcen', cost };
+  return { ok: true, cost };
+}
+
+export function upgradeRoom(state, room) {
+  const status = upgradeStatus(state, room);
+  if (!status.ok) return status;
+  pay(state, status.cost);
+  room.level += 1;
+  state.stats.upgrades += 1;
+  tryMerge(state, room);
+  emit('structure');
+  emit('toast', { text: `${ROOMS[room.type].icon} ${ROOMS[room.type].name} auf Stufe ${room.level} ausgebaut.` });
+  return { ok: true };
+}
+
+export function demolishRoom(state, room) {
+  const def = ROOMS[room.type];
+  if (!def.buildable) return { ok: false, reason: 'Kann nicht abgerissen werden' };
+  if (room.craft) return { ok: false, reason: 'Die Schmiede arbeitet gerade' };
+  if (state.incident?.roomUid === room.uid) return { ok: false, reason: 'Hier tobt gerade ein Kampf' };
+  for (const hid of [...room.workers]) unassignHunter(state, hid, { silent: true });
+  const refund = Math.round((def.cost.coins || 0) * CONFIG.demolishRefund * room.width);
+  addResource(state, 'coins', refund);
+  state.rooms = state.rooms.filter((r) => r !== room);
+  emit('structure');
+  emit('toast', { text: `${def.name} abgerissen (+${refund} 🪙).` });
+  return { ok: true, refund };
+}
+
+export function digCost(state) {
+  return { coins: Math.round(CONFIG.digCostBase * Math.pow(CONFIG.digCostGrowth, state.floors - CONFIG.startFloors)) };
+}
+
+export function digStatus(state) {
+  if (state.floors >= CONFIG.maxFloors) return { ok: false, reason: 'Tiefer geht es nicht', max: true };
+  const cost = digCost(state);
+  if (!canAfford(state, cost)) return { ok: false, reason: 'Zu wenig Münzen', cost };
+  return { ok: true, cost };
+}
+
+export function digFloor(state) {
+  const status = digStatus(state);
+  if (!status.ok) return status;
+  pay(state, status.cost);
+  state.floors += 1;
+  emit('structure');
+  emit('toast', { text: `⛏️ Ebene ${state.floors - 1} freigelegt.` });
+  return { ok: true };
+}

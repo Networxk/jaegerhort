@@ -1,0 +1,18 @@
+// Kleiner Ereignis-Bus: Spiellogik meldet Dinge, die Oberfläche hört zu.
+// Ereignisse: 'toast' {text, type}, 'structure' (Dorf neu zeichnen), 'report', 'event', 'incident'
+
+const listeners = {};
+let muted = false;
+
+export function on(name, fn) {
+  (listeners[name] ||= []).push(fn);
+  return () => { listeners[name] = listeners[name].filter((f) => f !== fn); };
+}
+
+export function emit(name, data) {
+  if (muted && name === 'toast') return;
+  for (const fn of listeners[name] || []) fn(data);
+}
+
+// Während der Offline-Nachberechnung keine Toasts zeigen.
+export function setMuted(value) { muted = value; }

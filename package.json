@@ -1,0 +1,12 @@
+{
+  "name": "jaegerhort",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Aufbauspiel: Jägerdorf in einer Felswand. Läuft als Web-App (PWA) auf dem iPhone.",
+  "type": "module",
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node tests/sim.test.js",
+    "icons": "node tools/make-icons.js"
+  }
+}

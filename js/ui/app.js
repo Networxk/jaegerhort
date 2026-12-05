@@ -1,0 +1,160 @@
+// Verdrahtet die Oberfläche: Navigation, Hinweise, Ereignis-Dialoge, Aktualisierung.
+import { game } from '../game.js';
+import { MONSTERS } from '../data/monsters.js';
+import { ROOMS } from '../data/rooms.js';
+import { RESOURCES } from '../data/resources.js';
+import { getRoom } from '../core/state.js';
+import { on } from '../core/bus.js';
+import { collectAll, readyCount } from '../systems/production.js';
+import { unseenReports } from '../systems/expeditions.js';
+import { claimableCount } from '../systems/quests.js';
+import { sendHelpers, defenders } from '../systems/incidents.js';
+import { currentEvent, choiceAvailable, resolveEvent } from '../systems/events.js';
+import { h, amountsView, flyText, fmtDuration, bar } from './dom.js';
+import { toast, initSheet, refreshSheet, showModal, currentViewId, closeSheet, sheetOpen } from './overlays.js';
+import { updateLive } from './live.js';
+import { renderHud, updateHud } from './hud.js';
+import { renderVillage, updateVillage, scrollToRoom } from './village.js';
+import { openHuntersSheet } from './panels/hunters.js';
+import { openHuntSheet } from './panels/hunt.js';
+import { openInventorySheet } from './panels/inventory.js';
+import { openQuestsSheet } from './panels/quests.js';
+import { openMenuSheet } from './panels/menu.js';
+
+// Neuer Tab in der Navigation = Eintrag hier + Button in index.html.
+const TABS = {
+  hunters: { open: openHuntersSheet, view: 'hunters' },
+  hunt: { open: openHuntSheet, view: 'hunt' },
+  inventory: { open: openInventorySheet, view: 'inventory' },
+  quests: { open: openQuestsSheet, view: 'quests' },
+  menu: { open: openMenuSheet, view: 'menu' },
+};
+
+let pending = false;
+function scheduleRender() {
+  if (pending) return;
+  pending = true;
+  // Microtask statt requestAnimationFrame: läuft auch, wenn der Browser Animationen drosselt.
+  queueMicrotask(() => {
+    pending = false;
+    renderVillage();
+    renderAlerts();
+    refreshSheet();
+    updateBadges();
+  });
+}
+
+export function initUI() {
+  initSheet();
+  renderHud();
+  renderVillage();
+  renderAlerts();
+  updateBadges();
+
+  for (const button of document.querySelectorAll('#nav button')) {
+    button.addEventListener('click', () => {
+      const tab = TABS[button.dataset.tab];
+      if (sheetOpen() && currentViewId() === tab.view) closeSheet();
+      else tab.open();
+    });
+  }
+
+  const fab = document.getElementById('fab-collect');
+  fab.addEventListener('click', () => {
+    const got = collectAll(game.state);
+    const rect = fab.getBoundingClientRect();
+    const text = amountsView(Object.fromEntries(Object.entries(got).filter(([k]) => RESOURCES[k])));
+    if (text) flyText(text, rect.left - 60, rect.top - 10);
+    if (got.recruit) toast(`${got.recruit} neue(r) Jäger im Dorf!`);
+    scheduleRender();
+  });
+
+  on('toast', ({ text, type }) => toast(text, type));
+  on('structure', scheduleRender);
+  on('reset', () => { renderHud(); closeSheet(); });
+  on('event', () => showPendingEvent());
+
+  window.addEventListener('error', (e) => toast(`Fehler: ${e.message}`, 'danger'));
+  window.addEventListener('unhandledrejection', (e) => toast(`Fehler: ${e.reason?.message || e.reason}`, 'danger'));
+}
+
+export function updateUI() {
+  updateHud();
+  updateVillage();
+  updateLive(document.getElementById('alerts'));
+  updateLive(document.querySelector('#sheet .sheet-body'));
+  updateFab();
+}
+
+function updateFab() {
+  const n = readyCount(game.state);
+  const fab = document.getElementById('fab-collect');
+  fab.classList.toggle('hidden', n < 2);
+  if (n >= 2) fab.innerHTML = `🧺<span class="count">${n}</span>`;
+}
+
+function updateBadges() {
+  const s = game.state;
+  const set = (tab, n) => {
+    const badge = document.querySelector(`#nav [data-tab="${tab}"] .badge`);
+    badge.classList.toggle('hidden', !n);
+    badge.textContent = n;
+  };
+  set('hunt', unseenReports(s));
+  set('quests', claimableCount(s));
+}
+
+function renderAlerts() {
+  const s = game.state;
+  const root = document.getElementById('alerts');
+  const parts = [];
+  const inc = s.incident;
+  if (inc) {
+    const m = MONSTERS[inc.monsterId];
+    const room = getRoom(s, inc.roomUid);
+    const defs = defenders(s).length;
+    parts.push(h('div', { class: 'alert', onClick: () => scrollToRoom(inc.roomUid) },
+      h('span', { class: 'big' }, m.icon),
+      h('div', { class: 'grow' },
+        h('b', {}, `${m.name} wütet in: ${room ? ROOMS[room.type].name : '?'}`),
+        h('div', { class: 'small' }, defs ? `${defs} Jäger kämpfen` : 'Niemand wehrt sich – Vorräte werden geplündert!'),
+        bar(inc.hp / inc.maxHp, '', { 'data-inc-hp': '' })),
+      h('button', { class: 'btn danger small', onClick: (e) => { e.stopPropagation(); if (!sendHelpers(s)) toast('Niemand verfügbar.', 'warn'); } }, '⚔️ Hilfe')));
+  }
+  if (s.hungry) {
+    parts.push(h('div', { class: 'alert hunger' }, h('span', { class: 'big' }, '🍖'),
+      h('div', { class: 'grow small' }, h('b', {}, 'Kein Proviant mehr! '), 'Die Jäger heilen nicht und die Stimmung sinkt. Baue oder besetze Garküchen.')));
+  }
+  root.replaceChildren(...parts);
+}
+
+export function showPendingEvent() {
+  const s = game.state;
+  const e = currentEvent(s);
+  if (!e) return;
+  showModal({
+    icon: e.icon, title: e.title, text: e.text,
+    actions: e.choices.map((c, i) => ({
+      label: c.label, cls: i === 0 ? '' : 'secondary', disabled: !choiceAvailable(s, c),
+      onClick: () => {
+        const r = resolveEvent(game.state, i);
+        if (r.ok && r.log.length) toast(r.log.join(' · '));
+      },
+    })),
+  });
+}
+
+export function showWelcome(summary) {
+  const gained = Object.entries(summary.gained).filter(([, v]) => v !== 0);
+  const capped = summary.elapsed > summary.simulated + 1;
+  showModal({
+    icon: '🌄',
+    title: 'Willkommen zurück!',
+    text: `Du warst ${fmtDuration(summary.elapsed)} fort.${capped ? ` Nachgerechnet wurden höchstens ${fmtDuration(summary.simulated)}.` : ''}`,
+    body: h('div', {},
+      gained.length > 0 && h('p', { class: 'small' }, gained.map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${RESOURCES[k]?.icon || k}`).join('   ')),
+      summary.newReports.length > 0 && h('p', { class: 'small' }, `${summary.newReports.length} Jagd(en) beendet – Berichte unter 🏹 Jagd.`),
+      h('p', { class: 'small muted' }, 'Volle Räume warten darauf, geerntet zu werden.')),
+    actions: [{ label: 'Weiter' }],
+  });
+}

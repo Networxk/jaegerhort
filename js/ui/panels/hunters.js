@@ -1,0 +1,141 @@
+// Jägerliste und Jäger-Details (Werte, Ausrüstung, Zuweisung, Heilen).
+import { game } from '../../game.js';
+import { CONFIG } from '../../config.js';
+import { STATS, STAT_ORDER } from '../../data/resources.js';
+import { GEAR, SLOT_NAMES } from '../../data/items.js';
+import { ROOMS } from '../../data/rooms.js';
+import { getHunter, roomCapacity } from '../../core/state.js';
+import {
+  maxHp, statValue, gearBonus, attackPower, defensePower, xpToNext, hunterStatus,
+  autoAssign, assignHunter, unassignHunter, healWithPotion, dismissHunter, canWork, bestStat,
+} from '../../systems/hunters.js';
+import { equip, unequip, equippedBy } from '../../systems/inventory.js';
+import { population, populationCap } from '../../systems/economy.js';
+import { h, btn, bar } from '../dom.js';
+import { openSheet, pushView, popView, toast } from '../overlays.js';
+import { hunterRow, gearStatsText, gearLine } from './common.js';
+
+const fail = (r) => { if (!r.ok) toast(r.reason, 'warn'); return r.ok; };
+const ORDER = { down: 0, idle: 1, working: 2, hunting: 3 };
+
+export function openHuntersSheet() {
+  openSheet({
+    id: 'hunters',
+    title: () => `🧑‍🤝‍🧑 Jäger (${population(game.state)}/${populationCap(game.state)})`,
+    render: () => {
+      const s = game.state;
+      const list = [...s.hunters].sort((a, b) =>
+        ORDER[hunterStatus(s, a).key] - ORDER[hunterStatus(s, b).key] || b.level - a.level);
+      const idle = s.hunters.filter((x) => !x.roomUid && canWork(x)).length;
+      return h('div', {},
+        h('div', { class: 'btn-row', style: { marginTop: 0, marginBottom: '10px' } },
+          btn(`🤖 Untätige zuweisen (${idle})`, () => {
+            const n = autoAssign(s);
+            toast(n ? `${n} Jäger zugewiesen.` : 'Kein freier Platz in Produktionsräumen.');
+          }, { cls: 'secondary', disabled: !idle })),
+        list.map((x) => hunterRow(s, x, { onClick: () => pushView(hunterView(x.uid)) })));
+    },
+  });
+}
+
+export function hunterView(uid) {
+  return {
+    id: 'hunter',
+    title: () => { const x = getHunter(game.state, uid); return x ? `${x.avatar} ${x.name}` : ''; },
+    render: () => {
+      const s = game.state;
+      const x = getHunter(s, uid);
+      if (!x) return null;
+      const mh = maxHp(s, x);
+      const status = hunterStatus(s, x);
+      const best = bestStat(x);
+      return h('div', {},
+        h('div', { class: 'card' },
+          h('div', { class: 'row' }, h('b', {}, `Stufe ${x.level}`), h('span', { class: 'tag' }, status.text),
+            h('span', { class: 'right small muted' }, `Stimmung ${Math.round(x.morale)} %`)),
+          h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Lebenspunkte ${Math.round(x.hp)}/${mh}`),
+          bar(x.hp / mh, 'hp thick', { dataset: { hp: x.uid } }),
+          x.level < CONFIG.maxLevel && h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Erfahrung ${Math.floor(x.xp)}/${xpToNext(x.level)}`),
+          x.level < CONFIG.maxLevel && bar(x.xp / xpToNext(x.level), 'xp'),
+          h('div', { class: 'row small', style: { marginTop: '8px' } },
+            h('span', {}, `⚔️ Angriff ${Math.round(attackPower(s, x))}`),
+            h('span', { class: 'right' }, `🛡️ Schutz ${Math.round(defensePower(s, x))}`))),
+        h('div', { class: 'stat-grid', style: { marginBottom: '8px' } }, STAT_ORDER.map((st) => {
+          const bonus = gearBonus(s, x, st);
+          return h('div', {},
+            h('div', { class: 'v' }, x.stats[st], bonus ? h('small', {}, ` +${bonus}`) : null),
+            h('div', { class: 'l' }, `${STATS[st].icon} ${STATS[st].short}${st === best ? ' ★' : ''}`));
+        })),
+        h('div', { class: 'small muted', style: { marginBottom: '8px' } }, `★ = bester Wert. In passenden Räumen steigt die Stimmung.`),
+
+        h('div', { class: 'section-title' }, 'Ausrüstung'),
+        ['weapon', 'armor'].map((slot) => h('button', {
+          class: 'list-item', onClick: () => pushView(gearPickerView(uid, slot)),
+        },
+        h('div', { class: 'grow' }, h('div', { class: 'small muted' }, SLOT_NAMES[slot]), h('b', {}, gearLine(s, x, slot))),
+        h('span', { class: 'muted' }, 'Wechseln ›'))),
+
+        h('div', { class: 'section-title' }, 'Aktionen'),
+        h('div', { class: 'btn-row' },
+          btn('🏠 Raum zuweisen', () => pushView(roomPickerView(uid)), { cls: 'secondary', disabled: !canWork(x) }),
+          x.roomUid && btn('Aus Raum nehmen', () => unassignHunter(s, uid), { cls: 'secondary' })),
+        h('div', { class: 'btn-row' },
+          btn(`🧪 Heiltrank (${s.resources.potions})`, () => fail(healWithPotion(s, uid)), { disabled: x.hp >= mh || s.resources.potions < 1 || !!x.expUid }),
+          btn('Fortschicken', () => {
+            if (confirm(`${x.name} wirklich aus dem Dorf fortschicken? Angelegte Ausrüstung bleibt im Lager.`) && fail(dismissHunter(s, uid))) popView();
+          }, { cls: 'danger', disabled: !!x.expUid })));
+    },
+  };
+}
+
+function gearPickerView(uid, slot) {
+  return {
+    id: 'gear-picker',
+    title: `${SLOT_NAMES[slot]} wählen`,
+    render: () => {
+      const s = game.state;
+      const x = getHunter(s, uid);
+      if (!x) return null;
+      const items = s.inventory.gear.filter((g) => GEAR[g.id].slot === slot)
+        .sort((a, b) => (GEAR[b.id].atk || GEAR[b.id].def || 0) - (GEAR[a.id].atk || GEAR[a.id].def || 0));
+      return h('div', {},
+        x[slot] && btn('Ablegen', () => { if (fail(unequip(s, uid, slot))) popView(); }, { cls: 'secondary block' }),
+        !items.length && h('div', { class: 'card muted' }, 'Keine passende Ausrüstung im Lager. Baue eine Schmiede!'),
+        items.map((g) => {
+          const owner = equippedBy(s, g.uid);
+          return h('button', {
+            class: `list-item ${x[slot] === g.uid ? 'selected' : ''}`,
+            onClick: () => { if (fail(equip(s, uid, g.uid))) popView(); },
+          },
+          h('div', { class: 'avatar' }, GEAR[g.id].icon),
+          h('div', { class: 'grow' }, h('b', {}, GEAR[g.id].name), h('div', { class: 'small muted' }, gearStatsText(g.id))),
+          owner && h('span', { class: 'tag' }, owner.uid === uid ? 'angelegt' : owner.name));
+        }));
+    },
+  };
+}
+
+function roomPickerView(uid) {
+  return {
+    id: 'room-picker',
+    title: 'Raum wählen',
+    render: () => {
+      const s = game.state;
+      const x = getHunter(s, uid);
+      if (!x) return null;
+      const rooms = s.rooms.filter((r) => roomCapacity(r) > 0)
+        .map((r) => ({ r, def: ROOMS[r.type], v: ROOMS[r.type].stat ? statValue(s, x, ROOMS[r.type].stat) : 0 }))
+        .sort((a, b) => b.v - a.v);
+      return h('div', {}, rooms.map(({ r, def, v }) => {
+        const full = r.workers.length >= roomCapacity(r) && !r.workers.includes(uid);
+        return h('button', {
+          class: `list-item ${full ? 'disabled' : ''} ${r.uid === x.roomUid ? 'selected' : ''}`,
+          onClick: () => { if (fail(assignHunter(s, uid, r.uid))) popView(); },
+        },
+        h('div', { class: 'avatar' }, def.icon),
+        h('div', { class: 'grow' }, h('b', {}, def.name), h('div', { class: 'small muted' }, `Ebene ${r.floor} · ${r.workers.length}/${roomCapacity(r)} belegt`)),
+        def.stat && h('span', { class: 'tag' }, `${STATS[def.stat].short} ${v}`));
+      }));
+    },
+  };
+}

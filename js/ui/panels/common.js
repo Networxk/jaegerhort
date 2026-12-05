@@ -1,0 +1,60 @@
+// Wiederverwendbare Bausteine für die Panels.
+import { STATS, STAT_ORDER } from '../../data/resources.js';
+import { GEAR, MATERIALS } from '../../data/items.js';
+import { maxHp, statValue, hunterStatus, gearOf } from '../../systems/hunters.js';
+import { matCount } from '../../systems/inventory.js';
+import { h, bar } from '../dom.js';
+
+export function statsMini(state, hunter, highlight) {
+  return h('div', { class: 'stats-mini' }, STAT_ORDER.map((s) =>
+    h('span', { class: s === highlight ? 'hi' : '' }, `${STATS[s].short} `, h('b', {}, statValue(state, hunter, s)))));
+}
+
+// Zeile für einen Jäger. opts: { onClick, right, highlight, selected, extra, showStatus }
+export function hunterRow(state, hunter, opts = {}) {
+  const status = hunterStatus(state, hunter);
+  const tag = opts.showStatus !== false && h('span', {
+    class: `tag ${status.key === 'down' ? 'bad' : status.key === 'hunting' ? 'gold' : status.key === 'idle' ? '' : 'good'}`,
+  }, status.text);
+  const inner = [
+    h('div', { class: 'avatar' }, hunter.avatar),
+    h('div', { class: 'grow' },
+      h('div', { class: 'row' }, h('b', { class: 'ellipsis' }, hunter.name), h('span', { class: 'muted small' }, `Stf. ${hunter.level}`), tag),
+      statsMini(state, hunter, opts.highlight),
+      h('div', { class: 'bar hp', dataset: { hp: hunter.uid }, style: { marginTop: '4px' } },
+        h('i', { style: { width: `${Math.round((hunter.hp / maxHp(state, hunter)) * 100)}%` } })),
+      opts.extra || null),
+    opts.right || null,
+  ];
+  const cls = `list-item ${opts.selected ? 'selected' : ''} ${opts.disabled ? 'disabled' : ''}`;
+  return opts.onClick
+    ? h('button', { class: cls, onClick: opts.onClick }, inner)
+    : h('div', { class: cls }, inner);
+}
+
+export function gearStatsText(id) {
+  const g = GEAR[id];
+  const main = g.slot === 'weapon' ? `⚔️ ${g.atk}` : `🛡️ ${g.def}`;
+  const bonus = Object.entries(g.bonus || {}).map(([s, v]) => `${STATS[s].short} +${v}`).join(' · ');
+  return bonus ? `${main} · ${bonus}` : main;
+}
+
+export function gearLine(state, hunter, slot) {
+  const g = gearOf(state, hunter[slot]);
+  return g ? `${GEAR[g.id].icon} ${GEAR[g.id].name}` : '—';
+}
+
+export function matsView(state, mats = {}) {
+  const entries = Object.entries(mats);
+  if (!entries.length) return null;
+  return h('div', { class: 'row wrap small', style: { marginTop: '4px' } }, entries.map(([id, n]) => {
+    const have = matCount(state, id);
+    return h('span', { class: `tag ${have >= n ? 'good' : 'bad'}` }, `${MATERIALS[id].icon} ${MATERIALS[id].name} ${have}/${n}`);
+  }));
+}
+
+export function progressBlock(label, pct, attrs = {}) {
+  return h('div', { style: { margin: '6px 0' } },
+    h('div', { class: 'row small muted' }, label),
+    bar(pct, 'thick', attrs));
+}

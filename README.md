@@ -1,0 +1,109 @@
+# Jägerhort
+
+Aufbauspiel fürs iPhone: Du leitest ein Jägerdorf in einer Felswand. Jäger arbeiten in Räumen, ziehen auf Monsterjagd, bringen Materialien heim und lassen in der Schmiede bessere Ausrüstung bauen.
+
+Technik: reines HTML/CSS/JavaScript (ES-Module), ohne Build-Schritt und ohne Abhängigkeiten. Es läuft als Web-App (PWA) in Safari und vom Home-Bildschirm.
+
+## Starten
+
+```powershell
+npm start
+```
+
+Danach im Browser `http://localhost:8080` öffnen. Der Server zeigt beim Start zusätzlich die WLAN-Adresse an.
+
+Logiktests (ohne Browser):
+
+```powershell
+npm test
+```
+
+## Aufs iPhone
+
+**Zum Testen über das WLAN:**
+1. Am PC `npm start` ausführen. Fragt die Windows-Firewall nach, „Private Netzwerke“ erlauben.
+2. Auf dem iPhone (im selben WLAN) in Safari die angezeigte Adresse öffnen, z. B. `http://192.168.178.42:8080`.
+3. Teilen → „Zum Home-Bildschirm“.
+
+Über WLAN läuft das Spiel, aber nur solange der PC läuft. Offline geht es nicht, weil das iPhone den Service Worker nur über HTTPS zulässt.
+
+**Dauerhaft und offline (kostenlos über GitHub Pages):**
+
+Das Projekt ist dafür vorbereitet: alle Pfade sind relativ, `.nojekyll` liegt bei, `.gitignore` hält lokale Einstellungen heraus. Das Repository muss öffentlich sein, sonst kostet Pages Geld.
+
+1. Auf github.com ein neues, **öffentliches** Repository anlegen, z. B. `jaegerhort`. Kein README hinzufügen.
+2. Dateien hochladen, je nach Variante:
+   - *Mit Git:*
+     ```powershell
+     git remote add origin https://github.com/<DEIN-NAME>/jaegerhort.git
+     git push -u origin main
+     ```
+   - *Ohne Git, im Browser:* Im leeren Repository auf „uploading an existing file“ klicken und den **Inhalt** des Projektordners hineinziehen (nicht den Ordner selbst, ohne `.claude`). Unten „Commit changes“.
+3. Im Repository: **Settings → Pages**. Bei „Source“ „Deploy from a branch“ wählen, Branch `main`, Ordner `/ (root)`, dann „Save“.
+4. Nach 1–2 Minuten zeigt die Seite die Adresse `https://<DEIN-NAME>.github.io/jaegerhort/`.
+5. Die Adresse auf dem iPhone in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Einmal online starten, danach läuft es auch offline.
+
+**Updates:** Änderungen hochladen (mit Git: `git add .`, `git commit -m "…"`, `git push`). Das iPhone holt sich die neue Version beim nächsten Start mit Internet von selbst. Der Spielstand bleibt erhalten.
+
+Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gibt es im Menü „Exportieren“ und „Importieren“.
+
+## Spielablauf
+
+- **Räume** bauen: auf ein `+` tippen. Gleiche Räume nebeneinander verschmelzen zu größeren Räumen mit mehr Plätzen.
+- **Jäger zuweisen:** Raum antippen → „Jäger zuweisen“. Jeder Raum nutzt einen Wert (Stärke, Geschick, Ausdauer, Wissen, Charisma). Je höher der Wert, desto schneller die Arbeit.
+- **Ernten:** Ist ein Raum fertig, erscheint eine Blase. Antippen sammelt den Ertrag ein. Stehen mehrere bereit, erntet der Korb unten rechts alles auf einmal.
+- **Jagd:** Monster wählen, bis zu 4 Jäger und Heiltränke mitgeben, Erfolgschance prüfen, losschicken. Jagden laufen in Echtzeit weiter, auch wenn die App zu ist.
+- **Schmiede:** Aus Monster-Materialien Waffen und Rüstungen herstellen und im Jäger-Menü anlegen.
+- **Überfälle:** Ab und zu dringt ein Monster ein. Jäger im betroffenen Raum kämpfen automatisch, „Hilfe“ schickt Verstärkung.
+- **Aufträge** führen durchs Spiel und geben Belohnungen.
+
+## Erweitern
+
+Alle Inhalte stehen als Daten in `js/data/`. Für neue Inhalte braucht es meist nur einen neuen Eintrag. Die Felder sind am Anfang jeder Datei beschrieben.
+
+| Was | Datei | Beispiel |
+|---|---|---|
+| Neuer Raum | `js/data/rooms.js` | Eintrag mit `kind`, `stat`, `produces`, `cost` … |
+| Neues Monster | `js/data/monsters.js` | Werte, Beutetabelle `drops`, Freischaltung `requires` |
+| Material / Ausrüstung | `js/data/items.js` | Material in `MATERIALS`, Waffe/Rüstung mit `recipe` in `GEAR` |
+| Zufallsereignis | `js/data/events.js` | Text, Bedingung, Auswahlmöglichkeiten mit `effects` |
+| Auftrag | `js/data/quests.js` | `type`, `target`, `amount`, `reward` |
+| Balancing | `js/config.js` | Startwerte, Zeiten, Kosten, Kampfregeln |
+
+Beispiel für einen neuen Produktionsraum:
+
+```js
+// in ROOMS (js/data/rooms.js)
+fishery: {
+  name: 'Fischteich', icon: '🎣', color: '#2f6f8f', kind: 'production', stat: 'DEX',
+  desc: 'Frischer Fisch für die Vorräte.',
+  produces: { food: 14 }, cycleSec: 45,
+  mergeable: true, buildable: true, maxLevel: 3,
+  cost: { coins: 250 }, upgradeCost: [{ coins: 500 }, { coins: 1400 }], unlockPop: 8,
+},
+```
+
+Für **neue Spielmechaniken**:
+- neues System in `js/systems/` anlegen (reine Funktionen auf dem Spielzustand, ohne DOM),
+- seine `tick`-Funktion in `js/core/sim.js` einhängen,
+- Oberfläche in `js/ui/panels/` ergänzen und in `js/ui/app.js` (`TABS`) eintragen,
+- neue Auftragstypen als Funktion in `QUEST_TYPES` (`js/systems/quests.js`).
+
+Ändert sich das **Speicherformat**, `CONFIG.saveVersion` erhöhen und in `js/core/save.js` eine Migration ergänzen. Dann bleiben alte Spielstände gültig.
+
+## Aufbau
+
+```
+index.html, css/style.css     Seite und Aussehen
+manifest.webmanifest, sw.js   Web-App-Hülle (Home-Bildschirm, offline)
+js/config.js                  Balancing
+js/data/                      Inhalte (Räume, Monster, Items, Ereignisse, Aufträge, Namen)
+js/core/                      Zustand, Spielschleife, Speichern, Ereignis-Bus
+js/systems/                   Spiellogik (testbar ohne Browser)
+js/ui/                        Oberfläche (Dorfansicht, Panels, Dialoge)
+tests/sim.test.js             Logiktests
+tools/make-icons.js           erzeugt die App-Icons
+serve.js                      lokaler Testserver
+```
+
+In den Entwicklerwerkzeugen des Browsers liegt der aktuelle Spielstand unter `jaegerhort.state`.
