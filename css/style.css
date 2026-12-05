@@ -18,6 +18,11 @@
   --serif: "Palatino", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --blur-gap: 6px;
+}
+/* Nur wenn eine Statusleiste über dem Inhalt liegt (iPhone-Home-Bildschirm): mehr Abstand */
+@supports (padding-top: env(safe-area-inset-top)) {
+  @media (display-mode: standalone) { :root { --blur-gap: 18px; } }
 }
 
 * { box-sizing: border-box; }
@@ -42,8 +47,10 @@ h1, h2, h3 { font-family: var(--serif); margin: 0; font-weight: 700; letter-spac
    Der Bereich unter der Statusleiste ist einfarbig (iOS legt dort sonst eine Abdunklung darüber). */
 #hud {
   display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
-  padding: calc(var(--safe-top) + 6px) 6px 7px;
-  background: linear-gradient(#5a3e2a 0, #5a3e2a var(--safe-top), #8a6440 var(--safe-top), #6e4e34 100%);
+  /* iOS 26 zeichnet unter der Statusleiste (und ein Stück darunter) weich. Die Felder beginnen
+     deshalb mit Abstand darunter; der weichgezeichnete Streifen ist einfarbig. */
+  padding: calc(var(--safe-top) + var(--blur-gap)) 6px 7px;
+  background: linear-gradient(#5a3e2a 0, #5a3e2a calc(var(--safe-top) + var(--blur-gap) - 4px), #8a6440 calc(var(--safe-top) + var(--blur-gap) - 4px), #6e4e34 100%);
   border-bottom: 2px solid #b8894a; box-shadow: 0 2px 8px rgba(0,0,0,.45); z-index: 5;
 }
 .res {
@@ -439,6 +446,41 @@ textarea { width: 100%; min-height: 90px; border-radius: 10px; border: 1px solid
 @keyframes toastIn { from { opacity: 0; transform: translateY(-14px) scale(.95); } }
 .fly { position: fixed; z-index: 50; pointer-events: none; font-weight: 800; font-size: 16px; color: #fff3cf; text-shadow: 0 2px 4px #000; animation: flyUp 1s ease-out forwards; }
 @keyframes flyUp { 0% { transform: translateY(0) scale(.8); } 20% { transform: translateY(-8px) scale(1.15); } 100% { transform: translateY(-50px) scale(1); opacity: 0; } }
+
+/* ── Pop-up-Banner (Überfall, Sieg, Jagderfolg) ──── */
+.banner { position: fixed; left: 50%; top: 38%; z-index: 58; width: min(88vw, 360px); padding: 18px 16px 16px; border-radius: 18px; text-align: center;
+  transform: translate(-50%, -50%); overflow: hidden; color: #fff6e4; box-shadow: 0 14px 40px rgba(0,0,0,.65);
+  animation: bannerIn .55s cubic-bezier(.2,1.6,.4,1) both; }
+.banner.out { animation: bannerOut .35s ease-in forwards; }
+.banner-danger { background: linear-gradient(#8c1d12, #4a0c07); box-shadow: 0 14px 40px rgba(0,0,0,.65), inset 0 0 0 2px #ff7a5c; }
+.banner-victory { background: linear-gradient(#2f6a2a, #173a14); box-shadow: 0 14px 40px rgba(0,0,0,.65), inset 0 0 0 2px #a8e070; }
+.banner-gold { background: linear-gradient(#8a5a14, #4a2f08); box-shadow: 0 14px 40px rgba(0,0,0,.65), inset 0 0 0 2px #ffd36a; }
+.banner-info { background: linear-gradient(#3b2a20, #1f1510); box-shadow: 0 14px 40px rgba(0,0,0,.65), inset 0 0 0 2px var(--line); }
+.banner-rays { position: absolute; left: 50%; top: 42px; width: 340px; height: 340px; margin: -170px 0 0 -170px; opacity: .22; pointer-events: none;
+  background: repeating-conic-gradient(rgba(255,255,255,.9) 0 10deg, transparent 10deg 30deg); animation: spin 8s linear infinite; }
+.banner-icon { position: relative; font-size: 64px; line-height: 1.1; animation: bannerIcon .7s .1s cubic-bezier(.2,1.8,.4,1) both; }
+.banner-danger .banner-icon { animation: bannerIcon .7s .1s cubic-bezier(.2,1.8,.4,1) both, roar .45s .8s ease-in-out 3; }
+.banner-title { position: relative; font-family: var(--serif); font-size: 26px; font-weight: 700; letter-spacing: .02em; text-shadow: 0 2px 6px rgba(0,0,0,.6); animation: rise .4s .25s ease-out both; }
+.banner-sub { position: relative; font-size: 14px; opacity: .92; margin-top: 2px; animation: rise .4s .35s ease-out both; }
+.banner-danger .banner-title { color: #ffd0c4; animation: rise .4s .25s ease-out both, alarm .5s .7s ease-in-out 3; }
+@keyframes bannerIn { 0% { transform: translate(-50%, -50%) scale(.3) rotate(-6deg); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+@keyframes bannerOut { to { transform: translate(-50%, -60%) scale(.85); opacity: 0; } }
+@keyframes bannerIcon { 0% { transform: scale(0) rotate(-30deg); } 100% { transform: none; } }
+@keyframes roar { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.25) rotate(-8deg); } 60% { transform: scale(1.15) rotate(8deg); } }
+@keyframes alarm { 50% { color: #fff; text-shadow: 0 0 14px #ff5a3c; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Tierbegleiter ──────────────────────────────── */
+.avatar { position: relative; }
+.pet-badge { position: absolute; right: -6px; bottom: -4px; font-size: 15px; font-style: normal; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+.room-workers .w { position: relative; }
+.room-workers .w .pet { position: absolute; right: -5px; bottom: -2px; font-size: 11px; font-style: normal; animation: petHop 1.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+@keyframes petHop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-3px); } }
+.pet-hero { position: relative; padding-top: 70px; text-align: left; }
+.pet-big { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); font-size: 58px; animation: petIdle 3s ease-in-out infinite; }
+@keyframes petIdle { 0%, 100% { transform: translateX(-50%) translateY(0) rotate(0); } 30% { transform: translateX(-50%) translateY(-6px) rotate(-4deg); } 60% { transform: translateX(-50%) translateY(0) rotate(4deg); } }
+.modal-card .big-icon.pet-new { font-size: 60px; animation: iconBounce .7s .1s cubic-bezier(.3,1.7,.5,1) both, petIdle2 2.4s 1s ease-in-out infinite; }
+@keyframes petIdle2 { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px) rotate(5deg); } }
 
 /* ── Effekte (js/ui/fx.js) ───────────────────────── */
 .fly-icon { position: fixed; z-index: 55; width: 28px; height: 28px; font-size: 22px; line-height: 28px; text-align: center; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }

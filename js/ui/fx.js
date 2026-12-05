@@ -73,6 +73,33 @@ export function confettiAt(el, count) {
   confetti(r.left + r.width / 2, r.top + r.height / 2, count);
 }
 
+// Großes Pop-up-Banner mitten im Bild, verschwindet von selbst (blockiert nichts).
+// kind: 'danger' (Überfall), 'victory' (Sieg), 'gold' (Erfolg), 'info'. Mehrere stehen Schlange.
+const bannerQueue = [];
+let bannerBusy = false;
+export function banner({ icon, title, sub = '', kind = 'info', ms = 2300 }) {
+  if (bannerQueue.length >= 3) bannerQueue.shift();
+  bannerQueue.push({ icon, title, sub, kind, ms });
+  if (!bannerBusy) nextBanner();
+}
+
+function nextBanner() {
+  const b = bannerQueue.shift();
+  if (!b) { bannerBusy = false; return; }
+  bannerBusy = true;
+  const el = document.createElement('div');
+  el.className = `banner banner-${b.kind}`;
+  el.innerHTML = '<div class="banner-rays"></div><div class="banner-icon"></div><div class="banner-title"></div><div class="banner-sub"></div>';
+  el.querySelector('.banner-icon').textContent = b.icon;
+  el.querySelector('.banner-title').textContent = b.title;
+  el.querySelector('.banner-sub').textContent = b.sub;
+  el.addEventListener('click', () => el.classList.add('out'));
+  document.body.append(el);
+  const ms = reduced() ? 1500 : b.ms;
+  setTimeout(() => el.classList.add('out'), ms);
+  setTimeout(() => { el.remove(); nextBanner(); }, ms + 350);
+}
+
 // Rote Blitz-Überlagerung (Überfall).
 export function flash(cls = 'flash-red') {
   if (reduced()) return;

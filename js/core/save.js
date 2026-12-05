@@ -17,6 +17,11 @@ const MIGRATIONS = {
     data.exploreReports ||= [];
     data.stats.explorations ??= 0;
   },
+  // v3 → v4: Tierbegleiter
+  3: (data) => {
+    data.companions ||= [];
+    for (const e of data.explorations || []) e.loot.companions ||= [];
+  },
 };
 
 export function migrate(data) {

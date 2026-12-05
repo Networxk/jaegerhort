@@ -6,6 +6,7 @@ import { addResource } from './economy.js';
 import { addMat } from './inventory.js';
 import { attackPower, defensePower, maxHp, moraleFactor, addXp, unassignHunter, assignHunter } from './hunters.js';
 import { emit } from '../core/bus.js';
+import { companionBonus, companionGainXp, withPet } from './companions.js';
 
 export function isUnlocked(state, monsterId) {
   const m = MONSTERS[monsterId];
@@ -116,7 +117,7 @@ export function startHunt(state, monsterId, hunterUids, potions = 0) {
   }
   state.resources.potions -= potions;
   state.expeditions.push(exp);
-  emit('depart', { avatars: hunterUids.map((uid) => getHunter(state, uid)?.avatar).filter(Boolean) });
+  emit('depart', { avatars: hunterUids.map((uid) => getHunter(state, uid)).filter(Boolean).map((x) => withPet(state, x)) });
   emit('structure');
   emit('toast', { text: `🏹 Die Jagd auf ${m.name} beginnt!` });
   return { ok: true, exp };
@@ -141,7 +142,8 @@ export function resolveHunt(state, exp) {
   if (result.success) {
     report.coins = randInt(m.coins[0], m.coins[1]);
     addResource(state, 'coins', report.coins);
-    const rolls = CONFIG.hunt.rollsBase + hunters.length;
+    let rolls = CONFIG.hunt.rollsBase + hunters.length;
+    for (const h of hunters) if (Math.random() < companionBonus(state, h, 'loot')) { rolls += 1; report.petLoot = (report.petLoot || 0) + 1; }
     for (let i = 0; i < rolls; i++) {
       const item = weightedPick(m.drops).item;
       addMat(state, item, 1);
@@ -161,7 +163,8 @@ export function resolveHunt(state, exp) {
     h.hp = Math.max(0, Math.round(f.hp));
     if (h.hp <= 0) { h.hp = 0; h.down = true; }
     h.morale = clamp(h.morale + (result.success ? 8 : -10), 0, 100);
-    const levelUps = addXp(state, h, report.xp);
+    const levelUps = addXp(state, h, Math.round(report.xp * (1 + companionBonus(state, h, 'xp'))));
+    companionGainXp(state, h, result.success ? CONFIG.companions.xpPerHunt : Math.round(CONFIG.companions.xpPerHunt / 2));
     report.party.push({ uid: h.uid, name: h.name, avatar: h.avatar, faints: f.faints, levelUps, down: h.down });
     const prev = exp.prevRooms?.[h.uid];
     if (prev && !h.down) assignHunter(state, h.uid, prev, { silent: true });
@@ -170,7 +173,7 @@ export function resolveHunt(state, exp) {
   state.expeditions = state.expeditions.filter((e) => e !== exp);
   state.reports.unshift(report);
   state.reports.length = Math.min(state.reports.length, 25);
-  emit('arrive', { avatars: hunters.map((h) => h.avatar) });
+  emit('arrive', { avatars: hunters.map((h) => withPet(state, h)) });
   emit('structure');
   emit('report', report);
   emit('toast', result.success

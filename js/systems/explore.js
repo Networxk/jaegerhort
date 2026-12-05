@@ -13,6 +13,8 @@ import { addChest } from './chests.js';
 import { attackPower, defensePower, maxHp, statValue, addXp, unassignHunter, assignHunter } from './hunters.js';
 import { isUnlocked } from './expeditions.js';
 import { emit } from '../core/bus.js';
+import { COMPANIONS } from '../data/companions.js';
+import { partyBonus, companionBonus, companionGainXp, withPet, addCompanion } from './companions.js';
 
 const E = () => CONFIG.explore;
 
@@ -86,7 +88,7 @@ export function startExploration(state, regionId, hunterUids, durationSec, potio
     startedAt: state.time, endsAt: state.time + durationSec * 1000,
     nextEventAt: state.time + E().firstEventSec * 1000,
     returning: false, returnAt: null, reason: null,
-    loot: { resources: {}, mats: {}, chests: {} }, xp: 0, finds: 0, log: [], prevRooms: {},
+    loot: { resources: {}, mats: {}, chests: {}, companions: [] }, xp: 0, finds: 0, log: [], prevRooms: {},
   };
   const hunters = partyOf(state, exp);
   for (const h of hunters) {
@@ -98,7 +100,7 @@ export function startExploration(state, regionId, hunterUids, durationSec, potio
   state.resources.potions -= potions;
   state.explorations.push(exp);
   addLog(exp, state.time, `🚪 ${names(hunters)} ${hunters.length > 1 ? 'brechen' : 'bricht'} in den ${REGIONS[regionId].name} auf.`);
-  emit('depart', { avatars: hunters.map((h) => h.avatar) });
+  emit('depart', { avatars: hunters.map((h) => withPet(state, h)) });
   emit('structure');
   emit('toast', { text: `🧭 ${names(hunters)} ${hunters.length > 1 ? 'ziehen' : 'zieht'} los: ${REGIONS[regionId].name}` });
   return { ok: true, exp };
@@ -160,10 +162,13 @@ function rollFind(state, exp, t) {
 
   const best = (stat) => Math.max(...hunters.map((h) => statValue(state, h, stat)));
   const weights = { ...EXPLORE_FINDS, ...region.finds };
-  weights.rare *= 1 + best('INT') * 0.1;
+  weights.rare *= (1 + best('INT') * 0.1) * (1 + partyBonus(state, hunters, 'rare'));
+  // Höchstens ein Jungtier pro Erkundung
+  weights.companion = region.companions?.length && !exp.loot.companions?.length ? CONFIG.companions.findWeight : 0;
   const kind = weightedPick(Object.entries(weights).map(([k, w]) => ({ k, w }))).k;
   const n = pick(hunters).name;
-  const scale = (1 + 0.6 * (tier - 1)) * (1 + 0.5 * (hunters.length - 1)) * (1 + (best('DEX') - 5) * 0.05);
+  const scale = (1 + 0.6 * (tier - 1)) * (1 + 0.5 * (hunters.length - 1)) * (1 + (best('DEX') - 5) * 0.05)
+    * (1 + partyBonus(state, hunters, 'finds'));
   const amt = (min, max) => Math.max(1, Math.round(randInt(min, max) * scale));
   const common = monster.drops.filter((d) => MATERIALS[d.item].rarity < 3);
   const after = [];
@@ -228,6 +233,12 @@ function rollFind(state, exp, t) {
       }
       break;
     }
+    case 'companion': {
+      const id = pick(region.companions);
+      (exp.loot.companions ||= []).push(id);
+      text = `🐾 Ein junges Tier – ${COMPANIONS[id].icon} ${COMPANIONS[id].name} – fasst Vertrauen zu ${n} und folgt dem Trupp!`;
+      break;
+    }
     case 'chest': {
       const id = tier >= 5 && Math.random() < 0.3 ? 'aeltesten' : 'jagd';
       exp.loot.chests[id] = (exp.loot.chests[id] || 0) + 1;
@@ -261,7 +272,10 @@ function finishExploration(state, exp) {
   }
   for (const [id, n] of Object.entries(exp.loot.mats)) addMat(state, id, n);
   for (const [id, n] of Object.entries(exp.loot.chests)) addChest(state, id, n);
+  delivered.companions = [...(exp.loot.companions || [])];
+  for (const id of delivered.companions) addCompanion(state, id);
   addResource(state, 'potions', exp.potions);
+  const hours = (arrived - exp.startedAt) / 3600e3;
 
   const report = {
     uid: nextUid(state), regionId: exp.regionId, startedAt: exp.startedAt, time: arrived,
@@ -270,7 +284,8 @@ function finishExploration(state, exp) {
   for (const h of hunters) {
     h.expUid = null;
     h.morale = clamp(h.morale + 6, 0, 100);
-    const levelUps = addXp(state, h, exp.xp);
+    const levelUps = addXp(state, h, Math.round(exp.xp * (1 + companionBonus(state, h, 'xp'))));
+    companionGainXp(state, h, Math.round(CONFIG.companions.xpPerExploreHour * hours));
     report.party.push({ uid: h.uid, name: h.name, avatar: h.avatar, levelUps, hpPct: h.hp / maxHp(state, h) });
     const prev = exp.prevRooms?.[h.uid];
     if (prev) assignHunter(state, h.uid, prev, { silent: true });
@@ -281,7 +296,7 @@ function finishExploration(state, exp) {
   state.exploreReports.unshift(report);
   state.exploreReports.length = Math.min(state.exploreReports.length, 10);
   state.stats.explorations = (state.stats.explorations || 0) + 1;
-  emit('arrive', { avatars: hunters.map((h) => h.avatar) });
+  emit('arrive', { avatars: hunters.map((h) => withPet(state, h)) });
   emit('structure');
   emit('exploreReport', report);
   emit('toast', { text: `🧭 ${names(hunters)} ${hunters.length > 1 ? 'sind' : 'ist'} aus dem ${region.name} zurück: ${exp.finds} Funde!` });
@@ -293,5 +308,6 @@ export function lootSummary(loot) {
   const parts = Object.entries(loot.resources || {}).filter(([, v]) => v > 0).map(([k, v]) => `+${Math.round(v)} ${RESOURCES[k]?.icon || k}`);
   for (const [id, n] of Object.entries(loot.mats || {})) parts.push(`${n}× ${MATERIALS[id]?.icon || id}`);
   for (const [id, n] of Object.entries(loot.chests || {})) parts.push(`${n > 1 ? `${n}× ` : ''}${CHESTS[id]?.icon || id}`);
+  for (const id of loot.companions || []) parts.push(`🐾${COMPANIONS[id]?.icon || ''}`);
   return parts.join('  ');
 }

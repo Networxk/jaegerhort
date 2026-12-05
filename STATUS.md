@@ -29,6 +29,13 @@ Stand: 2026-12-03
 - Spielstand-Version 3 mit Migration, Service Worker v3
 - 20 Logiktests bestehen (20 Läufe ohne Zufallsfehler); Erkundung im Browser durchgeklickt
 
+## v0.4 (2026-12-05)
+- Tierbegleiter: 7 Arten, je Jäger einer, Boni auf Angriff/Schutz/LP/Erfahrung/Jagdbeute/Funde/Seltenes, Stufen 1–10
+- Bezugsquellen: Jungtiere auf Erkundungen (max. 1 pro Reise), Ältestenkisten, Auftrag „Ein treuer Freund“ (Jagdhund)
+- Pop-up-Banner: Überfall (mit Brüllen), Dorf verteidigt, Jagd erfolgreich / erstmals erlegt / gescheitert; Dialog bei neuem Begleiter
+- Ressourcenleiste: helle Pergament-Felder; im Home-Bildschirm-Modus mehr Abstand zur iOS-26-Weichzeichnung unter der Statusleiste
+- Spielstand-Version 4, Service Worker v5; 24 Logiktests bestehen (20 Läufe)
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)
@@ -44,7 +51,8 @@ Stand: 2026-12-03
 ## Offen / Ideen
 - Auf echtem iPhone testen (über WLAN oder GitHub Pages)
 - Balancing über längere Spielzeit prüfen (vor allem Stufe 4–8 und Münzen)
-- Weitere Inhalte (Vorschläge): Veteranen-Monster (höherer Rang), Erfolge, Tierbegleiter
+- Weitere Inhalte (Vorschläge): Veteranen-Monster (höherer Rang), Erfolge
+- iOS-26-Weichzeichnung oben: Abstand nur geschätzt; falls weiter störend → Statusleisten-Stil „black“ (App muss neu zum Home-Bildschirm hinzugefügt werden)
 - Animationen auf echtem iPhone prüfen (Flüssigkeit, Akku); in der Desktop-Vorschau nur eingeschränkt sichtbar
 - Sound und Musik
 - Gefährten (Tierbegleiter auf der Jagd), seltene Materialien für Raumausbau nutzen

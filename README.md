@@ -61,7 +61,9 @@ Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gib
 - **Beutekisten** öffnest du im Lager. Drin sind Münzen, Erz, Tränke, Monster-Materialien, manchmal Ausrüstung oder ein neuer Jäger.
 - **Erkundungen** (🏹 Jagd → „Erkunden“): 1–2 Jäger ziehen für 15 Minuten bis 8 Stunden in ein Gebiet. Unterwegs finden sie Kräuter, Erz, Münzen, Materialien und Kisten, kämpfen gegen Tiere und schreiben ein Tagebuch, das live mitläuft. Alles kommt bei der Rückkehr ins Dorf. Wer zu verletzt ist, kehrt von selbst um. „Zurückrufen“ beendet die Reise früher (kurzer Heimweg). Neue Gebiete öffnen sich mit den Monstern.
 
-Das Dorf ist animiert: Der Himmel folgt der echten Tageszeit, Jäger werkeln in ihren Räumen, Erträge fliegen in die Leiste, Trupps laufen sichtbar durchs Tor. Mit der iOS-Einstellung „Bewegung reduzieren“ werden die Animationen abgeschaltet.
+- **Tierbegleiter** (Jäger → 🐾 Begleiter): Jeder Jäger kann ein Tier mitnehmen, z. B. Jagdhund (Extrabeute), Waldkatze (mehr Funde), Eule (mehr Erfahrung) oder Glutdrache (viel Angriff). Begleiter sammeln Erfahrung auf Jagden und Erkundungen und werden stärker. Man bekommt sie als Jungtiere auf Erkundungen, aus Ältestenkisten und über Aufträge.
+
+Das Dorf ist animiert: Der Himmel folgt der echten Tageszeit, Jäger werkeln in ihren Räumen, Erträge fliegen in die Leiste, Trupps laufen sichtbar durchs Tor. Große Pop-ups melden Überfälle, verteidigte Angriffe und erfolgreiche Jagden. Mit der iOS-Einstellung „Bewegung reduzieren“ werden die Animationen abgeschaltet.
 
 ## Erweitern
 
@@ -76,6 +78,7 @@ Alle Inhalte stehen als Daten in `js/data/`. Für neue Inhalte braucht es meist 
 | Auftrag | `js/data/quests.js` | `type`, `target`, `amount`, `reward` |
 | Tagesmission / Login-Belohnung | `js/data/daily.js` | Eintrag in `MISSION_POOL` bzw. `LOGIN_REWARDS` |
 | Beutekiste | `js/data/chests.js` | Beutetabelle mit `kind` und Gewicht `w` |
+| Tierbegleiter | `js/data/companions.js` | `bonus` (atk, def, hp, xp, loot, finds, rare), Seltenheit; Fundorte über `companions` in `regions.js` |
 | Erkundungsgebiet | `js/data/regions.js` | `monster` (Stufe, Beute, Freischaltung), Tiere, Stimmungstexte, Fundgewichte |
 | Balancing | `js/config.js` | Startwerte, Zeiten, Kosten, Kampfregeln |
 

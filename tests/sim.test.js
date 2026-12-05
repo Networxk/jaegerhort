@@ -25,7 +25,10 @@ import { MISSION_POOL, LOGIN_REWARDS, MISSION_BONUS } from '../js/data/daily.js'
 import { QUEST_TYPES } from '../js/systems/quests.js';
 import { REGIONS, EXPLORE_FINDS } from '../js/data/regions.js';
 import { startExploration, recallExploration, explorePreview, exploreStatus } from '../js/systems/explore.js';
-import { canWork, maxHp } from '../js/systems/hunters.js';
+import { canWork, maxHp, attackPower, defensePower, dismissHunter } from '../js/systems/hunters.js';
+import { COMPANIONS } from '../js/data/companions.js';
+import { addCompanion, assignCompanion, companionOf, companionGainXp, releaseCompanion, bonusLines } from '../js/systems/companions.js';
+import { applyEffects } from '../js/systems/effects.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -300,6 +303,70 @@ test('Erkundung läuft offline weiter', () => {
   const summary = catchUp(s, 3 * 3600 * 1000);
   assert.equal(summary.newExplorations.length, 1);
   assert.equal(s.explorations.length, 0);
+});
+
+test('Begleiter: Daten stimmig', () => {
+  for (const [id, r] of Object.entries(REGIONS)) for (const c of r.companions || []) assert.ok(COMPANIONS[c], `${id}: unbekannter Begleiter ${c}`);
+  for (const q of QUESTS) for (const c of Object.keys(q.reward.companions || {})) assert.ok(COMPANIONS[c], `${q.id}: ${c}`);
+  for (const id of Object.keys(COMPANIONS)) assert.ok(bonusLines(id).length > 0, `${id}: keine Boni`);
+});
+
+test('Begleiter: zuordnen, Boni, Stufen, Freilassen', () => {
+  const s = createNewGame(0);
+  const [a, b] = s.hunters;
+  const atk = attackPower(s, a); const def = defensePower(s, a); const hp = maxHp(s, a);
+  const dog = addCompanion(s, 'jagdhund');
+  const pig = addCompanion(s, 'frischling');
+  assert.ok(assignCompanion(s, dog.uid, a).ok);
+  assert.ok(attackPower(s, a) > atk, 'Angriff steigt');
+  assert.ok(assignCompanion(s, pig.uid, a).ok, 'Wechsel');
+  assert.equal(companionOf(s, a).uid, pig.uid);
+  assert.equal(dog.hunterUid, null, 'alter Begleiter frei');
+  assert.ok(defensePower(s, a) > def && maxHp(s, a) > hp);
+  assert.ok(assignCompanion(s, pig.uid, b).ok, 'zu anderem Jäger');
+  assert.equal(companionOf(s, a), null);
+  const before = defensePower(s, b);
+  assert.ok(companionGainXp(s, b, 500) > 0, 'Stufenaufstieg');
+  assert.ok(defensePower(s, b) > before, 'Boni wachsen mit Stufe');
+  assert.ok(startExploration(s, 'fluesterwald', [b.uid], 900).ok);
+  assert.equal(releaseCompanion(s, pig.uid).ok, false, 'nicht während der Reise');
+  assert.equal(assignCompanion(s, dog.uid, b).ok, false, 'Jäger unterwegs');
+  simulate(s, 1000);
+  assert.ok(dismissHunter(s, b.uid).ok);
+  assert.equal(pig.hunterUid, null, 'bleibt beim Fortschicken im Dorf');
+  assert.ok(releaseCompanion(s, pig.uid).ok);
+  assert.equal(s.companions.length, 1);
+});
+
+test('Begleiter: aus Auftrag, Kiste und Erkundung', () => {
+  const s = createNewGame(0);
+  applyEffects(s, { companions: { eule: 1 } });
+  assert.equal(s.companions[0].id, 'eule');
+  addChest(s, 'aeltesten', 40);
+  for (let i = 0; i < 40; i++) openChest(s, 'aeltesten');
+  assert.ok(s.companions.length > 1, `aus 40 Ältestenkisten: ${s.companions.length - 1} Begleiter`);
+  // Jungtier auf Erkundung: nur Begleiter-Funde zulassen
+  const t = createNewGame(0);
+  const saved = CONFIG.companions.findWeight;
+  CONFIG.companions.findWeight = 1e6;
+  try {
+    assert.ok(startExploration(t, 'fluesterwald', [t.hunters[0].uid], 3600).ok);
+    simulate(t, 3602);
+  } finally { CONFIG.companions.findWeight = saved; }
+  assert.equal(t.companions.length, 1, 'genau ein Jungtier pro Erkundung');
+  assert.ok(REGIONS.fluesterwald.companions.includes(t.companions[0].id));
+  assert.equal(t.exploreReports[0].loot.companions.length, 1);
+});
+
+test('Migration: v3 erhält Begleiter-Liste', () => {
+  const s = createNewGame(0);
+  startExploration(s, 'fluesterwald', [s.hunters[0].uid], 900);
+  const old = JSON.parse(JSON.stringify(s));
+  old.version = 3; delete old.companions; delete old.explorations[0].loot.companions;
+  const m = migrate(old);
+  assert.ok(Array.isArray(m.companions));
+  simulate(m, 1000);
+  assert.equal(m.explorations.length, 0);
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);

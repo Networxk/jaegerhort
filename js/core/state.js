@@ -17,6 +17,7 @@ export function createEmptyState(now = Date.now()) {
     reports: [],
     explorations: [],
     exploreReports: [],
+    companions: [],
     incident: null,
     pendingEvent: null,
     hungry: false,

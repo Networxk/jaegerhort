@@ -10,6 +10,8 @@ import { addMat, addGear } from './inventory.js';
 import { recruitHunter } from './hunters.js';
 import { isUnlocked, maxDefeatedTier } from './expeditions.js';
 import { emit } from '../core/bus.js';
+import { COMPANIONS } from '../data/companions.js';
+import { addCompanion, randomCompanionId } from './companions.js';
 
 export const chestCount = (state, id) => state.inventory.chests?.[id] || 0;
 export const totalChests = (state) => Object.values(state.inventory.chests || {}).reduce((a, b) => a + b, 0);
@@ -69,6 +71,12 @@ function rollEntry(state, entry, results) {
       const id = pick(options.length ? options : ['knochenklinge']);
       addGear(state, id);
       add(`${GEAR[id].icon} ${GEAR[id].name} (Ausrüstung!)`);
+      break;
+    }
+    case 'companion': {
+      const tier = maxDefeatedTier(state);
+      const c = addCompanion(state, randomCompanionId(tier >= 5 ? 3 : tier >= 3 ? 2 : 1));
+      add(`🐾 ${COMPANIONS[c.id].icon} ${COMPANIONS[c.id].name} ${c.name} wird dein Begleiter!`);
       break;
     }
     case 'recruit': {

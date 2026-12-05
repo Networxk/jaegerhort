@@ -117,6 +117,7 @@ function winIncident(state, defs) {
   for (const h of defs) addXp(state, h, Math.round(m.xp * 0.5));
   state.stats.incidentsWon += 1;
   state.incident = null;
+  emit('incidentWon', { monsterId: inc.monsterId, coins });
   emit('toast', { text: `🏆 ${m.name} vertrieben! +${coins} 🪙 und Beute.` });
   emit('structure');
 }

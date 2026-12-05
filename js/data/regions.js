@@ -6,11 +6,12 @@
 //             Das Gebiet ist frei, sobald dieses Monster gejagt werden kann.
 //   critters  kleinere Tiere, auf die Erkunder treffen (für den Text)
 //   sights    Stimmungstexte ohne Fund ({n} = Name des Jägers)
+//   companions Jungtiere, die sich auf Erkundungen anschließen können (data/companions.js)
 //   finds     optional: Gewichte der Fundarten überschreiben (siehe EXPLORE_FINDS)
 
 export const REGIONS = {
   fluesterwald: {
-    name: 'Flüsterwald', icon: '🌲', monster: 'dornenhauer',
+    name: 'Flüsterwald', icon: '🌲', monster: 'dornenhauer', companions: ['frischling', 'waldkatze'],
     desc: 'Dichter Mischwald direkt vor dem Dorf. Viele Kräuter, wenig Gefahr – ideal für den Anfang.',
     critters: ['eine Rotte Frischlinge', 'ein wütender Dachs', 'ein Schwarm Dornfinken'],
     sights: [
@@ -21,7 +22,7 @@ export const REGIONS = {
     finds: { forage: 7, food: 5 },
   },
   rotsand: {
-    name: 'Rotsandsteppe', icon: '🏜️', monster: 'schnappechse',
+    name: 'Rotsandsteppe', icon: '🏜️', monster: 'schnappechse', companions: ['jagdhund'],
     desc: 'Heiße Weiten aus rotem Sand. Unter der Oberfläche liegen alte Verstecke und Erz.',
     critters: ['ein Rudel Sandflitzer', 'ein Stachelskorpion', 'zwei hungrige Aasgeier'],
     sights: [
@@ -32,7 +33,7 @@ export const REGIONS = {
     finds: { ore: 6, coins: 5 },
   },
   nebelsumpf: {
-    name: 'Nebelsumpf', icon: '🌫️', monster: 'sumpfschlund',
+    name: 'Nebelsumpf', icon: '🌫️', monster: 'sumpfschlund', companions: ['eule'],
     desc: 'Moor und Nebel, so weit das Auge reicht. Seltene Heilpflanzen – und tückische Löcher.',
     critters: ['eine Moorkröte so groß wie ein Hund', 'ein Schwarm Stechmücken', 'ein Schlammaal'],
     sights: [
@@ -43,7 +44,7 @@ export const REGIONS = {
     finds: { forage: 6, rare: 3, trap: 4 },
   },
   splitterschlucht: {
-    name: 'Splitterschlucht', icon: '⛰️', monster: 'klingenkralle',
+    name: 'Splitterschlucht', icon: '⛰️', monster: 'klingenkralle', companions: ['falke'],
     desc: 'Scharfkantige Felsen und enge Pässe. Raptoren jagen hier in Rudeln.',
     critters: ['zwei junge Raptoren', 'ein Felsenlauerer', 'ein Rudel Klippenratten'],
     sights: [
@@ -54,7 +55,7 @@ export const REGIONS = {
     finds: { fight: 6, ore: 5 },
   },
   weisshorn: {
-    name: 'Weißhorn-Gletscher', icon: '🏔️', monster: 'frostmaehne',
+    name: 'Weißhorn-Gletscher', icon: '🏔️', monster: 'frostmaehne', companions: ['frostwolf'],
     desc: 'Ewiges Eis und klirrende Kälte. Im Gletscher schimmern Kristalle.',
     critters: ['ein Schneeluchs', 'ein Eisbock', 'ein Rudel Frostwölfe'],
     sights: [
@@ -65,7 +66,7 @@ export const REGIONS = {
     finds: { rare: 4, trap: 4 },
   },
   donnerklippen: {
-    name: 'Donnerklippen', icon: '🪨', monster: 'felskoloss',
+    name: 'Donnerklippen', icon: '🪨', monster: 'felskoloss', companions: ['frischling', 'falke'],
     desc: 'Steile Klippen, auf denen ständig Steinschlag droht. Reich an Erz und Edelsteinen.',
     critters: ['ein Steinpanzer-Käfer', 'ein Klippenadler', 'ein junger Panzerriese'],
     sights: [
@@ -76,7 +77,7 @@ export const REGIONS = {
     finds: { ore: 8, rare: 3 },
   },
   aschegipfel: {
-    name: 'Aschegipfel', icon: '🌋', monster: 'glutschwinge',
+    name: 'Aschegipfel', icon: '🌋', monster: 'glutschwinge', companions: ['glutdrache'],
     desc: 'Ein rauchender Vulkan. Die Hitze ist mörderisch, die Beute wertvoll.',
     critters: ['eine Glutechse', 'ein Schwarm Funkenmotten', 'ein Lavakriecher'],
     sights: [
@@ -87,7 +88,7 @@ export const REGIONS = {
     finds: { fight: 6, coins: 5, trap: 4 },
   },
   wolkenthron: {
-    name: 'Wolkenthron', icon: '🌩️', monster: 'himmelsfuerst',
+    name: 'Wolkenthron', icon: '🌩️', monster: 'himmelsfuerst', companions: ['glutdrache', 'frostwolf'],
     desc: 'Gipfel über den Wolken, umtost von ewigen Gewittern. Nur die Besten kehren zurück.',
     critters: ['ein Sturmgreif', 'ein Blitzfalke', 'ein Wolkenwurm'],
     sights: [

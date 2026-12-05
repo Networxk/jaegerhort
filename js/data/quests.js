@@ -13,6 +13,8 @@
 //   equip     Jäger mit Waffe
 //   defend    Überfälle abgewehrt
 //   explore   Erkundungen abgeschlossen
+//   companions  Tierbegleiter im Besitz;  petsAssigned  Begleiter, die einem Jäger folgen
+// Belohnungen können auch companions: { id: Anzahl } enthalten (data/companions.js).
 
 export const QUESTS = [
   { id: 'q_food', title: 'Erste Ernte', text: 'Sammle 50 Proviant. Tippe dafür auf die Blase über der Garküche.', type: 'collect', target: 'food', amount: 50, reward: { resources: { coins: 100 } } },
@@ -21,6 +23,8 @@ export const QUESTS = [
   { id: 'q_hunt1', title: 'Erste Jagd', text: 'Erlege einen Dornenhauer.', type: 'hunt', target: 'dornenhauer', amount: 1, reward: { resources: { coins: 200, potions: 2 } } },
   { id: 'q_trade', title: 'Handel blüht', text: 'Baue einen Handelsposten.', type: 'build', target: 'trade', amount: 1, reward: { resources: { ore: 30 } } },
   { id: 'q_explore1', title: 'Hinter dem Tor', text: 'Schicke einen Jäger auf Erkundung (🏹 Jagd → Erkunden) und warte seine Rückkehr ab.', type: 'explore', amount: 1, reward: { resources: { coins: 150, potions: 1 } } },
+  { id: 'q_pet', title: 'Ein treuer Freund', text: 'Schließe 2 Erkundungen ab. Ein streunender Hund folgt deinen Jägern schon eine Weile …', type: 'explore', amount: 2, reward: { companions: { jagdhund: 1 } } },
+  { id: 'q_pet_assign', title: 'Seite an Seite', text: 'Gib einem Jäger einen Begleiter (Jäger → 🐾 Begleiter).', type: 'petsAssigned', amount: 1, reward: { resources: { coins: 150, food: 50 } } },
   { id: 'q_pop7', title: 'Neue Gesichter', text: 'Erreiche 7 Einwohner. Jäger in den Quartieren werben Neue an.', type: 'population', amount: 7, reward: { resources: { coins: 200 } } },
   { id: 'q_forge', title: 'Feuer und Amboss', text: 'Baue eine Schmiede.', type: 'build', target: 'forge', amount: 1, reward: { resources: { ore: 50 } } },
   { id: 'q_craft2', title: 'Geschmiedet', text: 'Stelle 2 Ausrüstungsteile her.', type: 'craft', amount: 2, reward: { resources: { coins: 300 } } },

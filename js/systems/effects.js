@@ -10,6 +10,8 @@ import { recruitHunter, maxHp } from './hunters.js';
 import { startIncident } from './incidents.js';
 import { addChest } from './chests.js';
 import { CHESTS } from '../data/chests.js';
+import { COMPANIONS } from '../data/companions.js';
+import { addCompanion } from './companions.js';
 
 // scale: Faktor für positive Ressourcen (z. B. wachsende Tagesbelohnungen).
 export function applyEffects(state, fx = {}, { scale = 1 } = {}) {
@@ -25,6 +27,12 @@ export function applyEffects(state, fx = {}, { scale = 1 } = {}) {
   for (const [id, n] of Object.entries(fx.mats || {})) {
     addMat(state, id, n);
     log.push(`+${n} ${MATERIALS[id]?.icon || ''} ${MATERIALS[id]?.name || id}`);
+  }
+  for (const [id, n] of Object.entries(fx.companions || {})) {
+    for (let i = 0; i < n; i++) {
+      const c = addCompanion(state, id);
+      if (c) log.push(`🐾 ${COMPANIONS[id].icon} ${c.name}`);
+    }
   }
   if (fx.morale) {
     for (const h of state.hunters) h.morale = clamp(h.morale + fx.morale, 0, 100);

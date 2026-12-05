@@ -4,6 +4,8 @@ import { GEAR, MATERIALS } from '../../data/items.js';
 import { maxHp, statValue, hunterStatus, gearOf } from '../../systems/hunters.js';
 import { matCount } from '../../systems/inventory.js';
 import { h, bar } from '../dom.js';
+import { COMPANIONS } from '../../data/companions.js';
+import { companionOf } from '../../systems/companions.js';
 
 export function statsMini(state, hunter, highlight) {
   return h('div', { class: 'stats-mini' }, STAT_ORDER.map((s) =>
@@ -16,8 +18,9 @@ export function hunterRow(state, hunter, opts = {}) {
   const tag = opts.showStatus !== false && h('span', {
     class: `tag ${status.key === 'down' ? 'bad' : ['hunting', 'exploring'].includes(status.key) ? 'gold' : status.key === 'idle' ? '' : 'good'}`,
   }, status.text);
+  const pet = companionOf(state, hunter);
   const inner = [
-    h('div', { class: 'avatar' }, hunter.avatar),
+    h('div', { class: 'avatar' }, hunter.avatar, pet && h('i', { class: 'pet-badge' }, COMPANIONS[pet.id].icon)),
     h('div', { class: 'grow' },
       h('div', { class: 'row' }, h('b', { class: 'ellipsis' }, hunter.name), h('span', { class: 'muted small' }, `Stf. ${hunter.level}`), tag),
       statsMini(state, hunter, opts.highlight),

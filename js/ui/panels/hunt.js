@@ -12,6 +12,7 @@ import { hunterRow, trail } from './common.js';
 import { exploreTab } from './explore.js';
 import { unseenReports } from '../../systems/expeditions.js';
 import { unseenExploreReports } from '../../systems/explore.js';
+import { withPet } from '../../systems/companions.js';
 
 const sel = { monsterId: null, party: [], potions: 0 };
 const OUTCOME = { success: '🏆 Erfolg', fainted: '💫 Gescheitert', timeout: '⌛ Entkommen' };
@@ -34,7 +35,7 @@ export function openHuntSheet(startTab) {
         s.expeditions.length > 0 && h('div', { class: 'section-title' }, 'Unterwegs'),
         s.expeditions.map((exp) => {
           const m = MONSTERS[exp.monsterId];
-          const avatars = exp.party.map((uid) => getHunter(s, uid)?.avatar).join('');
+          const avatars = exp.party.map((uid) => getHunter(s, uid)).filter(Boolean).map((x) => withPet(s, x)).join('');
           return h('div', { class: 'card' },
             h('div', { class: 'row' },
               h('span', { class: 'big-icon' }, m.icon),
@@ -150,6 +151,7 @@ function reportView(uid) {
         r.success && h('div', { class: 'card' }, h('b', {}, 'Beute'),
           h('div', { class: 'row wrap small', style: { marginTop: '6px' } },
             h('span', { class: 'tag gold' }, `🪙 ${r.coins}`),
+            r.petLoot > 0 && h('span', { class: 'tag good' }, `🐾 +${r.petLoot} Extrabeute durch Begleiter`),
             Object.entries(r.loot).map(([id, n]) => h('span', { class: `tag rar-${MATERIALS[id].rarity}` }, `${MATERIALS[id].icon} ${MATERIALS[id].name} ×${n}`)))),
         h('div', { class: 'card' }, h('b', {}, `Trupp (+${r.xp} EP)`),
           r.party.map((p) => h('div', { class: 'row small', style: { marginTop: '4px' } },

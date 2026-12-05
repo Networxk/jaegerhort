@@ -14,6 +14,9 @@ import { population, populationCap } from '../../systems/economy.js';
 import { h, btn, bar } from '../dom.js';
 import { openSheet, pushView, popView, toast } from '../overlays.js';
 import { hunterRow, gearStatsText, gearLine } from './common.js';
+import { companionsView, hunterPetPicker } from './companions.js';
+import { COMPANIONS } from '../../data/companions.js';
+import { companionOf, bonusLines } from '../../systems/companions.js';
 
 const fail = (r) => { if (!r.ok) toast(r.reason, 'warn'); return r.ok; };
 const ORDER = { down: 0, idle: 1, working: 2, hunting: 3, exploring: 3 };
@@ -32,7 +35,8 @@ export function openHuntersSheet() {
           btn(`🤖 Untätige zuweisen (${idle})`, () => {
             const n = autoAssign(s);
             toast(n ? `${n} Jäger zugewiesen.` : 'Kein freier Platz in Produktionsräumen.');
-          }, { cls: 'secondary', disabled: !idle })),
+          }, { cls: 'secondary', disabled: !idle }),
+          btn(`🐾 Begleiter (${s.companions.length})`, () => pushView(companionsView()), { cls: 'secondary' })),
         list.map((x) => hunterRow(s, x, { onClick: () => pushView(hunterView(x.uid)) })));
     },
   });
@@ -74,6 +78,17 @@ export function hunterView(uid) {
         },
         h('div', { class: 'grow' }, h('div', { class: 'small muted' }, SLOT_NAMES[slot]), h('b', {}, gearLine(s, x, slot))),
         h('span', { class: 'muted' }, 'Wechseln ›'))),
+
+        h('div', { class: 'section-title' }, 'Begleiter'),
+        (() => {
+          const pet = companionOf(s, x);
+          return h('button', { class: 'list-item', onClick: () => (x.expUid ? toast(`${x.name} ist unterwegs.`) : pushView(hunterPetPicker(uid))) },
+            h('div', { class: 'avatar pet-avatar' }, pet ? COMPANIONS[pet.id].icon : '🐾'),
+            h('div', { class: 'grow' },
+              h('b', {}, pet ? `${pet.name} (${COMPANIONS[pet.id].name}, Stf. ${pet.level})` : 'Kein Begleiter'),
+              h('div', { class: 'small muted' }, pet ? bonusLines(pet.id, pet.level).join(' · ') : (s.companions.length ? 'Tippen, um einen zu wählen' : 'Jungtiere findest du auf Erkundungen'))),
+            h('span', { class: 'muted' }, 'Wechseln ›'));
+        })(),
 
         h('div', { class: 'section-title' }, 'Aktionen'),
         h('div', { class: 'btn-row' },

@@ -6,6 +6,7 @@ import { GEAR } from '../data/items.js';
 import { ROOMS } from '../data/rooms.js';
 import { nextUid, getRoom, getHunter, roomCapacity, clamp, pick, randInt } from '../core/state.js';
 import { population, populationCap } from './economy.js';
+import { companionBonus, companionOf } from './companions.js';
 import { emit } from '../core/bus.js';
 
 // ── Erzeugung ────────────────────────────────────────────
@@ -45,6 +46,8 @@ export function dismissHunter(state, uid) {
   const h = getHunter(state, uid);
   if (!h || h.expUid) return { ok: false, reason: 'Gerade nicht möglich' };
   unassignHunter(state, uid, { silent: true });
+  const pet = companionOf(state, h);
+  if (pet) pet.hunterUid = null; // Begleiter bleibt im Dorf
   state.hunters = state.hunters.filter((x) => x !== h);
   if (state.incident) state.incident.helpers = state.incident.helpers.filter((x) => x !== uid);
   emit('structure');
@@ -73,17 +76,18 @@ export function workPower(state, h, stat) {
 }
 
 export function maxHp(state, h) {
-  return Math.round(60 + h.level * 8 + statValue(state, h, 'END') * 6);
+  return Math.round(60 + h.level * 8 + statValue(state, h, 'END') * 6 + companionBonus(state, h, 'hp'));
 }
 
 export function attackPower(state, h) {
   const w = gearOf(state, h.weapon);
-  return (w ? GEAR[w.id].atk : 1) + statValue(state, h, 'STR') * 1.5 + statValue(state, h, 'DEX') + h.level * 1.5;
+  return (w ? GEAR[w.id].atk : 1) + statValue(state, h, 'STR') * 1.5 + statValue(state, h, 'DEX') + h.level * 1.5
+    + companionBonus(state, h, 'atk');
 }
 
 export function defensePower(state, h) {
   const a = gearOf(state, h.armor);
-  return (a ? GEAR[a.id].def : 0) + statValue(state, h, 'END') * 0.8;
+  return (a ? GEAR[a.id].def : 0) + statValue(state, h, 'END') * 0.8 + companionBonus(state, h, 'def');
 }
 
 export const bestStat = (h) => STAT_ORDER.reduce((a, b) => (h.stats[b] > h.stats[a] ? b : a));

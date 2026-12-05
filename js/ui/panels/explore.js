@@ -6,6 +6,8 @@ import { MONSTERS } from '../../data/monsters.js';
 import { MATERIALS } from '../../data/items.js';
 import { RESOURCES } from '../../data/resources.js';
 import { CHESTS } from '../../data/chests.js';
+import { COMPANIONS } from '../../data/companions.js';
+import { withPet } from '../../systems/companions.js';
 import { getHunter } from '../../core/state.js';
 import {
   regionList, regionUnlocked, explorePreview, exploreStatus, startExploration,
@@ -58,6 +60,7 @@ function lootTags(loot) {
   for (const [k, v] of Object.entries(loot.resources || {})) if (v > 0) tags.push(h('span', { class: 'tag gold' }, `${RESOURCES[k].icon} ${Math.round(v)}`));
   for (const [id, n] of Object.entries(loot.mats || {})) tags.push(h('span', { class: `tag rar-${MATERIALS[id].rarity}` }, `${MATERIALS[id].icon} ${MATERIALS[id].name} ×${n}`));
   for (const [id, n] of Object.entries(loot.chests || {})) tags.push(h('span', { class: 'tag gold' }, `${CHESTS[id].icon} ${CHESTS[id].name}${n > 1 ? ` ×${n}` : ''}`));
+  for (const id of loot.companions || []) tags.push(h('span', { class: 'tag good' }, `🐾 ${COMPANIONS[id].icon} ${COMPANIONS[id].name}`));
   return tags.length ? tags : [h('span', { class: 'muted' }, 'Noch nichts')];
 }
 
@@ -108,7 +111,7 @@ function exploreCard(s, exp, { inDetail = false } = {}) {
         h('div', { class: 'small muted' }, `${party.map((p) => p.name).join(', ')} · `, h('b', { dataset: { expFinds: exp.uid } }, exp.finds), ' Funde')),
       h('div', { class: 'center' }, h('div', { class: 'small muted' }, back ? 'Heimweg' : 'zurück in'),
         h('b', { dataset: { countdown: back ? exp.returnAt : exp.endsAt } }, ''))),
-    trail(s.time, party.map((p) => p.avatar).join(''), region.icon,
+    trail(s.time, party.map((p) => withPet(s, p)).join(''), region.icon,
       back ? exp.returnFrom : exp.startedAt, back ? exp.returnAt : exp.endsAt, { back }),
     !inDetail && h('div', { class: 'exp-last small', dataset: { expLast: exp.uid } }, lastText(exp)),
     h('div', { class: 'btn-row' },
@@ -247,6 +250,7 @@ export function showExploreReturn(report, onRead) {
   for (const [k, v] of Object.entries(report.loot.resources || {})) if (v > 0) lines.push(`${RESOURCES[k].icon} +${Math.round(v)} ${RESOURCES[k].name}`);
   for (const [id, n] of Object.entries(report.loot.mats || {})) lines.push(`${MATERIALS[id].icon} ${n}× ${MATERIALS[id].name}`);
   for (const [id, n] of Object.entries(report.loot.chests || {})) lines.push(`${CHESTS[id].icon} ${n > 1 ? `${n}× ` : ''}${CHESTS[id].name}`);
+  for (const id of report.loot.companions || []) lines.push(`🐾 Neuer Begleiter: ${COMPANIONS[id].icon} ${COMPANIONS[id].name}`);
   const ups = report.party.filter((p) => p.levelUps > 0);
   showModal({
     icon: region.icon,

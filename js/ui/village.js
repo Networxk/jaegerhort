@@ -10,6 +10,8 @@ import { on } from '../core/bus.js';
 import { collectRoom, collectAll } from '../systems/production.js';
 import { digStatus, digFloor } from '../systems/rooms.js';
 import { canWork } from '../systems/hunters.js';
+import { companionOf } from '../systems/companions.js';
+import { COMPANIONS } from '../data/companions.js';
 import { h, costView, amountsView, flyText } from './dom.js';
 import { toast } from './overlays.js';
 import { updateLive } from './live.js';
@@ -147,10 +149,13 @@ function renderRoom(room) {
   const isNew = !firstRender && !prev;
   const grown = prev && (prev.level < room.level || prev.width < room.width);
 
-  const worker = (w) => h('span', {
-    class: `w ${w.down ? 'down' : ''} ${prev && !prev.workers.has(w.uid) ? 'w-new' : ''}`,
-    style: { '--d': randDelay() },
-  }, w.avatar);
+  const worker = (w) => {
+    const pet = companionOf(s, w);
+    return h('span', {
+      class: `w ${w.down ? 'down' : ''} ${prev && !prev.workers.has(w.uid) ? 'w-new' : ''}`,
+      style: { '--d': randDelay() },
+    }, w.avatar, pet && h('i', { class: 'pet' }, COMPANIONS[pet.id].icon));
+  };
   const avatars = workers.map(worker);
   for (let i = workers.length; i < seats; i++) avatars.push(h('span', { class: 'w empty' }, '👤'));
   if (inc) {

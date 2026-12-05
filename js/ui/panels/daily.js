@@ -2,6 +2,7 @@
 import { game } from '../../game.js';
 import { LOGIN_REWARDS, MISSION_BONUS } from '../../data/daily.js';
 import { CHESTS } from '../../data/chests.js';
+import { COMPANIONS } from '../../data/companions.js';
 import { RESOURCES } from '../../data/resources.js';
 import {
   claimLogin, loginDayIndex, missionViews, claimMission, claimMissionBonus,
@@ -17,6 +18,7 @@ export function rewardLabel(state, reward, scaled = true) {
   const scale = scaled ? rewardScale(state) : 1;
   const parts = Object.entries(reward.resources || {}).map(([k, v]) => `${fmt(Math.round(v * scale))} ${RESOURCES[k]?.icon || k}`);
   for (const [id, n] of Object.entries(reward.chests || {})) parts.push(`${n > 1 ? `${n}× ` : ''}${CHESTS[id]?.icon} ${CHESTS[id]?.name}`);
+  for (const id of Object.keys(reward.companions || {})) parts.push(`🐾 ${COMPANIONS[id]?.icon} ${COMPANIONS[id]?.name}`);
   return parts.join(' · ');
 }
 

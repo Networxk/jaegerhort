@@ -9,7 +9,8 @@ import { readyCount } from '../systems/production.js';
 import { unseenReports } from '../systems/expeditions.js';
 import { unseenExploreReports } from '../systems/explore.js';
 import { showExploreReturn, exploreReportView } from './panels/explore.js';
-import { bump, confettiAt, flash } from './fx.js';
+import { bump, confetti, confettiAt, flash, banner } from './fx.js';
+import { showNewCompanion, companionView } from './panels/companions.js';
 import { claimableCount } from '../systems/quests.js';
 import { sendHelpers, defenders } from '../systems/incidents.js';
 import { currentEvent, choiceAvailable, resolveEvent } from '../systems/events.js';
@@ -86,8 +87,28 @@ export function initUI() {
     openHuntSheet('explore');
     pushView(exploreReportView(report.uid));
   }));
-  on('report', (r) => { if (r.success) confettiAt(document.querySelector('#nav [data-tab="hunt"]'), 16); });
-  on('incident', () => { flash('flash-red'); bump(document.getElementById('village'), 'quake'); });
+  on('report', (r) => {
+    const m = MONSTERS[r.monsterId];
+    if (!r.success) { banner({ icon: '💫', title: 'Jagd gescheitert', sub: `${m.name} war zu stark`, kind: 'info', ms: 1800 }); return; }
+    banner(r.firstKill
+      ? { icon: m.icon, title: 'Erstmals erlegt!', sub: `${m.name} besiegt – ein neues Monster und Gebiet warten`, kind: 'gold', ms: 2800 }
+      : { icon: m.icon, title: 'Jagd erfolgreich!', sub: `${m.name} erlegt – der Trupp kehrt heim`, kind: 'gold' });
+    confettiAt(document.querySelector('#nav [data-tab="hunt"]'), 16);
+  });
+  on('incident', (inc) => {
+    const m = MONSTERS[inc.monsterId];
+    flash('flash-red');
+    bump(document.getElementById('village'), 'quake');
+    banner({ icon: m.icon, title: 'Überfall!', sub: `${m.name} bricht durchs Jagdtor!`, kind: 'danger', ms: 2600 });
+  });
+  on('incidentWon', ({ monsterId, coins }) => {
+    banner({ icon: '🛡️', title: 'Dorf verteidigt!', sub: `${MONSTERS[monsterId].name} vertrieben · +${coins} 🪙`, kind: 'victory' });
+    confetti();
+  });
+  on('companion', (c) => showNewCompanion(c, () => {
+    openHuntersSheet();
+    pushView(companionView(c.uid));
+  }));
 
   window.addEventListener('error', (e) => toast(`Fehler: ${e.message}`, 'danger'));
   window.addEventListener('unhandledrejection', (e) => toast(`Fehler: ${e.reason?.message || e.reason}`, 'danger'));

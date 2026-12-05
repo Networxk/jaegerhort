@@ -19,6 +19,8 @@ export const QUEST_TYPES = {
   recruit: (s) => s.stats.recruited,
   builds: (s) => s.stats.built,
   explore: (s) => s.stats.explorations || 0,
+  companions: (s) => s.companions?.length || 0,
+  petsAssigned: (s) => s.companions?.filter((c) => c.hunterUid).length || 0,
 };
 
 export function questProgress(state, q) {

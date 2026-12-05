@@ -4,7 +4,7 @@
 export const CONFIG = {
   gameTitle: 'Jägerhort',
   saveKey: 'jaegerhort-save',
-  saveVersion: 3,
+  saveVersion: 4,
   autosaveSec: 10,
   offlineMaxHours: 8,     // so viel Abwesenheit wird maximal nachgerechnet
   offlineStepSec: 5,      // Schrittweite der Nachberechnung
@@ -75,6 +75,16 @@ export const CONFIG = {
     xpPerFind: 4,               // Erfahrung je Ereignis (mal Gebietsstufe)
     maxPotions: 5,
     maxLog: 80,
+  },
+
+  // Tierbegleiter (data/companions.js)
+  companions: {
+    maxLevel: 10,
+    growthPerLevel: 0.15,       // Boni wachsen je Stufe um 15 % des Grundwerts
+    xpBase: 30,                 // Erfahrung bis zur nächsten Stufe = xpBase × Stufe
+    xpPerHunt: 15,              // je erfolgreicher Jagd (gescheitert: die Hälfte)
+    xpPerExploreHour: 20,       // je Stunde Erkundung
+    findWeight: 0.35,           // Gewicht „Jungtier gefunden“ auf Erkundungen (siehe EXPLORE_FINDS)
   },
 
   quests: { activeCount: 3 },

@@ -8,6 +8,7 @@
 //   rareMat   ein seltenes Material (Seltenheit 3) eines freigeschalteten Monsters
 //   gear      ein Ausrüstungsteil, das zum Spielfortschritt passt
 //   recruit   ein neuer Jäger (bei vollem Dorf gibt es stattdessen Münzen)
+//   companion ein Tierbegleiter (seltenere Tiere mit dem Spielfortschritt)
 
 export const CHESTS = {
   jagd: {
@@ -34,6 +35,7 @@ export const CHESTS = {
       { kind: 'rareMat', w: 1.5 },
       { kind: 'gear', w: 1 },
       { kind: 'recruit', w: 1 },
+      { kind: 'companion', w: 0.5 },
     ],
   },
 };
