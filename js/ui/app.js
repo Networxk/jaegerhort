@@ -13,6 +13,8 @@ import { bump, confetti, confettiAt, flash, banner } from './fx.js';
 import { play, unlockAudio } from './sound.js';
 import { applySettings } from './settings.js';
 import { RESEARCH } from '../data/research.js';
+import { CONFIG } from '../config.js';
+import { hasHall } from '../systems/trophies.js';
 import { showNewCompanion, companionView } from './panels/companions.js';
 import { claimableCount } from '../systems/quests.js';
 import { sendHelpers, defenders } from '../systems/incidents.js';
@@ -114,6 +116,10 @@ export function initUI() {
         ? { icon: m.icon, title: 'Erstmals erlegt!', sub: `${m.name} besiegt – ein neues Monster und Gebiet warten`, kind: 'gold', ms: 2800 }
         : { icon: m.icon, title: 'Jagd erfolgreich!', sub: `${m.name} erlegt – der Trupp kehrt heim`, kind: 'gold' });
     confettiAt(document.querySelector('#nav [data-tab="hunt"]'), 16);
+    if (r.trophy) {
+      const t = CONFIG.trophies.tiers.find((x) => x.id === r.trophy);
+      banner({ icon: t?.icon || '🏆', title: 'Neue Trophäe!', sub: `${t?.name} – ${m.name}${hasHall(game.state) ? '' : ' · baue eine 🏆 Trophäenhalle, damit sie wirkt'}`, kind: 'gold', ms: 2600 });
+    }
   });
   on('incident', (inc) => {
     const m = MONSTERS[inc.monsterId];

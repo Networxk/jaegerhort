@@ -38,6 +38,9 @@ import { seasonIdForDay, bonus, researchLevel } from '../js/systems/bonuses.js';
 import { seasonInfo, claimSeasonGoal, checkSeason } from '../js/systems/seasonal.js';
 import { chooseSpec } from '../js/systems/specs.js';
 import { startResearch, cancelResearch } from '../js/systems/research.js';
+import { trophiesOf, trophyBonus } from '../js/systems/trophies.js';
+import { partyFor } from '../js/systems/expeditions.js';
+import { bossEligible, createFight, tickFight, strike, special, dodge, finishBossFight } from '../js/systems/bossfight.js';
 import { regionOrder, regionOfMonster, routePoints, pointAlong, huntTravel, exploreTravel, VILLAGE_POS } from '../js/systems/worldmap.js';
 import { upgradeGear, gearAtk } from '../js/systems/gear.js';
 import { ELEMENTS } from '../js/data/elements.js';
@@ -532,7 +535,7 @@ test('Elemente: Daten stimmig, jede Schwäche hat eine Waffe', () => {
 test('Elemente: Schwäche erhöht die Erfolgschance, Widerstand senkt sie', () => {
   const s = createNewGame(0);
   const party = s.hunters.slice(0, 3);
-  for (const h of party) { h.level = 12; h.hp = maxHp(s, h); }
+  for (const h of party) { h.level = 7; h.stats.STR = 5; h.stats.DEX = 5; h.stats.END = 5; h.hp = maxHp(s, h); } // feste Werte: verlässlicher Vergleich
   const ids = party.map((h) => h.uid);
   const chanceWith = (gearId) => {
     for (const h of party) { const g = addGear(s, gearId); equip(s, h.uid, g.uid); h.hp = maxHp(s, h); }
@@ -716,6 +719,65 @@ test('Forschung: Archiv nötig, läuft offline, Boni wirken', () => {
   assert.ok(resourceCaps(s).food > cap, 'mehr Lagerplatz');
   assert.ok(startResearch(s, 'vorrat').reason.includes('Archiv Stufe 2'), 'Stufe 2 braucht Archiv 2');
   assert.ok(cancelResearch(s).ok === false);
+});
+
+test('Trophäenhalle: einmal baubar, Trophäen wirken nur mit Halle', () => {
+  const s = createNewGame(0);
+  s.resources.coins = 99999; s.resources.ore = 999;
+  while (s.hunters.length < ROOMS.trophy.unlockPop) s.hunters.push(createHunter(s));
+  s.stats.hunts.dornenhauer = 12; s.stats.vetHunts = { dornenhauer: 3 };
+  assert.deepEqual(trophiesOf(s, 'dornenhauer').map((t) => t.id), ['bronze', 'silber', 'veteran']);
+  assert.equal(trophyBonus(s, 'dornenhauer', 'dmg'), 0, 'ohne Halle kein Bonus');
+  const ids = s.hunters.slice(0, 2).map((h) => h.uid);
+  const atk0 = partyFor(s, ids, 'dornenhauer')[0].atk;
+  assert.ok(buildRoom(s, 'trophy', 2, 0).ok);
+  assert.equal(buildRoom(s, 'trophy', 2, 1).reason, 'Nur einmal baubar');
+  assert.ok(Math.abs(trophyBonus(s, 'dornenhauer', 'dmg') - 3 * CONFIG.trophies.dmgPer) < 1e-9);
+  assert.ok(partyFor(s, ids, 'dornenhauer')[0].atk > atk0, 'mehr Schaden gegen dieses Monster');
+  assert.equal(partyFor(s, ids, 'schnappechse')[0].atk, fightersFor(s, ids)[0].atk, 'nicht gegen andere');
+  // Neue Trophäe wird im Bericht vermerkt
+  const t = createNewGame(0);
+  const r = startHunt(t, 'dornenhauer', t.hunters.slice(0, 3).map((h) => h.uid), 0);
+  const rep = resolveHunt(t, r.exp);
+  if (rep.success) assert.equal(rep.trophy, 'bronze');
+});
+
+test('Bosskampf: Ausweichen, Spezial, Tränke, Ergebnis mit Wertung', () => {
+  const s = createNewGame(0);
+  for (const h of s.hunters) { h.level = 6; h.hp = maxHp(s, h); }
+  s.resources.potions = 3;
+  assert.ok(bossEligible(s, 'dornenhauer', false), 'erstes Erlegen ist ein Boss');
+  const r = startHunt(s, 'dornenhauer', s.hunters.slice(0, 3).map((h) => h.uid), 2);
+  const f = createFight(s, r.exp);
+  // Ausweichen zu früh zählt nicht
+  while (!f.telegraph) tickFight(f, 0.05);
+  assert.equal(dodge(f), f.telegraph.hitAt - f.t <= CONFIG.boss.dodgeWindow, 'Fenster wird geprüft');
+  // Ein „perfekter“ Spieler
+  let guard = 0;
+  while (!f.over && guard++ < 5000) {
+    tickFight(f, 0.05);
+    if (f.gauge >= 100) special(f); else strike(f);
+    if (f.telegraph && !f.telegraph.tried && f.telegraph.hitAt - f.t < 0.4) dodge(f);
+  }
+  assert.equal(f.over, 'success');
+  const coinsBefore = s.resources.coins;
+  const rep = finishBossFight(s, r.exp.uid, f);
+  assert.ok(rep.success && rep.manual, 'Bericht als Bosskampf');
+  assert.ok(['S', 'A', 'B'].includes(rep.grade));
+  assert.ok(s.resources.coins > coinsBefore);
+  assert.equal(s.expeditions.length, 0, 'Jagd sofort beendet');
+  assert.equal(s.stats.bossWins, 1);
+  assert.equal(bossEligible(s, 'dornenhauer', false), false, 'danach nur noch als Veteran');
+  assert.equal(bossEligible(s, 'dornenhauer', true), true);
+  // Ohne Ausweichen gegen ein starkes Monster: Niederlage
+  const w = createNewGame(0);
+  w.stats.hunts = { dornenhauer: 1, schnappechse: 1, sumpfschlund: 1 };
+  const r2 = startHunt(w, 'klingenkralle', w.hunters.slice(0, 2).map((h) => h.uid), 0);
+  const f2 = createFight(w, r2.exp);
+  while (!f2.over) { tickFight(f2, 0.05); strike(f2); }
+  assert.notEqual(f2.over, 'success');
+  const rep2 = finishBossFight(w, r2.exp.uid, f2);
+  assert.equal(rep2.success, false);
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);

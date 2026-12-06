@@ -15,6 +15,7 @@ import { h, btn, costView, amountsView, fmtTime, bar } from '../dom.js';
 import { openSheet, pushView, popView, toast } from '../overlays.js';
 import { hunterRow, gearStatsText, matsView, progressBlock } from './common.js';
 import { researchView } from './research.js';
+import { trophiesOf, trophyCount, trophyTotal, nextTrophy } from '../../systems/trophies.js';
 
 export function openRoomSheet(uid) {
   openSheet(roomView(uid));
@@ -77,6 +78,7 @@ function kindBlock(s, room) {
         h('span', { class: 'tag' }, `${RESOURCES[k].icon} +${v * room.width * room.level}`))));
   }
   if (def.kind === 'crafting') return forgeBlock(s, room);
+  if (def.kind === 'hall') return trophyBlock(s);
   if (def.kind === 'gate') {
     const inc = s.incident;
     return h('div', { class: 'card' },
@@ -87,6 +89,32 @@ function kindBlock(s, room) {
         btn('⚔️ Verstärkung schicken', () => { if (!sendHelpers(s)) toast('Niemand verfügbar', 'warn'); }, { cls: 'block danger' })));
   }
   return null;
+}
+
+// Trophäenhalle: alle Monster mit Trophäen, Boni und der nächsten Trophäe.
+function trophyBlock(s) {
+  const T = CONFIG.trophies;
+  return h('div', {},
+    h('div', { class: 'card row' },
+      h('span', { class: 'big-icon' }, '🏆'),
+      h('div', { class: 'grow' }, h('b', {}, `${trophyCount(s)} von ${trophyTotal()} Trophäen`),
+        h('div', { class: 'small muted' }, `Jede Trophäe: +${Math.round(T.dmgPer * 100)} % Schaden und +${Math.round(T.coinsPer * 100)} % Münzen gegen dieses Monster.`))),
+    Object.entries(MONSTERS).map(([id, m]) => {
+      const have = new Set(trophiesOf(s, id).map((t) => t.id));
+      const next = nextTrophy(s, id);
+      const known = (s.stats.hunts[id] || 0) > 0;
+      return h('div', { class: `card trophy-row ${known ? '' : 'unknown'}` },
+        h('div', { class: 'row' },
+          h('span', { class: 'big-icon', style: { fontSize: '28px' } }, known ? m.icon : '❔'),
+          h('div', { class: 'grow' },
+            h('b', {}, known ? m.name : '???'),
+            h('div', { class: 'small muted' }, have.size
+              ? `+${Math.round(have.size * T.dmgPer * 100)} % Schaden · +${Math.round(have.size * T.coinsPer * 100)} % Münzen`
+              : 'Noch keine Trophäe')),
+          h('div', { class: 'trophy-medals' }, T.tiers.map((t) => h('span', { class: `medal-mini ${have.has(t.id) ? `on t-${t.id}` : ''}`, title: t.name }, t.icon)))),
+        next && known && h('div', { class: 'small muted', style: { marginTop: '4px' } },
+          `Nächste: ${next.icon} ${next.name} – ${next.kills ? 'Erlegungen' : 'Veteranen'} ${Math.min(next.current, next.need)}/${next.need}`));
+    }));
 }
 
 function forgeBlock(s, room) {

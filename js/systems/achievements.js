@@ -4,6 +4,7 @@ import { MONSTERS } from '../data/monsters.js';
 import { QUEST_TYPES } from './quests.js';
 import { applyEffects } from './effects.js';
 import { emit } from '../core/bus.js';
+import { trophyCount } from './trophies.js';
 
 // Zusätzliche Zähler, die es nur für Erfolge gibt (sonst gelten die Auftragstypen).
 export const ACHIEVEMENT_TYPES = {
@@ -16,6 +17,8 @@ export const ACHIEVEMENT_TYPES = {
   traderBought: (s) => s.stats.traderBought || 0,
   maxPlus: (s) => Math.max(0, ...s.inventory.gear.map((g) => g.plus || 0)),
   researched: (s) => s.stats.researched || 0,
+  trophies: (s) => trophyCount(s),
+  bossWins: (s) => s.stats.bossWins || 0,
   specs: (s) => s.hunters.filter((h) => h.spec).length,
 };
 

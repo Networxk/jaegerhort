@@ -1,0 +1,160 @@
+// Kampfbildschirm für den selbst gesteuerten Bosskampf (Logik in systems/bossfight.js).
+import { game } from '../game.js';
+import { CONFIG } from '../config.js';
+import { MONSTERS } from '../data/monsters.js';
+import { ELEMENTS } from '../data/elements.js';
+import { getHunter } from '../core/state.js';
+import { createFight, tickFight, strike, special, dodge, drinkPotion, finishBossFight, fightResult } from '../systems/bossfight.js';
+import { h, fmtTime } from './dom.js';
+import { portraitEl } from './portraits.js';
+import { bump, confetti, flash } from './fx.js';
+import { play } from './sound.js';
+
+let active = null;
+export const bossFightOpen = () => !!active;
+
+export function openBossFight(expUid) {
+  const s = game.state;
+  const exp = s.expeditions.find((e) => e.uid === expUid);
+  if (!exp || active) return;
+  const f = createFight(s, exp);
+  const m = MONSTERS[exp.monsterId];
+
+  // ── Aufbau ──
+  const portrait = portraitEl(exp.monsterId, { veteran: exp.veteran, cls: 'boss-portrait' });
+  const hpBar = h('div', { class: 'boss-hp' }, h('i'));
+  const timer = h('b', {}, '');
+  const tele = h('div', { class: 'boss-tele hidden' }, h('span', { class: 'tele-name' }), h('div', { class: 'tele-bar' }, h('i')));
+  const floats = h('div', { class: 'boss-floats' });
+  const partyEls = f.party.map((p) => {
+    const hunter = getHunter(s, p.uid);
+    const bar = h('div', { class: 'bar hp' }, h('i', { style: { width: '100%' } }));
+    const el = h('div', { class: 'boss-member' }, h('div', { class: 'bm-avatar' }, hunter?.avatar || '🧑'), bar, h('div', { class: 'bm-name' }, p.name));
+    return { uid: p.uid, el, bar };
+  });
+  const gauge = h('div', { class: 'boss-gauge' }, h('i'));
+  const btnAtk = h('button', { class: 'boss-btn atk' }, h('b', {}, '⚔️'), 'Angriff');
+  const btnDodge = h('button', { class: 'boss-btn dodge' }, h('b', {}, '🌀'), 'Ausweichen');
+  const btnPotion = h('button', { class: 'boss-btn potion' }, h('b', {}, '🧪'), h('span', {}, ''));
+  const btnSpecial = h('button', { class: 'boss-btn special' }, h('b', {}, '💥'), 'Spezial');
+  const result = h('div', { class: 'boss-result hidden' });
+  const weak = m.weak ? ` · schwach gegen ${ELEMENTS[m.weak].icon}` : '';
+
+  const root = h('div', { id: 'boss', class: exp.veteran ? 'vet' : '' },
+    h('div', { class: 'boss-top' },
+      h('div', { class: 'grow' }, h('div', { class: 'boss-name' }, `${exp.veteran ? '★ ' : ''}${m.name}`), h('div', { class: 'small muted' }, `Stufe ${m.tier}${weak}`)),
+      h('div', { class: 'center small' }, h('div', { class: 'muted' }, 'Zeit'), timer),
+      h('button', { class: 'boss-quit', onClick: () => quit() }, '✕')),
+    h('div', { class: 'boss-stage' }, portrait, floats, tele),
+    hpBar,
+    h('div', { class: 'boss-party' }, partyEls.map((x) => x.el)),
+    h('div', { class: 'boss-gauge-row small' }, h('span', {}, '💥'), gauge),
+    h('div', { class: 'boss-controls' }, btnAtk, btnDodge, btnPotion, btnSpecial),
+    h('div', { class: 'boss-hint small muted' }, 'Tippe „Angriff“. Kündigt das Monster einen Angriff an, tippe „Ausweichen“, sobald der Balken grün wird.'),
+    result);
+  document.body.append(root);
+  setTimeout(() => root.classList.add('in'), 20); // Einblenden (Zeitgeber statt rAF: läuft auch gedrosselt)
+
+  // ── Eingaben (pointerdown reagiert schneller als click) ──
+  const press = (el, fn) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); bump(el, 'pressed'); fn(); });
+  press(btnAtk, () => { if (strike(f)) play('strike'); });
+  press(btnDodge, () => { dodge(f); });
+  press(btnPotion, () => { if (drinkPotion(f)) play('claim'); });
+  press(btnSpecial, () => { if (special(f)) play('boom'); });
+
+  const floatText = (text, cls, x = 50) => {
+    const el = h('div', { class: `boss-float ${cls}`, style: { left: `${x + (Math.random() - 0.5) * 30}%` } }, text);
+    floats.append(el);
+    setTimeout(() => el.remove(), 900);
+  };
+
+  // ── Spielschleife ──
+  let last = performance.now();
+  const loop = setInterval(() => {
+    const now = performance.now();
+    const dt = Math.min(0.25, (now - last) / 1000);
+    last = now;
+    tickFight(f, dt);
+    for (const ev of f.events.splice(0)) handle(ev);
+    render();
+    if (f.over) { clearInterval(loop); setTimeout(showResult, 700); }
+  }, 50);
+
+  function handle(ev) {
+    switch (ev.type) {
+      case 'hit': floatText(`−${Math.round(ev.dmg)}`, 'dmg'); bump(portrait, 'hit'); break;
+      case 'special': floatText(`💥 −${Math.round(ev.dmg)}`, 'dmg big'); bump(portrait, 'hit-big'); flash('flash-gold'); break;
+      case 'telegraph': play('alarmShort'); bump(portrait, 'windup'); break;
+      case 'dodged': floatText('Ausgewichen!', 'ok'); play('whoosh'); break;
+      case 'dodgeEarly': floatText('Zu früh!', 'warn'); break;
+      case 'hurt': {
+        const x = partyEls.find((p) => p.uid === ev.uid);
+        if (x) bump(x.el, 'hurt');
+        bump(root, 'shake');
+        play('hurt');
+        break;
+      }
+      case 'faint': floatText('💫 Ohnmacht!', 'warn', 30); break;
+      case 'enrage': floatText('💢 RASEREI!', 'warn'); root.classList.add('enraged'); break;
+      default: break;
+    }
+  }
+
+  function render() {
+    hpBar.firstChild.style.width = `${(f.hp / f.maxHp) * 100}%`;
+    timer.textContent = fmtTime(CONFIG.boss.timeLimit - f.t);
+    gauge.firstChild.style.width = `${f.gauge}%`;
+    btnSpecial.classList.toggle('ready', f.gauge >= 100);
+    btnAtk.classList.toggle('cooling', f.t < f.strikeReady);
+    btnPotion.lastChild.textContent = `Trank (${f.potions - f.potionsUsed})`;
+    btnPotion.disabled = f.potions - f.potionsUsed <= 0;
+    for (const x of partyEls) {
+      const p = f.party.find((q) => q.uid === x.uid);
+      x.bar.firstChild.style.width = `${Math.max(0, p.hp / p.maxHp) * 100}%`;
+      x.bar.classList.toggle('low', p.hp / p.maxHp < 0.35);
+      x.el.classList.toggle('down', p.hp <= 0);
+    }
+    const tg = f.telegraph;
+    tele.classList.toggle('hidden', !tg);
+    if (tg) {
+      const left = tg.hitAt - f.t;
+      const inWindow = left <= CONFIG.boss.dodgeWindow;
+      tele.firstChild.textContent = `⚠️ ${tg.name}${tg.area ? ' (trifft alle)' : ''}`;
+      tele.lastChild.firstChild.style.width = `${(left / CONFIG.boss.warning) * 100}%`;
+      tele.classList.toggle('now', inWindow && !tg.tried);
+      tele.classList.toggle('done', tg.tried);
+      btnDodge.classList.toggle('now', inWindow && !tg.tried);
+    } else btnDodge.classList.remove('now');
+  }
+
+  function showResult() {
+    const r = fightResult(game.state, f);
+    const win = r.success;
+    result.replaceChildren(
+      h('div', { class: 'res-icon' }, win ? '🏆' : f.over === 'timeout' ? '⌛' : '💫'),
+      h('h2', {}, win ? 'Sieg!' : f.over === 'timeout' ? 'Entkommen' : 'Niederlage'),
+      win && h('div', { class: `grade g-${r.grade}` }, r.grade),
+      h('p', { class: 'small' }, `${f.dodges} von ${f.attacks} Angriffen ausgewichen · ${Math.round(f.t)} s`),
+      win && h('p', { class: 'small' }, r.grade === 'S' ? '+3 Beute und eine Kiste für einen perfekten Kampf!' : `+${r.bonusRolls} Beute für deinen Kampfstil.`),
+      h('button', { class: 'btn block', onClick: () => close(true) }, 'Weiter'));
+    result.classList.remove('hidden');
+    if (win) { confetti(window.innerWidth / 2, window.innerHeight * 0.3, 40); play('success'); } else play('fail');
+  }
+
+  // Aufgeben: Der Trupp kämpft automatisch weiter (Ergebnis wie bei einer normalen Jagd).
+  function quit() {
+    if (f.over) { close(true); return; }
+    if (!confirm('Kampf verlassen? Der Trupp kämpft dann automatisch weiter – das Ergebnis kommt wie bei einer normalen Jagd.')) return;
+    clearInterval(loop);
+    close(false);
+  }
+
+  function close(resolve) {
+    root.classList.remove('in');
+    setTimeout(() => root.remove(), 250);
+    active = null;
+    if (resolve) finishBossFight(game.state, expUid, f);
+  }
+
+  active = { f, root };
+}

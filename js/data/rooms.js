@@ -2,7 +2,8 @@
 //
 // Felder:
 //   name, icon, color, desc   Anzeige
-//   kind        'gate' | 'production' | 'training' | 'crafting' | 'storage'
+//   kind        'gate' | 'production' | 'training' | 'crafting' | 'storage' | 'hall'
+//   unique      true = nur einmal pro Dorf baubar
 //   stat        Jäger-Wert, der die Arbeit beschleunigt (siehe data/resources.js)
 //   produces    Ertrag pro Zyklus und Modul auf Stufe 1. Sonderfall 'recruit' = ein neuer Jäger
 //   consumes    Verbrauch pro Zyklus und Modul (optional)
@@ -115,4 +116,12 @@ export const ROOMS = {
   },
 };
 
-export const BUILDABLE = Object.keys(ROOMS).filter((id) => ROOMS[id].buildable);
+// Trophäenhalle wird unten ergänzt (eigener Abschnitt, damit die Liste oben übersichtlich bleibt).
+ROOMS.trophy = {
+  name: 'Trophäenhalle', icon: '🏆', color: '#7a5a1e', kind: 'hall', workersPerModule: 0,
+  desc: 'Hier hängen die Trophäen deiner Jagden. Jede Trophäe macht deine Jäger gegen dieses Monster stärker und bringt mehr Münzen.',
+  mergeable: false, buildable: true, maxLevel: 1, unique: true,
+  cost: { coins: 800, ore: 60 }, unlockPop: 8,
+};
+
+export const BUILDABLE =Object.keys(ROOMS).filter((id) => ROOMS[id].buildable);

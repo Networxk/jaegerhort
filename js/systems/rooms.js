@@ -19,6 +19,7 @@ export function buildStatus(state, type) {
   if (!def?.buildable) return { ok: false, reason: 'Nicht baubar' };
   const cost = buildCost(state, type);
   if (population(state) < (def.unlockPop || 0)) return { ok: false, reason: `Ab ${def.unlockPop} Einwohnern`, cost, locked: true };
+  if (def.unique && moduleCount(state, type)) return { ok: false, reason: 'Nur einmal baubar', cost, locked: true };
   if (!canAfford(state, cost)) return { ok: false, reason: 'Zu wenig Ressourcen', cost };
   return { ok: true, cost };
 }

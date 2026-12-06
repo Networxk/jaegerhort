@@ -23,6 +23,7 @@ import { openBuildSheet } from './panels/build.js';
 import { openHuntSheet } from './panels/hunt.js';
 import { openTraderSheet } from './panels/trader.js';
 import { traderAvailable, traderState } from '../systems/trader.js';
+import { trophiesOf, trophyCount, trophyTotal } from '../systems/trophies.js';
 import { currentSeason } from '../systems/bonuses.js';
 import { openQuestsTab } from './panels/quests.js';
 
@@ -210,7 +211,7 @@ function renderRoom(room) {
     h('span', {}, def.icon),
     h('span', { class: 'nm' }, def.name),
     h('span', { class: 'lv' }, '★'.repeat(room.level))),
-  h('div', { class: 'room-workers' }, avatars),
+  def.kind === 'hall' ? trophyWall(s) : h('div', { class: 'room-workers' }, avatars),
   note,
   inc && h('div', { class: 'monster' }, MONSTERS[inc.monsterId].icon),
   ['production', 'crafting'].includes(def.kind) && h('div', { class: 'room-bar', dataset: { roomProgress: room.uid } }, h('i')),
@@ -222,8 +223,16 @@ function renderRoom(room) {
   return el;
 }
 
+// Kleine Trophäenwand im Raum: Monster mit ihrer besten Trophäe.
+function trophyWall(s) {
+  const items = Object.keys(MONSTERS).map((id) => ({ id, t: trophiesOf(s, id) })).filter((x) => x.t.length);
+  if (!items.length) return h('div', { class: 'trophy-wall empty' }, 'Noch leer');
+  return h('div', { class: 'trophy-wall' }, items.map(({ id, t }) => h('span', { class: `trophy t-${t[t.length - 1].id}` }, MONSTERS[id].icon)));
+}
+
 function roomNote(room, workers) {
   const def = ROOMS[room.type];
+  if (def.kind === 'hall') return `🏆 ${trophyCount(game.state)}/${trophyTotal()}`;
   if (def.kind === 'storage') return `+${def.caps.food * room.width * room.level} Lager`;
   if (def.kind === 'gate') return '';
   if (room.blocked === 'beds') return '🛏️ Alle Betten belegt';

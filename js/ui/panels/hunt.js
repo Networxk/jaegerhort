@@ -8,7 +8,10 @@ import { getHunter } from '../../core/state.js';
 import { monsterList, isUnlocked, huntPreview, huntStatus, startHunt, monsterStats, vetUnlocked, vetKills, repeatHuntPlan, repeatHunt } from '../../systems/expeditions.js';
 import { attackPower, canWork } from '../../systems/hunters.js';
 import { h, btn, fmtDuration } from '../dom.js';
-import { openSheet, pushView, popView, toast, refreshSheet } from '../overlays.js';
+import { openSheet, pushView, popView, toast, refreshSheet, closeSheet } from '../overlays.js';
+import { portraitEl } from '../portraits.js';
+import { bossEligible } from '../../systems/bossfight.js';
+import { openBossFight } from '../bossfight.js';
 import { hunterRow, trail } from './common.js';
 import { exploreTab } from './explore.js';
 import { mapTab } from './worldmap.js';
@@ -137,11 +140,24 @@ function monsterView(id) {
           h('div', { class: 'btn-row' }, btn(status.ok ? (sel.veteran ? '★ Veteranenjagd starten' : '🏹 Jagd starten') : status.reason, () => {
             const r = startHunt(s, id, sel.party, sel.potions, sel.veteran);
             if (r.ok) { sel.party = []; sel.potions = 0; popView(); } else toast(r.reason, 'warn');
-          }, { disabled: !status.ok }))),
+          }, { disabled: !status.ok })),
+          bossEligible(s, id, sel.veteran) && h('div', { class: 'btn-row' }, btn('⚔️ Selbst kämpfen (Bosskampf)', () => {
+            const r = startHunt(s, id, sel.party, sel.potions, sel.veteran);
+            if (!r.ok) { toast(r.reason, 'warn'); return; }
+            r.exp.manual = true;
+            sel.party = []; sel.potions = 0;
+            closeSheet();
+            openBossFight(r.exp.uid);
+          }, { cls: 'boss-start', disabled: !status.ok })),
+          bossEligible(s, id, sel.veteran) && h('div', { class: 'small muted', style: { marginTop: '4px' } },
+            'Bosskampf: Du steuerst selbst – gutes Ausweichen bringt Extrabeute. Verlassen geht jederzeit, dann kämpft der Trupp automatisch weiter.')),
         h('div', { class: `card ${sel.veteran ? 'vet-card' : ''}` },
           sel.veteran && h('div', { class: 'vet-note small' }, `★ Veteran: viel stärker, dafür doppelte Münzen, ${CONFIG.veteran.extraRolls} Extrabeute, öfter Seltenes und ${Math.round(CONFIG.veteran.chestChance * 100)} % Chance auf eine Kiste.`),
-          h('div', { class: 'small muted' }, `${m.title} · ${m.region}`),
-          h('p', { class: 'small', style: { margin: '6px 0' } }, m.desc),
+          h('div', { class: 'row', style: { alignItems: 'flex-start' } },
+            portraitEl(id, { veteran: sel.veteran, cls: 'monster-portrait' }),
+            h('div', { class: 'grow' },
+              h('div', { class: 'small muted' }, `${m.title} · ${m.region}`),
+              h('p', { class: 'small', style: { margin: '6px 0' } }, m.desc))),
           elementInfo(m),
           h('div', { class: 'row wrap small' },
             h('span', { class: 'tag' }, `❤️ ${m.hp}`), h('span', { class: 'tag' }, `⚔️ ${m.atk}${m.hits > 1 ? ` ×${m.hits}` : ''}`),
@@ -196,6 +212,10 @@ function reportView(uid) {
           h('div', { class: 'big-icon' }, m.icon),
           h('h3', {}, `${m.name}: ${OUTCOME[r.outcome]}`),
           r.chest && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, `${CHESTS[r.chest].icon} ${CHESTS[r.chest].name} erbeutet!`),
+          r.manual && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, `⚔️ Selbst gekämpft${r.grade && r.grade !== '–' ? ` · Wertung ${r.grade}` : ''}`),
+          r.bossChest && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, `${CHESTS[r.bossChest].icon} Bonus-Kiste für den perfekten Kampf!`),
+          r.trophy && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, `🏆 Neue Trophäe: ${CONFIG.trophies.tiers.find((t) => t.id === r.trophy)?.name}`),
+          r.pet && h('div', { class: 'tag good', style: { marginTop: '6px' } }, '🐾 Ein Jungtier ist dem Trupp gefolgt!'),
           h('div', { class: 'small muted' }, `${r.rounds} Runden · ${r.potionsUsed} Tränke verbraucht`),
           r.firstKill && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, 'Erstes Mal erlegt – neues Monster freigeschaltet!')),
         r.success && h('div', { class: 'card' }, h('b', {}, 'Beute'),

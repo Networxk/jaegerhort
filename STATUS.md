@@ -85,6 +85,14 @@ Stand: 2026-12-03
 - Zentrale Boni in `js/systems/bonuses.js`; Spielstand-Version 7; 6 neue Erfolge; Version 0.11
 - 41 Logiktests bestehen (15 Läufe); Simulation: Forschung senkt Münzberg an Tag 10 von ~71k auf ~27k
 
+## v0.12 (2026-12-06)
+- Trophäenhalle (Raum, unique): Bronze/Silber/Gold/★ je Monster, +3 % Schaden / +5 % Münzen je Trophäe, Trophäenwand im Dorf, Meldung bei neuer Trophäe
+- Selbst gesteuerter Bosskampf (erstes Erlegen + Veteranen): Echtzeit, Angriff/Ausweichen/Trank/Spezial, Zeitlimit 90 s; Wertung S/A/B → +3/+2/+1 Beute (S + Kiste); Verlassen → automatisch weiter
+- Abstimmung per Simulation: ~50 % Ausweichen ≈ automatischer Kampf, ~90 % gewinnt sicher, 0 % verliert gegen starke Monster; Kämpfe 30–65 s
+- Erste eigene Grafik: 8 Monster-Porträts als SVG (animiert: Atmen, Blinzeln, Leuchten, Flügel), in Jagdplanung und Bosskampf
+- 6 neue Erfolge (Trophäensammler, Bossbezwinger); Version 0.12; 43 Logiktests bestehen (15 Läufe)
+- Nicht geprüft: Bosskampf-Bedienung auf dem echten iPhone (Tipp-Timing, Größe der Knöpfe); im Browser per Skript mit echten Tipp-Ereignissen durchgespielt (Wertung S)
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)
@@ -101,7 +109,8 @@ Stand: 2026-12-03
 - Auf echtem iPhone testen (über WLAN oder GitHub Pages)
 - Balancing über längere Spielzeit prüfen (vor allem Stufe 4–8 und Münzen)
 - Veteranen-Balance auf echtem Spielstand prüfen (Erfolgschance mit Ausrüstung/Begleitern)
-- Nächste Kandidaten: Neue Ära (Neustart mit Dauerbonus), eigene Ereignis-Monster
+- Nächste Kandidaten: Rauminnenräume als SVG-Grafik (Schmiede, Garküche, Mine …), eigene Ereignis-Monster
+- Neue Ära (Neustart mit Dauerbonus): zurückgestellt, Nutzer entscheidet später, ob sie überhaupt kommt
 - Töne auf dem iPhone anhören (Lautstärke, Stummschalter)
 - Animationen auf echtem iPhone prüfen (Flüssigkeit, Akku); in der Desktop-Vorschau nur eingeschränkt sichtbar
 - Sound und Musik

@@ -59,6 +59,8 @@ Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gib
 - **Jäger zuweisen:** Raum antippen → „Jäger zuweisen“. Jeder Raum nutzt einen Wert (Stärke, Geschick, Ausdauer, Wissen, Charisma). Je höher der Wert, desto schneller die Arbeit.
 - **Ernten:** Ist ein Raum fertig, erscheint eine Blase. Antippen sammelt den Ertrag ein. Stehen mehrere bereit, erntet der Korb unten rechts alles auf einmal. Ausnahme: Die **Garküche liefert Proviant von selbst** ins Lager, auch wenn die App zu ist. Faustregel: etwa 1 Küchen-Stufe (Module × Ausbaustufe) pro 3 Jäger.
 - **Kräuter:** Verletzte Jäger heilen im Dorf doppelt so schnell, solange Kräuter im Lager sind, und verbrauchen sie dabei. Das Lazarett braut daraus Heiltränke.
+- **Bosskampf** (beim ersten Erlegen eines Monsters und bei Veteranen): In der Jagdplanung „⚔️ Selbst kämpfen“ wählen. Angriff antippen, angekündigten Monsterangriffen ausweichen, sobald der Balken grün wird, Tränke trinken, Spezialangriff auslösen (nutzt das Schwäche-Element doppelt). Wertung S/A/B bringt Extrabeute, S zusätzlich eine Kiste. Verlassen geht jederzeit – dann kämpft der Trupp automatisch weiter.
+- **Trophäenhalle** (einmal baubar, ab 8 Einwohnern): Trophäen je Monster – Bronze (1 Erlegung), Silber (10), Gold (25), ★ Veteran (3 Veteranen). Jede Trophäe: +3 % Schaden und +5 % Münzen gegen dieses Monster. Die Halle zeigt die Trophäen im Dorf.
 - **Zeitlich begrenzte Ereignisse** (nach echtem Kalender): Großjagd 🎯 (+50 % Jagdmünzen, Extrabeute), Erntefest 🌾 (+40 % Ertrag), Händlerfest 🎪 (mehr Waren, −25 %), Nebelzeit 🌫️ (mehr Funde, Jungtiere ×3), alle 14 Tage Blutmond 🌕 (Veteranen lohnen mehr, mehr Überfälle). Jedes Ereignis hat ein Ziel mit Belohnung (📜 Aufträge → Täglich). Ein Hinweis oben links auf dem Dorfbild zeigt das laufende Ereignis mit Restzeit.
 - **Spezialisierung** ab Jäger-Stufe 10 (Jäger → Jäger antippen): Klingenmeister, Wächter, Anführer (ganzer Trupp stärker), Fallensteller (mehr Beute), Kräuterkundiger (bessere Tränke), Fährtensucher (Erkundung), Meisterhandwerker (Arbeit in Räumen). Erste Wahl kostenlos, Wechsel kostet Münzen.
 - **Forschung im Archiv** (Menü → Forschung oder Archiv antippen): 9 Projekte mit je 3 Stufen, z. B. mehr Lager, mehr Ertrag, schnelleres Training, bessere Heilung, mehr Jagdbeute. Läuft in Echtzeit, auch offline. Stufe n braucht Archiv-Stufe n; ein höheres Archiv forscht schneller.
@@ -143,6 +145,8 @@ js/systems/                   Spiellogik (testbar ohne Browser)
 js/ui/                        Oberfläche (Dorfansicht, Panels, Dialoge)
 js/ui/fx.js                   Effekte (fliegende Symbole, Konfetti) – rein optisch
 js/ui/sound.js                Soundeffekte (Web Audio, erzeugt); Ereignis → Ton in js/ui/app.js
+js/ui/portraits.js            Monster-Porträts als SVG (neues Monster ohne Porträt → Emoji)
+js/ui/bossfight.js            Bosskampf-Bildschirm (Logik: js/systems/bossfight.js, Werte: CONFIG.boss)
 js/ui/settings.js             Geräte-Einstellungen (Ton, Animationen)
 tests/sim.test.js             Logiktests
 tools/make-icons.js           erzeugt die App-Icons

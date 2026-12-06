@@ -96,6 +96,11 @@ const SOUNDS = {
   levelup: () => arp([392, 523, 659, 784, 1047], { step: 0.055, dur: 0.14 }),
   achievement: () => { arp([659, 784, 988], { step: 0.09 }); tone(1319, { dur: 0.6, type: 'triangle', vol: 0.3, delay: 0.27 }); },
   pet: () => { tone(1200, { to: 1800, dur: 0.08, vol: 0.25 }); tone(1300, { to: 2000, dur: 0.09, vol: 0.22, delay: 0.12 }); },
+  strike: () => { noise({ dur: 0.07, vol: 0.45, freq: 1400 }); tone(220, { to: 120, dur: 0.08, type: 'square', vol: 0.12 }); },
+  whoosh: () => noise({ dur: 0.25, vol: 0.4, freq: 2200, type: 'bandpass' }),
+  boom: () => { noise({ dur: 0.5, vol: 0.7, freq: 400 }); tone(90, { to: 40, dur: 0.5, type: 'sine', vol: 0.7 }); },
+  hurt: () => { tone(180, { to: 90, dur: 0.15, type: 'sawtooth', vol: 0.2, filter: 800 }); noise({ dur: 0.1, vol: 0.4, freq: 600 }); },
+  alarmShort: () => tone(660, { to: 520, dur: 0.18, type: 'square', vol: 0.1, filter: 2000 }),
 };
 
 // Gleichzeitige Effekte vermeiden: „claim“ (leise Belohnung) entfällt, wenn gerade ein anderer Ton lief.

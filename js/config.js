@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   gameTitle: 'Jägerhort',
-  version: '0.11',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
+  version: '0.12',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
   saveKey: 'jaegerhort-save',
   saveVersion: 7,
   autosaveSec: 10,
@@ -53,6 +53,33 @@ export const CONFIG = {
     potionHeal: 0.5,
     rollsBase: 2,               // Beutewürfe = rollsBase + Anzahl Jäger
     previewRuns: 200,           // Simulationen für die Erfolgschance
+  },
+
+  // Trophäenhalle: Trophäen je Monster (wirken nur mit gebauter Halle)
+  trophies: {
+    tiers: [
+      { id: 'bronze', name: 'Bronze', icon: '🥉', kills: 1 },
+      { id: 'silber', name: 'Silber', icon: '🥈', kills: 10 },
+      { id: 'gold', name: 'Gold', icon: '🥇', kills: 25 },
+      { id: 'veteran', name: 'Veteran', icon: '★', vetKills: 3 },
+    ],
+    dmgPer: 0.03,     // +3 % Schaden gegen dieses Monster je Trophäe
+    coinsPer: 0.05,   // +5 % Münzen von diesem Monster je Trophäe
+  },
+
+  // Selbst gesteuerter Bosskampf (erstes Erlegen und Veteranen)
+  boss: {
+    timeLimit: 90,          // Sekunden, dann entkommt das Monster
+    strikeCooldown: 0.75,   // Sekunden zwischen Angriffen
+    strikeShare: 0.12,      // Schaden je Tipp: Anteil einer automatischen Kampfrunde
+    special: 4,             // Spezialangriff = 4 Schläge, Element zählt doppelt
+    gaugePerStrike: 9, gaugePerDodge: 18,
+    attackEvery: [3, 4.6],  // Abstand der Monsterangriffe (s)
+    enragedFactor: 0.7,     // unter 40 % Leben greift es schneller an
+    warning: 1.25,          // Vorwarnzeit (s)
+    dodgeWindow: 0.95,      // so kurz vor dem Treffer zählt „Ausweichen“
+    hitFactor: 1.45,        // Monsterschaden je Treffer (× Angriff)
+    potionCooldown: 2,
   },
 
   // Spezialisierung (data/specs.js)

@@ -14,6 +14,7 @@ import { bonus, specBonus } from './bonuses.js';
 import { REGIONS } from '../data/regions.js';
 import { regionOfMonster } from './worldmap.js';
 import { addCompanion } from './companions.js';
+import { trophyBonus, trophiesOf } from './trophies.js';
 
 export function isUnlocked(state, monsterId) {
   const m = MONSTERS[monsterId];
@@ -60,6 +61,12 @@ export function fightersFor(state, hunterUids) {
     atk: attackPower(state, h) * aura, def: defensePower(state, h), mf: moraleFactor(h), faints: 0,
     wElem: weaponElement(state, h), aElem: armorElement(state, h), heal,
   }));
+}
+
+// Trupp gegen ein bestimmtes Monster: Trophäen der Halle erhöhen den Schaden.
+export function partyFor(state, hunterUids, monsterId) {
+  const mult = 1 + trophyBonus(state, monsterId, 'dmg');
+  return fightersFor(state, hunterUids).map((f) => ({ ...f, atk: f.atk * mult }));
 }
 
 // Reine Funktion: berechnet einen Kampf. Wird für die Jagd und für die Erfolgsvorschau genutzt.
@@ -111,7 +118,7 @@ export function simulateCombat(fighters, monster, potions = 0, rng = Math.random
 
 export function huntPreview(state, monsterId, hunterUids, potions = 0, veteran = false) {
   if (!hunterUids.length) return null;
-  const fighters = fightersFor(state, hunterUids);
+  const fighters = partyFor(state, hunterUids, monsterId);
   const runs = CONFIG.hunt.previewRuns;
   let wins = 0;
   for (let i = 0; i < runs; i++) if (simulateCombat(fighters, monsterStats(monsterId, veteran), potions).success) wins += 1;
@@ -160,10 +167,12 @@ export function tickExpeditions(state) {
   for (const exp of [...state.expeditions]) if (state.time >= exp.endsAt) resolveHunt(state, exp);
 }
 
-export function resolveHunt(state, exp) {
+// override: Ergebnis eines selbst gesteuerten Bosskampfs (systems/bossfight.js) statt der Berechnung.
+export function resolveHunt(state, exp, override = null) {
   const m = monsterStats(exp.monsterId, exp.veteran);
   const hunters = exp.party.map((uid) => getHunter(state, uid)).filter(Boolean);
-  const result = simulateCombat(fightersFor(state, hunters.map((h) => h.uid)), m, exp.potions, Math.random, true);
+  const result = override || simulateCombat(partyFor(state, hunters.map((h) => h.uid), exp.monsterId), m, exp.potions, Math.random, true);
+  const trophiesBefore = trophiesOf(state, exp.monsterId).length;
 
   const report = {
     uid: nextUid(state), monsterId: exp.monsterId, time: exp.endsAt, outcome: result.outcome,
@@ -173,11 +182,13 @@ export function resolveHunt(state, exp) {
   addResource(state, 'potions', exp.potions - result.potionsUsed);
 
   if (result.success) {
-    report.coins = Math.round(randInt(m.coins[0], m.coins[1]) * (1 + bonus(state, 'huntCoins')));
+    report.coins = Math.round(randInt(m.coins[0], m.coins[1]) * (1 + bonus(state, 'huntCoins') + trophyBonus(state, exp.monsterId, 'coins')));
     addResource(state, 'coins', report.coins);
     let rolls = CONFIG.hunt.rollsBase + hunters.length + (exp.veteran ? CONFIG.veteran.extraRolls : 0);
     rolls += bonus(state, 'huntLootRolls') + hunters.reduce((n, h) => n + specBonus(h, 'huntLootRolls'), 0);
     if (Math.random() < bonus(state, 'huntLoot')) rolls += 1;
+    rolls += override?.bonusRolls || 0; // Bosskampf: Bonus für gutes Spiel
+    if (override?.bonusChest) { report.bossChest = override.bonusChest; addChest(state, override.bonusChest, 1); }
     for (const h of hunters) if (Math.random() < companionBonus(state, h, 'loot')) { rolls += 1; report.petLoot = (report.petLoot || 0) + 1; }
     for (let i = 0; i < rolls; i++) {
       const item = weightedPick(m.drops).item;
@@ -220,6 +231,9 @@ export function resolveHunt(state, exp) {
     if (prev && !h.down) assignHunter(state, h.uid, prev, { silent: true });
   });
 
+  if (override) { report.manual = true; report.grade = override.grade; }
+  const trophiesAfter = trophiesOf(state, exp.monsterId);
+  if (trophiesAfter.length > trophiesBefore) report.trophy = trophiesAfter[trophiesAfter.length - 1].id;
   state.expeditions = state.expeditions.filter((e) => e !== exp);
   state.reports.unshift(report);
   state.reports.length = Math.min(state.reports.length, 25);
