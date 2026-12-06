@@ -15,6 +15,8 @@ export const ACHIEVEMENT_TYPES = {
   bestStreak: (s) => Math.max(s.stats.bestStreak || 0, s.daily?.streak || 0),
   traderBought: (s) => s.stats.traderBought || 0,
   maxPlus: (s) => Math.max(0, ...s.inventory.gear.map((g) => g.plus || 0)),
+  researched: (s) => s.stats.researched || 0,
+  specs: (s) => s.hunters.filter((h) => h.spec).length,
 };
 
 export function achievementProgress(state, a) {

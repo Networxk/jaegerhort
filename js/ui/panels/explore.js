@@ -197,6 +197,27 @@ function regionView(id) {
         .sort((a, b) => attackPower(s, b) - attackPower(s, a));
 
       return h('div', {},
+        // Startleiste oben (bleibt beim Scrollen sichtbar)
+        h('div', { class: 'card launch' },
+          h('div', { class: 'row' },
+            h('div', { class: 'grow' },
+              h('div', { class: 'small muted' }, `Gefahr · Trupp ${sel.party.length}/${E.maxParty}${preview ? ` · ca. ${preview.events} Ereignisse` : ''}`),
+              h('div', { class: 'launch-party' }, sel.party.length ? sel.party.map((uid) => getHunter(s, uid)?.avatar).join(' ') : 'Jäger unten antippen')),
+            h('span', { class: `chance ${preview ? DANGER_CLS[preview.level] : ''}` }, preview ? preview.label : '–')),
+          h('div', { class: 'seg dur', style: { margin: '8px 0 0' } }, E.durations.map((d) => h('button', {
+            class: sel.duration === d ? 'active' : '', onClick: () => { sel.duration = d; refreshSheet(); },
+          }, durLabel(d)))),
+          h('div', { class: 'row', style: { marginTop: '6px' } },
+            h('span', { class: 'small grow' }, `🧪 Tränke (Vorrat ${Math.floor(s.resources.potions)}, max. ${E.maxPotions})`),
+            h('div', { class: 'stepper' },
+              h('button', { onClick: () => { sel.potions = Math.max(0, sel.potions - 1); refreshSheet(); } }, '−'),
+              h('span', { class: 'v' }, sel.potions),
+              h('button', { onClick: () => { sel.potions = Math.min(Math.floor(s.resources.potions), E.maxPotions, sel.potions + 1); refreshSheet(); } }, '+'))),
+          h('div', { class: 'btn-row' }, btn(status.ok ? `🧭 Aufbrechen (${durLabel(sel.duration)})` : status.reason, () => {
+            const r = startExploration(s, id, sel.party, sel.duration, sel.potions);
+            if (r.ok) { sel.party = []; sel.potions = 0; popView(); } else toast(r.reason, 'warn');
+          }, { disabled: !status.ok }))),
+
         h('div', { class: 'card region-hero' },
           h('div', { class: 'region-icon' }, region.icon),
           h('p', { class: 'small', style: { margin: '0 0 8px' } }, region.desc),
@@ -207,7 +228,7 @@ function regionView(id) {
           h('div', { class: 'row wrap small' },
             ['herbs', 'food', 'ore', 'coins'].map((k) => h('span', { class: 'tag' }, `${RESOURCES[k].icon} ${RESOURCES[k].name}`)),
             monster.drops.map((d) => h('span', { class: `tag rar-${MATERIALS[d.item].rarity}` }, `${MATERIALS[d.item].icon} ${MATERIALS[d.item].name}`)),
-            h('span', { class: 'tag gold' }, '🎁 Kisten'))),
+            h('span', { class: 'tag gold' }, '🎁 Kisten'), h('span', { class: 'tag good' }, '🐾 Jungtiere'))),
 
         h('div', { class: 'section-title' }, `Trupp (${sel.party.length}/${E.maxParty})`),
         candidates.length === 0 && h('div', { class: 'card muted' }, 'Niemand ist einsatzbereit.'),
@@ -226,29 +247,7 @@ function regionView(id) {
               refreshSheet();
             },
           });
-        }),
-
-        h('div', { class: 'section-title' }, 'Dauer'),
-        h('div', { class: 'seg dur' }, E.durations.map((d) => h('button', {
-          class: sel.duration === d ? 'active' : '', onClick: () => { sel.duration = d; refreshSheet(); },
-        }, durLabel(d)))),
-
-        h('div', { class: 'card row' },
-          h('div', { class: 'grow' }, h('b', {}, '🧪 Heiltränke mitnehmen'), h('div', { class: 'small muted' }, `Vorrat: ${Math.floor(s.resources.potions)} · höchstens ${E.maxPotions}`)),
-          h('div', { class: 'stepper' },
-            h('button', { onClick: () => { sel.potions = Math.max(0, sel.potions - 1); refreshSheet(); } }, '−'),
-            h('span', { class: 'v' }, sel.potions),
-            h('button', { onClick: () => { sel.potions = Math.min(Math.floor(s.resources.potions), E.maxPotions, sel.potions + 1); refreshSheet(); } }, '+'))),
-
-        h('div', { class: 'card row' },
-          h('div', { class: 'grow' }, h('b', {}, 'Gefahr'),
-            h('div', { class: 'small muted' }, preview ? `ca. ${preview.events} Ereignisse unterwegs` : 'Wähle einen Jäger')),
-          h('span', { class: `chance ${preview ? DANGER_CLS[preview.level] : ''}` }, preview ? preview.label : '–')),
-
-        btn(status.ok ? `🧭 Aufbrechen (${durLabel(sel.duration)})` : status.reason, () => {
-          const r = startExploration(s, id, sel.party, sel.duration, sel.potions);
-          if (r.ok) { sel.party = []; sel.potions = 0; popView(); } else toast(r.reason, 'warn');
-        }, { cls: 'block', disabled: !status.ok }));
+        }));
     },
   };
 }

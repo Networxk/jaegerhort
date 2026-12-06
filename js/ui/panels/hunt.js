@@ -120,6 +120,24 @@ function monsterView(id) {
               sel.veteran = true; refreshTop();
             },
           }, vetUnlocked(s, id) ? `★ Veteran (${vetKills(s, id)}×)` : `🔒 Veteran ${Math.min(kills, CONFIG.veteran.unlockKills)}/${CONFIG.veteran.unlockKills}`)),
+        // Startleiste oben (bleibt beim Scrollen durch lange Jägerlisten sichtbar)
+        h('div', { class: `card launch ${sel.veteran ? 'vet-card' : ''}` },
+          h('div', { class: 'row' },
+            h('div', { class: 'grow' },
+              h('div', { class: 'small muted' }, `Erfolgschance · Trupp ${sel.party.length}/${CONFIG.hunt.maxParty}`),
+              h('div', { class: 'launch-party' }, sel.party.length ? sel.party.map((uid) => getHunter(s, uid)?.avatar).join(' ') : 'Jäger unten antippen')),
+            h('span', { class: `chance ${chance == null ? '' : chance >= 0.75 ? 'good' : chance >= 0.4 ? 'mid' : 'bad'}` },
+              chance == null ? '–' : `${Math.round(chance * 100)} %`)),
+          h('div', { class: 'row', style: { marginTop: '6px' } },
+            h('span', { class: 'small grow' }, `🧪 Tränke (Vorrat ${Math.floor(s.resources.potions)})`),
+            h('div', { class: 'stepper' },
+              h('button', { onClick: () => { sel.potions = Math.max(0, sel.potions - 1); refreshTop(); } }, '−'),
+              h('span', { class: 'v' }, sel.potions),
+              h('button', { onClick: () => { sel.potions = Math.min(Math.floor(s.resources.potions), sel.potions + 1); refreshTop(); } }, '+'))),
+          h('div', { class: 'btn-row' }, btn(status.ok ? (sel.veteran ? '★ Veteranenjagd starten' : '🏹 Jagd starten') : status.reason, () => {
+            const r = startHunt(s, id, sel.party, sel.potions, sel.veteran);
+            if (r.ok) { sel.party = []; sel.potions = 0; popView(); } else toast(r.reason, 'warn');
+          }, { disabled: !status.ok }))),
         h('div', { class: `card ${sel.veteran ? 'vet-card' : ''}` },
           sel.veteran && h('div', { class: 'vet-note small' }, `★ Veteran: viel stärker, dafür doppelte Münzen, ${CONFIG.veteran.extraRolls} Extrabeute, öfter Seltenes und ${Math.round(CONFIG.veteran.chestChance * 100)} % Chance auf eine Kiste.`),
           h('div', { class: 'small muted' }, `${m.title} · ${m.region}`),
@@ -158,22 +176,7 @@ function monsterView(id) {
           });
         }),
 
-        h('div', { class: 'card row', style: { marginTop: '10px' } },
-          h('div', { class: 'grow' }, h('b', {}, '🧪 Heiltränke'), h('div', { class: 'small muted' }, `Vorrat: ${Math.floor(s.resources.potions)}`)),
-          h('div', { class: 'stepper' },
-            h('button', { onClick: () => { sel.potions = Math.max(0, sel.potions - 1); refreshTop(); } }, '−'),
-            h('span', { class: 'v' }, sel.potions),
-            h('button', { onClick: () => { sel.potions = Math.min(Math.floor(s.resources.potions), sel.potions + 1); refreshTop(); } }, '+'))),
-
-        h('div', { class: 'card row' },
-          h('div', { class: 'grow' }, h('b', {}, 'Erfolgschance'), h('div', { class: 'small muted' }, 'geschätzt aus 200 Probekämpfen')),
-          h('span', { class: `chance ${chance == null ? '' : chance >= 0.75 ? 'good' : chance >= 0.4 ? 'mid' : 'bad'}` },
-            chance == null ? '–' : `${Math.round(chance * 100)} %`)),
-
-        btn(status.ok ? (sel.veteran ? '★ Veteranenjagd starten' : '🏹 Jagd starten') : status.reason, () => {
-          const r = startHunt(s, id, sel.party, sel.potions, sel.veteran);
-          if (r.ok) { sel.party = []; sel.potions = 0; popView(); } else toast(r.reason, 'warn');
-        }, { cls: 'block', disabled: !status.ok }));
+        h('div', { class: 'small muted center', style: { marginTop: '8px' } }, 'Chance und Start stehen oben – sie bleiben beim Scrollen sichtbar.'));
     },
   };
 }

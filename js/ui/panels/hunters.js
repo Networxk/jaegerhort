@@ -18,6 +18,9 @@ import { companionsView, hunterPetPicker } from './companions.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { companionOf, bonusLines } from '../../systems/companions.js';
 import { gearPower, gearName } from '../../systems/gear.js';
+import { SPECS } from '../../data/specs.js';
+import { specUnlocked, respecCost, chooseSpec } from '../../systems/specs.js';
+import { confetti } from '../fx.js';
 
 const fail = (r) => { if (!r.ok) toast(r.reason, 'warn'); return r.ok; };
 const ORDER = { down: 0, idle: 1, working: 2, hunting: 3, exploring: 3 };
@@ -103,6 +106,9 @@ export function hunterView(uid) {
         h('div', { class: 'grow' }, h('div', { class: 'small muted' }, SLOT_NAMES[slot]), h('b', {}, gearLine(s, x, slot))),
         h('span', { class: 'muted' }, 'Wechseln ›'))),
 
+        h('div', { class: 'section-title' }, 'Spezialisierung'),
+        specBlock(s, x),
+
         h('div', { class: 'section-title' }, 'Begleiter'),
         (() => {
           const pet = companionOf(s, x);
@@ -123,6 +129,55 @@ export function hunterView(uid) {
           btn('Fortschicken', () => {
             if (confirm(`${x.name} wirklich aus dem Dorf fortschicken? Angelegte Ausrüstung bleibt im Lager.`) && fail(dismissHunter(s, uid))) popView();
           }, { cls: 'danger', disabled: !!x.expUid })));
+    },
+  };
+}
+
+function specBlock(s, x) {
+  if (!specUnlocked(x)) {
+    return h('div', { class: 'card small muted' },
+      `Ab Stufe ${CONFIG.specs.unlockLevel} wählt ${x.name} eine Spezialisierung – z. B. Klingenmeister, Wächter oder Fährtensucher. Noch ${CONFIG.specs.unlockLevel - x.level} Stufe(n).`);
+  }
+  if (!x.spec) {
+    return h('button', { class: 'list-item spec-open', onClick: () => pushView(specPickerView(x.uid)) },
+      h('div', { class: 'avatar' }, '✨'),
+      h('div', { class: 'grow' }, h('b', {}, 'Spezialisierung wählen'), h('div', { class: 'small muted' }, 'Ein dauerhafter Bonus, passend zur Rolle dieses Jägers.')),
+      h('span', { class: 'muted' }, '›'));
+  }
+  const sp = SPECS[x.spec];
+  return h('button', { class: 'list-item', onClick: () => pushView(specPickerView(x.uid)) },
+    h('div', { class: 'avatar' }, sp.icon),
+    h('div', { class: 'grow' }, h('b', {}, sp.name), h('div', { class: 'small muted' }, sp.desc)),
+    h('span', { class: 'muted small' }, 'Wechseln ›'));
+}
+
+function specPickerView(uid) {
+  return {
+    id: 'spec-picker',
+    title: 'Spezialisierung',
+    render: () => {
+      const s = game.state;
+      const x = getHunter(s, uid);
+      if (!x) return null;
+      const cost = respecCost(x);
+      return h('div', {},
+        h('div', { class: 'small muted', style: { margin: '0 2px 10px' } }, x.spec
+          ? `Wechseln kostet ${cost.coins} 🪙 (${CONFIG.specs.respecPerLevel} je Stufe).`
+          : `${x.avatar} ${x.name} hat Stufe ${x.level} erreicht. Die erste Wahl ist kostenlos.`),
+        Object.entries(SPECS).map(([id, sp]) => h('button', {
+          class: `list-item ${x.spec === id ? 'selected' : ''}`,
+          onClick: () => {
+            if (x.spec === id) return;
+            if (x.spec && !confirm(`${x.name} zum ${sp.name} umschulen? Kostet ${cost.coins} Münzen.`)) return;
+            const r = chooseSpec(s, uid, id);
+            if (!r.ok) { toast(r.reason, 'warn'); return; }
+            confetti(window.innerWidth / 2, window.innerHeight / 2, 24);
+            popView();
+          },
+        },
+        h('div', { class: 'avatar' }, sp.icon),
+        h('div', { class: 'grow' }, h('b', {}, sp.name), h('div', { class: 'small muted' }, sp.desc)),
+        x.spec === id && h('span', { class: 'tag good' }, 'aktiv'))));
     },
   };
 }

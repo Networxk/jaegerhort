@@ -4,6 +4,7 @@ import { GEAR, MATERIALS } from '../data/items.js';
 import { MONSTERS } from '../data/monsters.js';
 import { canAfford, pay } from './economy.js';
 import { emit } from '../core/bus.js';
+import { researchBonus } from './bonuses.js';
 
 const U = () => CONFIG.gearUpgrade;
 const boost = (base, plus) => (plus ? Math.max(base + plus, Math.round(base * (1 + U().statPerPlus * plus))) : base);
@@ -22,12 +23,12 @@ function rareFor(id) {
   return monster?.drops.find((d) => MATERIALS[d.item].rarity >= 3)?.item || null;
 }
 
-// Kosten für die nächste Stufe (oder null bei +5).
-export function upgradeCost(g) {
+// Kosten für die nächste Stufe (oder null bei +5). Mit state wirkt die Forschung „Schmiedekunst“.
+export function upgradeCost(g, state = null) {
   const target = gearPlus(g) + 1;
   if (target > U().maxPlus) return null;
   const r = GEAR[g.id].recipe || { cost: { coins: 60, ore: 10 }, mats: {} };
-  const share = U().costShare * target;
+  const share = U().costShare * target * (1 - (state ? researchBonus(state, 'upgradeDiscount') : 0));
   const cost = { coins: Math.round((r.cost.coins || 60) * share), ore: Math.max(5, Math.round((r.cost.ore || 10) * share)) };
   const mats = {};
   for (const [id, n] of Object.entries(r.mats || {})) if (MATERIALS[id].rarity < 3) mats[id] = Math.ceil((n * target) / 2);
@@ -39,7 +40,7 @@ export function upgradeCost(g) {
 export const bestForgeLevel = (state) => Math.max(0, ...state.rooms.filter((r) => r.type === 'forge').map((r) => r.level));
 
 export function upgradeGearStatus(state, g) {
-  const c = upgradeCost(g);
+  const c = upgradeCost(g, state);
   if (!c) return { ok: false, reason: 'Höchste Stufe erreicht', max: true };
   const forge = bestForgeLevel(state);
   if (!forge) return { ok: false, reason: 'Erst eine Schmiede bauen', cost: c };

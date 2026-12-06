@@ -24,6 +24,8 @@ export function createEmptyState(now = Date.now()) {
     timers: { event: CONFIG.randomEvents.firstDelaySec, incident: CONFIG.incidents.firstDelaySec },
     stats: { collected: {}, hunts: {}, huntsTotal: 0, crafted: 0, upgrades: 0, trained: 0, recruited: 0, incidentsWon: 0, built: 0, chestsOpened: 0, explorations: 0, vetHunts: {}, vetHuntsTotal: 0, bestStreak: 0, traderBought: 0, gearUpgrades: 0 },
     trader: null,
+    research: { levels: {}, active: null },
+    season: null,
     quests: { claimed: [] },
     achievements: { claimed: [], notified: [], ready: false },
     daily: { day: null, streak: 0, loginPending: false, missions: [], bonusClaimed: false },

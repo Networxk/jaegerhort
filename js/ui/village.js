@@ -23,6 +23,8 @@ import { openBuildSheet } from './panels/build.js';
 import { openHuntSheet } from './panels/hunt.js';
 import { openTraderSheet } from './panels/trader.js';
 import { traderAvailable, traderState } from '../systems/trader.js';
+import { currentSeason } from '../systems/bonuses.js';
+import { openQuestsTab } from './panels/quests.js';
 
 const roomEls = new Map();
 const prevRooms = new Map(); // Stand der letzten Darstellung: erkennt neue Räume, Ausbauten, neue Arbeiter
@@ -60,6 +62,9 @@ function buildSurface() {
   sky.walkers = h('div', { class: 'walkers' });
   sky.away = h('button', { class: 'away-pill hidden', onClick: () => openHuntSheet('map') });
   sky.cartBadge = h('i', { class: 'cart-badge hidden' }, '!');
+  sky.seasonText = h('span', {});
+  sky.seasonTime = h('b', {});
+  sky.season = h('button', { class: 'season-pill hidden', onClick: () => openQuestsTab('daily') }, sky.seasonText, ' · ', sky.seasonTime);
   sky.cart = h('button', { class: 'trader-cart hidden', 'aria-label': 'Fahrender Händler', onClick: () => openTraderSheet() },
     h('span', { class: 'cart-body' }, '🐴🛒'), sky.cartBadge);
   const birds = h('div', { class: 'birds' });
@@ -73,7 +78,7 @@ function buildSurface() {
   sky.el.append(
     h('span', { class: 'torch t1' }, '🔥'), h('span', { class: 'torch t2' }, '🔥'),
     h('h1', {}, CONFIG.gameTitle), h('div', { class: 'sub' }, 'Jägerdorf am Rand der Wildnis'),
-    sky.walkers, sky.cart, sky.away);
+    sky.walkers, sky.cart, sky.away, sky.season);
   sky.phase = null;
 }
 
@@ -90,6 +95,13 @@ function updateSurface() {
   sky.away.classList.toggle('hidden', !hunts && !trips);
   const text = [hunts && `🏹 ${hunts}`, trips && `🧭 ${trips}`].filter(Boolean).join('  ');
   if (sky.away.textContent !== text) sky.away.textContent = text;
+  const season = currentSeason(s);
+  sky.season.classList.toggle('hidden', !season);
+  if (season && sky.seasonKey !== `${season.id}@${season.startDay}`) {
+    sky.seasonKey = `${season.id}@${season.startDay}`;
+    sky.seasonText.textContent = `${season.def.icon} ${season.def.name}`;
+    sky.seasonTime.dataset.countdown = season.endsAt;
+  }
   const trader = traderAvailable(s);
   sky.cart.classList.toggle('hidden', !trader);
   sky.cartBadge.classList.toggle('hidden', !trader || traderState(s).seen);
@@ -214,6 +226,7 @@ function roomNote(room, workers) {
   const def = ROOMS[room.type];
   if (def.kind === 'storage') return `+${def.caps.food * room.width * room.level} Lager`;
   if (def.kind === 'gate') return '';
+  if (room.blocked === 'beds') return '🛏️ Alle Betten belegt';
   if (room.blocked) return `⚠ ${RESOURCES[room.blocked]?.name || room.blocked} fehlt`;
   if (def.kind === 'crafting' && room.craft) return `${GEAR[room.craft.gearId].icon} in Arbeit`;
   if (!workers.length && def.stat) return 'Unbesetzt';

@@ -8,6 +8,7 @@ import { openSheet, closeSheet, toast, pushView, refreshSheet } from '../overlay
 import { settings, setSetting } from '../settings.js';
 import { play } from '../sound.js';
 import { statsView } from './stats.js';
+import { researchView } from './research.js';
 
 function toggle(label, sub, key, onChange) {
   return h('div', { class: 'toggle-row' },
@@ -29,6 +30,8 @@ export function openMenuSheet() {
           h('h3', {}, 'Einstellungen'),
           toggle('🔊 Ton', 'Soundeffekte (folgt dem Stummschalter des iPhones)', 'sound', () => { if (settings.sound) setTimeout(() => play('claim'), 50); }),
           toggle('✨ Animationen', 'Aus: ruhigeres Bild, schont den Akku', 'motion')),
+        h('button', { class: 'list-item', onClick: () => pushView(researchView()) },
+          h('div', { class: 'avatar' }, '📚'), h('div', { class: 'grow' }, h('b', {}, 'Forschung'), h('div', { class: 'small muted' }, s.research?.active ? 'Ein Projekt läuft gerade' : 'Dauerhafte Verbesserungen im Archiv')), h('span', { class: 'muted' }, '›')),
         h('button', { class: 'list-item', onClick: () => pushView(statsView()) },
           h('div', { class: 'avatar' }, '📊'), h('div', { class: 'grow' }, h('b', {}, 'Statistik'), h('div', { class: 'small muted' }, `Jagden, Sammelmengen, Bestenliste · ${fmtDuration((s.time - s.createdAt) / 1000)} gespielt`)), h('span', { class: 'muted' }, '›')),
 

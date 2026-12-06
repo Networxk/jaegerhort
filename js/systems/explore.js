@@ -13,6 +13,7 @@ import { addChest } from './chests.js';
 import { attackPower, defensePower, maxHp, statValue, addXp, unassignHunter, assignHunter } from './hunters.js';
 import { isUnlocked } from './expeditions.js';
 import { weaponElement, armorElement, elementMult, armorMult } from './elements.js';
+import { bonus, specBonus } from './bonuses.js';
 import { emit } from '../core/bus.js';
 import { COMPANIONS } from '../data/companions.js';
 import { partyBonus, companionBonus, companionGainXp, withPet, addCompanion } from './companions.js';
@@ -165,11 +166,13 @@ function rollFind(state, exp, t) {
   const weights = { ...EXPLORE_FINDS, ...region.finds };
   weights.rare *= (1 + best('INT') * 0.1) * (1 + partyBonus(state, hunters, 'rare'));
   // Höchstens ein Jungtier pro Erkundung
-  weights.companion = region.companions?.length && !exp.loot.companions?.length ? CONFIG.companions.findWeight : 0;
+  weights.companion = region.companions?.length && !exp.loot.companions?.length
+    ? CONFIG.companions.findWeight * (1 + bonus(state, 'petFind')) : 0;
   const kind = weightedPick(Object.entries(weights).map(([k, w]) => ({ k, w }))).k;
   const n = pick(hunters).name;
   const scale = (1 + 0.6 * (tier - 1)) * (1 + 0.5 * (hunters.length - 1)) * (1 + (best('DEX') - 5) * 0.05)
-    * (1 + partyBonus(state, hunters, 'finds'));
+    * (1 + partyBonus(state, hunters, 'finds'))
+    * (1 + bonus(state, 'exploreFinds') + Math.max(...hunters.map((x) => specBonus(x, 'exploreFinds'))));
   const amt = (min, max) => Math.max(1, Math.round(randInt(min, max) * scale));
   const common = monster.drops.filter((d) => MATERIALS[d.item].rarity < 3);
   const after = [];
@@ -216,7 +219,8 @@ function rollFind(state, exp, t) {
     case 'trap': {
       const target = pick(hunters);
       const end = statValue(state, target, 'END');
-      const dmg = Math.round(maxHp(state, target) * randInt(8, 18) / 100 * clamp(1 - end * 0.04, 0.5, 1) * (1 + (tier - 1) * 0.08));
+      const dmg = Math.round(maxHp(state, target) * randInt(8, 18) / 100 * clamp(1 - end * 0.04, 0.5, 1) * (1 + (tier - 1) * 0.08)
+        * (1 - specBonus(target, 'trapReduce')));
       text = `🕳️ ${target.name} stürzt in eine Senke (−${dmg} ❤️).`;
       hurt(state, exp, target, dmg, t, after);
       break;

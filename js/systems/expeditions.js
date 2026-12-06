@@ -10,6 +10,10 @@ import { companionBonus, companionGainXp, withPet } from './companions.js';
 import { MATERIALS } from '../data/items.js';
 import { addChest } from './chests.js';
 import { weaponElement, armorElement, elementMult, armorMult } from './elements.js';
+import { bonus, specBonus } from './bonuses.js';
+import { REGIONS } from '../data/regions.js';
+import { regionOfMonster } from './worldmap.js';
+import { addCompanion } from './companions.js';
 
 export function isUnlocked(state, monsterId) {
   const m = MONSTERS[monsterId];
@@ -47,10 +51,14 @@ export function maxDefeatedTier(state) {
 }
 
 export function fightersFor(state, hunterUids) {
-  return hunterUids.map((uid) => getHunter(state, uid)).filter(Boolean).map((h) => ({
+  const hunters = hunterUids.map((uid) => getHunter(state, uid)).filter(Boolean);
+  // Trupp-weite Effekte: Anführer (+Angriff für alle), Kräuterkundiger (stärkere Tränke für alle)
+  const aura = 1 + Math.max(0, ...hunters.map((h) => specBonus(h, 'partyAtk')));
+  const heal = bonus(state, 'heal') + Math.max(0, ...hunters.map((h) => specBonus(h, 'heal')));
+  return hunters.map((h) => ({
     uid: h.uid, name: h.name, hp: h.hp, maxHp: maxHp(state, h),
-    atk: attackPower(state, h), def: defensePower(state, h), mf: moraleFactor(h), faints: 0,
-    wElem: weaponElement(state, h), aElem: armorElement(state, h),
+    atk: attackPower(state, h) * aura, def: defensePower(state, h), mf: moraleFactor(h), faints: 0,
+    wElem: weaponElement(state, h), aElem: armorElement(state, h), heal,
   }));
 }
 
@@ -87,7 +95,7 @@ export function simulateCombat(fighters, monster, potions = 0, rng = Math.random
         if (faints < H.faintLimit) target.hp = target.maxHp * 0.5;
       } else if (target.hp < target.maxHp * H.potionThreshold && potionsLeft > 0) {
         potionsLeft -= 1;
-        target.hp = Math.min(target.maxHp, target.hp + target.maxHp * H.potionHeal);
+        target.hp = Math.min(target.maxHp, target.hp + target.maxHp * H.potionHeal * (1 + (target.heal || 0)));
         say(`🧪 ${target.name} trinkt einen Heiltrank.`);
       }
     }
@@ -165,9 +173,11 @@ export function resolveHunt(state, exp) {
   addResource(state, 'potions', exp.potions - result.potionsUsed);
 
   if (result.success) {
-    report.coins = randInt(m.coins[0], m.coins[1]);
+    report.coins = Math.round(randInt(m.coins[0], m.coins[1]) * (1 + bonus(state, 'huntCoins')));
     addResource(state, 'coins', report.coins);
     let rolls = CONFIG.hunt.rollsBase + hunters.length + (exp.veteran ? CONFIG.veteran.extraRolls : 0);
+    rolls += bonus(state, 'huntLootRolls') + hunters.reduce((n, h) => n + specBonus(h, 'huntLootRolls'), 0);
+    if (Math.random() < bonus(state, 'huntLoot')) rolls += 1;
     for (const h of hunters) if (Math.random() < companionBonus(state, h, 'loot')) { rolls += 1; report.petLoot = (report.petLoot || 0) + 1; }
     for (let i = 0; i < rolls; i++) {
       const item = weightedPick(m.drops).item;
@@ -179,14 +189,20 @@ export function resolveHunt(state, exp) {
       state.stats.vetHunts ||= {};
       state.stats.vetHunts[exp.monsterId] = (state.stats.vetHunts[exp.monsterId] || 0) + 1;
       state.stats.vetHuntsTotal = (state.stats.vetHuntsTotal || 0) + 1;
-      if (Math.random() < CONFIG.veteran.chestChance) {
+      if (Math.random() < CONFIG.veteran.chestChance * (1 + bonus(state, 'vetChest'))) {
         report.chest = m.tier >= 5 ? 'aeltesten' : 'jagd';
         addChest(state, report.chest, 1);
       }
     }
+    // Manchmal folgt ein Jungtier aus dem Gebiet dem Trupp nach Hause.
+    const pets = REGIONS[regionOfMonster(exp.monsterId)]?.companions || [];
+    if (pets.length && Math.random() < CONFIG.companions.huntChance * (1 + bonus(state, 'petFind'))) {
+      report.pet = pets[Math.floor(Math.random() * pets.length)];
+      addCompanion(state, report.pet);
+    }
     state.stats.hunts[exp.monsterId] = (state.stats.hunts[exp.monsterId] || 0) + 1;
     state.stats.huntsTotal += 1;
-    report.xp = m.xp;
+    report.xp = Math.round(m.xp * (exp.veteran ? 1 + bonus(state, 'vetXp') : 1));
   } else {
     report.xp = Math.round(m.xp * 0.25);
   }

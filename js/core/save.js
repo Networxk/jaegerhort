@@ -35,6 +35,12 @@ const MIGRATIONS = {
     data.stats.traderBought ??= 0;
     data.stats.gearUpgrades ??= 0;
   },
+  // v6 → v7: Forschung, Ereignisse, Spezialisierung (hunter.spec)
+  6: (data) => {
+    data.research ||= { levels: {}, active: null };
+    data.season ||= null;
+    for (const h of data.hunters) h.spec ??= null;
+  },
 };
 
 export function migrate(data) {

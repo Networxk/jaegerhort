@@ -1,7 +1,8 @@
 // Fahrender Händler: Tagesangebote, Kaufen, neue Ware.
 import { game } from '../../game.js';
 import { TRADER_NAME, TRADER_LINES } from '../../data/trader.js';
-import { traderAvailable, traderState, buyOffer, buyStatus, refreshOffers, refreshCost, offerInfo } from '../../systems/trader.js';
+import { traderAvailable, traderState, buyOffer, buyStatus, refreshOffers, refreshCost, offerInfo, costLabel } from '../../systems/trader.js';
+import { currentSeason } from '../../systems/bonuses.js';
 import { nextMidnight } from '../../systems/daily.js';
 import { h, btn, fmt } from '../dom.js';
 import { openSheet, toast } from '../overlays.js';
@@ -25,10 +26,11 @@ export function traderTab(s) {
         h('b', {}, TRADER_NAME),
         h('div', { class: 'speech small' }, `„${line(s)}“`),
         h('div', { class: 'small muted', style: { marginTop: '4px' } }, 'Neue Ware in ', h('b', { dataset: { countdown: nextMidnight(s.time) } }, '')))),
+    currentSeason(s)?.id === 'haendlerfest' && h('div', { class: 'card season-note small' }, '🎪 Händlerfest: mehr Waren und alles 25 % günstiger!'),
     t.offers.map((o, i) => {
       const info = offerInfo(o);
       const st = buyStatus(s, i);
-      return h('div', { class: `card offer ${o.sold ? 'sold' : ''}` },
+      return h('div', { class: `card offer ${o.sold ? 'sold' : ''} ${o.swap ? 'swap' : ''}` },
         h('div', { class: 'row' },
           h('span', { class: 'offer-icon' }, info.icon),
           h('div', { class: 'grow' },
@@ -36,13 +38,13 @@ export function traderTab(s) {
             h('div', { class: 'small muted' }, info.text)),
           o.sold
             ? h('span', { class: 'tag good' }, 'gekauft')
-            : btn(`${fmt(o.price)} 🪙`, (e) => {
+            : btn(costLabel(o), (e) => {
               const r = buyOffer(s, i);
               if (!r.ok) { toast(r.reason, 'warn'); return; }
               play('coin');
               confetti(e.clientX, e.clientY, 14);
             }, { cls: 'small', disabled: !st.ok, title: st.reason })),
-        !o.sold && !st.ok && st.reason !== 'Zu wenig Münzen' && h('div', { class: 'small muted', style: { marginTop: '4px' } }, st.reason));
+        !o.sold && !st.ok && !['Zu wenig Münzen', 'Zu wenig Vorräte', 'Material fehlt'].includes(st.reason) && h('div', { class: 'small muted', style: { marginTop: '4px' } }, st.reason));
     }),
     h('div', { class: 'btn-row' }, btn(`🔄 Neue Ware holen (${fmt(refreshCost(s))} 🪙)`, () => {
       const r = refreshOffers(s);

@@ -14,6 +14,7 @@ import { sendHelpers, defenders } from '../../systems/incidents.js';
 import { h, btn, costView, amountsView, fmtTime, bar } from '../dom.js';
 import { openSheet, pushView, popView, toast } from '../overlays.js';
 import { hunterRow, gearStatsText, matsView, progressBlock } from './common.js';
+import { researchView } from './research.js';
 
 export function openRoomSheet(uid) {
   openSheet(roomView(uid));
@@ -60,12 +61,15 @@ function kindBlock(s, room) {
       def.popCap && h('div', { class: 'row small muted' }, 'Betten', h('span', { class: 'right' }, `+${def.popCap * room.width * room.level}`)),
       h('div', { class: 'row small muted' }, 'Dauer pro Zyklus', h('span', { class: 'right' }, Number.isFinite(dur) ? fmtTime(dur) : 'niemand arbeitet')),
       progressBlock(room.ready ? 'Fertig – zum Ernten tippen' : 'Fortschritt', room.ready ? 1 : room.progress, { dataset: { roomProgress: room.uid } }),
-      room.blocked && h('div', { class: 'small', style: { color: 'var(--warn)' } }, `⚠ Zu wenig ${RESOURCES[room.blocked]?.name}.`),
+      room.blocked && h('div', { class: 'small', style: { color: 'var(--warn)' } }, room.blocked === 'beds'
+        ? '🛏️ Alle Betten belegt – es geht weiter, sobald du Quartiere vergrößerst oder ausbaust.'
+        : `⚠ Zu wenig ${RESOURCES[room.blocked]?.name}.`),
       room.ready && btn('🧺 Ernten', () => { collectRoom(s, room); popView(); openRoomSheet(room.uid); }, { cls: 'block' }));
   }
   if (def.kind === 'training') {
-    return h('div', { class: 'card small muted' },
-      `Trainiert ${STATS[def.stat].name} bis höchstens ${CONFIG.statMax}. Jeder weitere Punkt dauert länger. Höhere Stufen trainieren schneller.`);
+    return h('div', { class: 'card' },
+      h('div', { class: 'small muted' }, `Trainiert ${STATS[def.stat].name} bis höchstens ${CONFIG.statMax}. Jeder weitere Punkt dauert deutlich länger. Höhere Stufen trainieren schneller.`),
+      room.type === 'archive' && h('div', { class: 'btn-row' }, btn('📚 Forschung öffnen', () => pushView(researchView()), { cls: 'block' })));
   }
   if (def.kind === 'storage') {
     return h('div', { class: 'card' }, h('b', {}, 'Zusätzliches Lager'),
@@ -163,16 +167,23 @@ function pickerView(uid) {
       const room = getRoom(s, uid);
       if (!room) return null;
       const stat = ROOMS[room.type].stat;
+      // Untätige zuerst, dann Arbeitende, zuletzt Verhinderte; innerhalb jeweils nach passendem Wert.
+      const group = (x) => (!canWork(x) ? 2 : x.roomUid ? 1 : 0);
       const list = s.hunters
         .filter((x) => x.roomUid !== uid)
-        .sort((a, b) => (canWork(b) - canWork(a)) || (stat ? statValue(s, b, stat) - statValue(s, a, stat) : 0));
+        .sort((a, b) => group(a) - group(b) || (stat ? statValue(s, b, stat) - statValue(s, a, stat) : b.level - a.level));
       if (!list.length) return h('div', { class: 'card muted' }, 'Alle Jäger arbeiten bereits hier.');
+      const idle = list.filter((x) => group(x) === 0);
+      const row = (x) => hunterRow(s, x, {
+        highlight: stat, disabled: !canWork(x),
+        onClick: () => { if (fail(assignHunter(s, x.uid, uid))) popView(); },
+      });
       return h('div', {},
         stat && h('div', { class: 'small muted', style: { marginBottom: '8px' } }, `Sortiert nach ${STATS[stat].name}. Jäger mit hohem Wert arbeiten schneller – und sind zufriedener, wenn es ihr bester Wert ist.`),
-        list.map((x) => hunterRow(s, x, {
-          highlight: stat, disabled: !canWork(x),
-          onClick: () => { if (fail(assignHunter(s, x.uid, uid))) popView(); },
-        })));
+        h('div', { class: 'section-title' }, `Untätig (${idle.length})`),
+        idle.length ? idle.map(row) : h('div', { class: 'card muted small' }, 'Niemand ist untätig.'),
+        list.length > idle.length && h('div', { class: 'section-title' }, 'Arbeiten woanders'),
+        list.filter((x) => group(x) > 0).map(row));
     },
   };
 }

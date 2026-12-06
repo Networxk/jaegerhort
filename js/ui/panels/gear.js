@@ -23,7 +23,7 @@ export function gearView(uid) {
       const def = GEAR[g.id];
       const owner = equippedBy(s, g.uid);
       const plus = gearPlus(g);
-      const next = upgradeCost(g);
+      const next = upgradeCost(g, s);
       const status = upgradeGearStatus(s, g);
       const isWeapon = def.slot === 'weapon';
       const now = isWeapon ? gearAtk(g) : gearDef(g);

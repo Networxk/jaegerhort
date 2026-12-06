@@ -4,6 +4,7 @@ import { tickHunters } from '../systems/hunters.js';
 import { tickRooms } from '../systems/production.js';
 import { tickExpeditions } from '../systems/expeditions.js';
 import { tickExplorations } from '../systems/explore.js';
+import { tickResearch } from '../systems/research.js';
 import { tickIncident, maybeStartIncident } from '../systems/incidents.js';
 import { maybeTriggerEvent } from '../systems/events.js';
 import { setMuted } from './bus.js';
@@ -19,6 +20,7 @@ export function simulate(state, seconds, { offline = false } = {}) {
     tickRooms(state, dt);
     tickExpeditions(state);
     tickExplorations(state);
+    tickResearch(state, dt);
     if (!offline) {
       tickIncident(state, dt);
       maybeTriggerEvent(state, dt);

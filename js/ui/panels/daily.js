@@ -13,6 +13,8 @@ import { h, btn, bar, fmt } from '../dom.js';
 import { showModal, toast } from '../overlays.js';
 import { confetti } from '../fx.js';
 import { play } from '../sound.js';
+import { seasonInfo, claimSeasonGoal } from '../../systems/seasonal.js';
+import { nextSeason } from '../../systems/bonuses.js';
 
 // Kurzbeschreibung einer Belohnung, z. B. "150 🪙 · 1 🧪" oder "🎁 Jagdkiste".
 export function rewardLabel(state, reward, scaled = true) {
@@ -91,11 +93,53 @@ export function openChestUI(id) {
   });
 }
 
+// Zeitlich begrenztes Ereignis (oder Vorschau auf das nächste).
+export function seasonCard(s) {
+  const e = seasonInfo(s);
+  if (!e) {
+    const n = nextSeason(s);
+    return n && h('div', { class: 'card season-next row' },
+      h('span', { class: 'big-icon', style: { fontSize: '26px' } }, n.def.icon),
+      h('div', { class: 'grow' }, h('b', {}, `Nächstes Ereignis: ${n.def.name}`), h('div', { class: 'small muted' }, n.def.desc)),
+      h('div', { class: 'center small' }, h('div', { class: 'muted' }, 'in'), h('b', { dataset: { countdown: n.startsAt } }, '')));
+  }
+  return h('div', { class: `card season-card ${e.done && !e.claimed ? 'card-ready' : ''}` },
+    h('div', { class: 'row' },
+      h('span', { class: 'season-icon' }, e.def.icon),
+      h('div', { class: 'grow' }, h('div', { class: 'small season-kicker' }, 'Ereignis'), h('h3', { style: { margin: 0 } }, e.def.name)),
+      h('div', { class: 'center small' }, h('div', { class: 'muted' }, 'endet in'), h('b', { dataset: { countdown: e.endsAt } }, ''))),
+    h('p', { class: 'small', style: { margin: '6px 0' } }, e.def.desc),
+    h('div', { class: 'row small' }, h('b', { class: 'grow' }, `🎯 ${e.goal.text}`), h('span', { class: 'tag gold' }, rewardLabel(s, e.goal.reward, false))),
+    h('div', { class: 'row small', style: { marginTop: '6px' } }, h('div', { class: 'grow' }, bar(e.progress / e.goal.amount, e.done ? 'hp' : '')), h('span', {}, `${e.progress}/${e.goal.amount}`)),
+    e.claimed
+      ? h('div', { class: 'small muted', style: { marginTop: '4px' } }, '✅ Belohnung abgeholt')
+      : e.done && h('div', { class: 'btn-row' }, btn('Belohnung abholen', (ev) => {
+        const r = claimSeasonGoal(s);
+        if (!r.ok) toast(r.reason, 'warn'); else confetti(ev.clientX, ev.clientY);
+      })));
+}
+
+// Dialog, wenn ein Ereignis beginnt.
+export function showSeasonModal(e) {
+  showModal({
+    icon: e.def.icon,
+    iconClass: 'arrive',
+    title: `Ereignis: ${e.def.name}`,
+    text: e.def.desc,
+    body: h('div', { class: 'loot-list' },
+      h('div', { class: 'loot' }, `🎯 ${e.goal.text}`),
+      h('div', { class: 'loot' }, `🎁 ${rewardLabel(game.state, e.goal.reward, false)}`)),
+    actions: [{ label: 'Los geht’s!' }],
+    onShow: () => play('achievement'),
+  });
+}
+
 // Inhalt des Reiters „Täglich“ im Aufträge-Menü.
 export function dailyTab(s) {
   const missions = missionViews(s);
   const allDone = allMissionsClaimed(s);
   return h('div', {},
+    seasonCard(s),
     h('div', { class: 'card' },
       h('div', { class: 'row' }, h('h3', { class: 'grow' }, '🌅 Login-Bonus'), h('span', { class: 'tag gold' }, `Serie: ${s.daily.streak} Tag${s.daily.streak === 1 ? '' : 'e'}`)),
       loginCalendar(s),

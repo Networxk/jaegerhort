@@ -12,6 +12,7 @@ import { showExploreReturn, exploreReportView } from './panels/explore.js';
 import { bump, confetti, confettiAt, flash, banner } from './fx.js';
 import { play, unlockAudio } from './sound.js';
 import { applySettings } from './settings.js';
+import { RESEARCH } from '../data/research.js';
 import { showNewCompanion, companionView } from './panels/companions.js';
 import { claimableCount } from '../systems/quests.js';
 import { sendHelpers, defenders } from '../systems/incidents.js';
@@ -19,7 +20,9 @@ import { currentEvent, choiceAvailable, resolveEvent } from '../systems/events.j
 import { claimableDailyCount } from '../systems/daily.js';
 import { claimableAchievements } from '../systems/achievements.js';
 import { totalChests } from '../systems/chests.js';
-import { showLoginModal } from './panels/daily.js';
+import { showLoginModal, showSeasonModal } from './panels/daily.js';
+import { seasonClaimable } from '../systems/seasonal.js';
+import { openSpecCount } from '../systems/specs.js';
 import { h, amountsView, flyText, fmtDuration, bar } from './dom.js';
 import { toast, initSheet, refreshSheet, showModal, currentViewId, closeSheet, sheetOpen, pushView } from './overlays.js';
 import { updateLive } from './live.js';
@@ -97,6 +100,7 @@ export function initUI() {
   on('reset', () => { renderHud(); closeSheet(); });
   on('event', () => showPendingEvent());
   on('daily', () => showLoginModal());
+  on('season', (e) => showSeasonModal(e));
   on('exploreReport', (report) => showExploreReturn(report, () => {
     openHuntSheet('explore');
     pushView(exploreReportView(report.uid));
@@ -116,6 +120,10 @@ export function initUI() {
     flash('flash-red');
     bump(document.getElementById('village'), 'quake');
     banner({ icon: m.icon, title: 'Überfall!', sub: `${m.name} bricht durchs Jagdtor!`, kind: 'danger', ms: 2600 });
+  });
+  on('researchDone', ({ id, level }) => {
+    banner({ icon: RESEARCH[id].icon, title: 'Forschung abgeschlossen!', sub: `${RESEARCH[id].name} Stufe ${level}`, kind: 'gold' });
+    play('upgrade');
   });
   on('incidentWon', ({ monsterId, coins }) => {
     banner({ icon: '🛡️', title: 'Dorf verteidigt!', sub: `${MONSTERS[monsterId].name} vertrieben · +${coins} 🪙`, kind: 'victory' });
@@ -160,7 +168,8 @@ function updateBadges() {
     lastBadge[tab] = n;
   };
   set('hunt', unseenReports(s) + unseenExploreReports(s));
-  set('quests', claimableCount(s) + claimableDailyCount(s) + claimableAchievements(s));
+  set('hunters', openSpecCount(s));
+  set('quests', claimableCount(s) + claimableDailyCount(s) + claimableAchievements(s) + seasonClaimable(s));
   set('inventory', totalChests(s));
 }
 

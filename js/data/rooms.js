@@ -8,7 +8,7 @@
 //   consumes    Verbrauch pro Zyklus und Modul (optional)
 //   autoCollect Ertrag geht ohne Ernten direkt ins Lager (auch offline)
 //   cycleSec    Zyklusdauer bei voller Besetzung mit Wert 5
-//   trainSec    nur Training: Grundzeit pro Punkt (wird mit dem aktuellen Wert multipliziert)
+//   trainSec    nur Training: Grundzeit pro Punkt (× aktueller Wert ^ CONFIG.trainCurve)
 //   workersPerModule  optional, sonst CONFIG.workersPerModule
 //   mergeable   gleiche Räume nebeneinander verschmelzen zu größeren Räumen
 //   buildable   false = kann nicht gebaut/abgerissen werden
@@ -84,31 +84,31 @@ export const ROOMS = {
     cost: { coins: 500 }, upgradeCost: [{ coins: 900, ore: 60 }, { coins: 2500, ore: 150 }], unlockPop: 7,
   },
   arena: {
-    name: 'Kampfgrube', icon: '🥊', color: '#7f3535', kind: 'training', stat: 'STR', trainSec: 50,
+    name: 'Kampfgrube', icon: '🥊', color: '#7f3535', kind: 'training', stat: 'STR', trainSec: 150,
     desc: 'Trainiert Stärke.',
     mergeable: true, buildable: true, maxLevel: 3,
     cost: { coins: 400 }, upgradeCost: [{ coins: 800 }, { coins: 2000, ore: 60 }], unlockPop: 9,
   },
   climb: {
-    name: 'Kletterwand', icon: '🧗', color: '#47704f', kind: 'training', stat: 'DEX', trainSec: 50,
+    name: 'Kletterwand', icon: '🧗', color: '#47704f', kind: 'training', stat: 'DEX', trainSec: 150,
     desc: 'Trainiert Geschick.',
     mergeable: true, buildable: true, maxLevel: 3,
     cost: { coins: 450 }, upgradeCost: [{ coins: 800 }, { coins: 2000, ore: 60 }], unlockPop: 11,
   },
   trail: {
-    name: 'Ausdauerpfad', icon: '🏃', color: '#4f6380', kind: 'training', stat: 'END', trainSec: 50,
+    name: 'Ausdauerpfad', icon: '🏃', color: '#4f6380', kind: 'training', stat: 'END', trainSec: 150,
     desc: 'Trainiert Ausdauer – mehr Lebenspunkte und Schutz.',
     mergeable: true, buildable: true, maxLevel: 3,
     cost: { coins: 500 }, upgradeCost: [{ coins: 850 }, { coins: 2100, ore: 60 }], unlockPop: 13,
   },
   archive: {
-    name: 'Archiv', icon: '📚', color: '#434f80', kind: 'training', stat: 'INT', trainSec: 50,
-    desc: 'Trainiert Wissen.',
+    name: 'Archiv', icon: '📚', color: '#434f80', kind: 'training', stat: 'INT', trainSec: 150,
+    desc: 'Trainiert Wissen. Hier wird auch geforscht (Menü → Forschung): ein höheres Archiv forscht schneller und schaltet höhere Stufen frei.',
     mergeable: true, buildable: true, maxLevel: 3,
-    cost: { coins: 550 }, upgradeCost: [{ coins: 900 }, { coins: 2200, ore: 60 }], unlockPop: 15,
+    cost: { coins: 550 }, upgradeCost: [{ coins: 900 }, { coins: 2200, ore: 60 }], unlockPop: 10,
   },
   tavern: {
-    name: 'Taverne', icon: '🍺', color: '#8d6024', kind: 'training', stat: 'CHA', trainSec: 50,
+    name: 'Taverne', icon: '🍺', color: '#8d6024', kind: 'training', stat: 'CHA', trainSec: 150,
     desc: 'Trainiert Charisma.',
     mergeable: true, buildable: true, maxLevel: 3,
     cost: { coins: 600 }, upgradeCost: [{ coins: 950 }, { coins: 2300, ore: 60 }], unlockPop: 17,

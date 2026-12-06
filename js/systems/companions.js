@@ -4,6 +4,7 @@ import { CONFIG } from '../config.js';
 import { COMPANIONS, PET_NAMES } from '../data/companions.js';
 import { nextUid, pick, weightedPick } from '../core/state.js';
 import { emit } from '../core/bus.js';
+import { researchBonus } from './bonuses.js';
 
 const C = () => CONFIG.companions;
 
@@ -15,7 +16,7 @@ export const companionXpToNext = (level) => C().xpBase * level;
 // Bonus eines Jägers durch seinen Begleiter (0, wenn keiner).
 export function companionBonus(state, h, key) {
   const c = companionOf(state, h);
-  return c ? (COMPANIONS[c.id]?.bonus?.[key] || 0) * companionFactor(c) : 0;
+  return c ? (COMPANIONS[c.id]?.bonus?.[key] || 0) * companionFactor(c) * (1 + researchBonus(state, 'petPower')) : 0;
 }
 
 // Für Trupps: der beste Begleiter-Bonus zählt (z. B. Funde auf Erkundung).

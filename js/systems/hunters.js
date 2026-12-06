@@ -8,6 +8,7 @@ import { nextUid, getRoom, getHunter, roomCapacity, clamp, pick, randInt } from 
 import { population, populationCap } from './economy.js';
 import { companionBonus, companionOf } from './companions.js';
 import { gearAtk, gearDef } from './gear.js';
+import { bonus, specBonus } from './bonuses.js';
 import { emit } from '../core/bus.js';
 
 // ── Erzeugung ────────────────────────────────────────────
@@ -26,7 +27,7 @@ export function createHunter(state, { level = 1, statTotal = randInt(12, 17) } =
   const h = {
     uid: nextUid(state), name, avatar: pick(AVATARS), level, xp: 0, stats,
     hp: 0, morale: CONFIG.morale.start, roomUid: null, expUid: null,
-    down: false, weapon: null, armor: null, train: 0,
+    down: false, weapon: null, armor: null, train: 0, spec: null,
   };
   h.hp = maxHp(state, h);
   return h;
@@ -73,22 +74,22 @@ export const canWork = (h) => !h.expUid && !h.down;
 
 export function workPower(state, h, stat) {
   if (!h || !canWork(h)) return 0;
-  return statValue(state, h, stat) * moraleFactor(h);
+  return statValue(state, h, stat) * moraleFactor(h) * (1 + specBonus(h, 'work'));
 }
 
 export function maxHp(state, h) {
-  return Math.round(60 + h.level * 8 + statValue(state, h, 'END') * 6 + companionBonus(state, h, 'hp'));
+  return Math.round((60 + h.level * 8 + statValue(state, h, 'END') * 6 + companionBonus(state, h, 'hp')) * (1 + specBonus(h, 'hp')));
 }
 
 export function attackPower(state, h) {
   const w = gearOf(state, h.weapon);
-  return (w ? gearAtk(w) : 1) + statValue(state, h, 'STR') * 1.5 + statValue(state, h, 'DEX') + h.level * 1.5
-    + companionBonus(state, h, 'atk');
+  return ((w ? gearAtk(w) : 1) + statValue(state, h, 'STR') * 1.5 + statValue(state, h, 'DEX') + h.level * 1.5
+    + companionBonus(state, h, 'atk')) * (1 + specBonus(h, 'atk'));
 }
 
 export function defensePower(state, h) {
   const a = gearOf(state, h.armor);
-  return (a ? gearDef(a) : 0) + statValue(state, h, 'END') * 0.8 + companionBonus(state, h, 'def');
+  return ((a ? gearDef(a) : 0) + statValue(state, h, 'END') * 0.8 + companionBonus(state, h, 'def')) * (1 + specBonus(h, 'def'));
 }
 
 export const bestStat = (h) => STAT_ORDER.reduce((a, b) => (h.stats[b] > h.stats[a] ? b : a));
@@ -109,6 +110,9 @@ export function addXp(state, h, amount) {
     h.hp = Math.min(maxHp(state, h), h.hp + 8 * ups);
     emit('toast', { text: `⭐ ${h.name} erreicht Stufe ${h.level}!` });
     emit('levelup', { uid: h.uid, level: h.level });
+    if (h.level >= CONFIG.specs.unlockLevel && h.level - ups < CONFIG.specs.unlockLevel && !h.spec) {
+      emit('toast', { text: `✨ ${h.name} kann sich jetzt spezialisieren (Jäger → ${h.name}).` });
+    }
   }
   return ups;
 }
@@ -203,14 +207,16 @@ export function tickHunters(state, dt) {
     if (h.expUid) continue;
     const mh = maxHp(state, h);
     if (!hungry && h.hp < mh) {
-      let heal = mh * (CONFIG.hpRegenPctPerMin / 100) * min;
+      // Heilkunde (Forschung) und Kräuterkundige (doppelt so schnell) heilen besser.
+      let heal = mh * (CONFIG.hpRegenPctPerMin / 100) * min * (1 + bonus(state, 'heal')) * (1 + 2 * specBonus(h, 'heal'));
       // Kräuter im Lager beschleunigen die Heilung und werden dabei verbraucht.
       const H = CONFIG.herbHealing;
       if (state.resources.herbs > 0) {
+        const perHerb = H.hpPerHerb * (1 + bonus(state, 'heal'));
         const extra = Math.min(heal * (H.speed - 1), mh - h.hp - heal);
-        const herbs = Math.min(state.resources.herbs, Math.max(0, extra) / H.hpPerHerb);
+        const herbs = Math.min(state.resources.herbs, Math.max(0, extra) / perHerb);
         state.resources.herbs -= herbs;
-        heal += herbs * H.hpPerHerb;
+        heal += herbs * perHerb;
       }
       h.hp = Math.min(mh, h.hp + heal);
     }

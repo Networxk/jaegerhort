@@ -8,6 +8,8 @@ import { COMPANIONS } from '../../data/companions.js';
 import { companionOf } from '../../systems/companions.js';
 import { gearAtk, gearDef, gearName } from '../../systems/gear.js';
 import { ELEMENTS } from '../../data/elements.js';
+import { SPECS } from '../../data/specs.js';
+import { canChooseSpec } from '../../systems/specs.js';
 
 export function statsMini(state, hunter, highlight) {
   return h('div', { class: 'stats-mini' }, STAT_ORDER.map((s) =>
@@ -24,7 +26,11 @@ export function hunterRow(state, hunter, opts = {}) {
   const inner = [
     h('div', { class: 'avatar' }, hunter.avatar, pet && h('i', { class: 'pet-badge' }, COMPANIONS[pet.id].icon)),
     h('div', { class: 'grow' },
-      h('div', { class: 'row' }, h('b', { class: 'ellipsis' }, hunter.name), h('span', { class: 'muted small' }, `Stf. ${hunter.level}`), tag),
+      h('div', { class: 'row' }, h('b', { class: 'ellipsis' }, hunter.name),
+        h('span', { class: 'muted small' }, `Stf. ${hunter.level}`),
+        hunter.spec && h('span', { class: 'spec-icon', title: SPECS[hunter.spec]?.name }, SPECS[hunter.spec]?.icon),
+        canChooseSpec(hunter) && h('span', { class: 'tag gold tiny-tag' }, '✨ Spez.'),
+        tag),
       statsMini(state, hunter, opts.highlight),
       h('div', { class: 'bar hp', dataset: { hp: hunter.uid }, style: { marginTop: '4px' } },
         h('i', { style: { width: `${Math.round((hunter.hp / maxHp(state, hunter)) * 100)}%` } })),

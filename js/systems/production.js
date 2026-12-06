@@ -7,6 +7,7 @@ import { addResource, canAfford, pay, scaleCost, population, populationCap } fro
 import { workPower, moraleFactor, addXp, recruitHunter } from './hunters.js';
 import { tickCraft, collectCraft } from './crafting.js';
 import { emit } from '../core/bus.js';
+import { bonus } from './bonuses.js';
 
 export function roomWorkPower(state, room) {
   const stat = ROOMS[room.type].stat;
@@ -41,10 +42,11 @@ export function cycleRemaining(state, room) {
   return Number.isFinite(dur) ? (1 - room.progress) * dur : Infinity;
 }
 
+// Jeder Punkt dauert länger: Grundzeit × aktueller Wert ^ trainCurve (Wert 5 → 6 ≈ 1 h auf Stufe 1).
 export function trainDuration(state, room, h) {
   const def = ROOMS[room.type];
-  const speed = CONFIG.levelOutput[room.level - 1] ?? 1;
-  return def.trainSec * (h.stats[def.stat] + 1) / speed / moraleFactor(h);
+  const speed = (CONFIG.levelOutput[room.level - 1] ?? 1) * (1 + bonus(state, 'trainSpeed'));
+  return def.trainSec * Math.pow(Math.max(1, h.stats[def.stat]), CONFIG.trainCurve) / speed / moraleFactor(h);
 }
 
 // Fortschritt eines Raums für die Anzeige (0–1).
@@ -65,8 +67,24 @@ export function tickRooms(state, dt) {
   }
 }
 
+// Ertrag mit Boni aus Forschung und Ereignissen (Anwerben bleibt 1 Jäger).
+function boostedOutput(state, room) {
+  const out = cycleOutput(room);
+  const mult = 1 + bonus(state, 'production');
+  for (const res of Object.keys(out)) if (res !== 'recruit') out[res] = Math.round(out[res] * mult);
+  return out;
+}
+
 function tickProduction(state, room, dt) {
-  if (room.ready && ROOMS[room.type].autoCollect) collectRoom(state, room, { silent: true }); // ältere Spielstände
+  const def = ROOMS[room.type];
+  if (room.ready && def.autoCollect) collectRoom(state, room, { silent: true }); // ältere Spielstände
+  // Quartiere: Ohne freies Bett wartet niemand an der Tür – es geht weiter, sobald Platz ist.
+  if (def.produces?.recruit && population(state) >= populationCap(state)) {
+    if (room.ready?.recruit) { room.ready = null; room.progress = 1; }
+    room.blocked = 'beds';
+    return;
+  }
+  if (room.blocked === 'beds') room.blocked = null;
   if (room.ready) return;
   const dur = cycleDuration(state, room);
   if (!Number.isFinite(dur)) return;
@@ -80,7 +98,7 @@ function tickProduction(state, room, dt) {
   if (cons) pay(state, cons);
   room.blocked = null;
   room.progress = 0;
-  room.ready = cycleOutput(room);
+  room.ready = boostedOutput(state, room);
   if (ROOMS[room.type].autoCollect) {
     const got = collectRoom(state, room, { silent: true });
     if (got) emit('autoCollect', { roomUid: room.uid, got });

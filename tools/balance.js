@@ -19,6 +19,8 @@ import { openChest } from '../js/systems/chests.js';
 import { ACHIEVEMENTS } from '../js/data/achievements.js';
 import { claimAchievement } from '../js/systems/achievements.js';
 import { traderAvailable, traderState, buyOffer } from '../js/systems/trader.js';
+import { startResearch, researchStatus } from '../js/systems/research.js';
+import { RESEARCH } from '../js/data/research.js';
 
 const DAYS = Number(process.argv[2] || 30);
 const RUNS = Number(process.argv[3] || 3);
@@ -54,6 +56,7 @@ function manage(s, day) {
   if (!modules(s, 'trade')) wants.push('trade');
   if ((s.resources.herbs >= caps.herbs * 0.95 || s.resources.ore >= caps.ore * 0.95) && modules(s, 'storage') < population(s) / 6) wants.push('storage');
   if (population(s) >= 7 && !modules(s, 'infirmary')) wants.push('infirmary');
+  if (population(s) >= 10 && !modules(s, 'archive')) wants.push('archive');
   if (modules(s, 'trade') < population(s) / 6) wants.push('trade');
   if (modules(s, 'mine') < population(s) / 8) wants.push('mine');
   for (const type of wants) {
@@ -71,7 +74,7 @@ function manage(s, day) {
   }
   // Überschuss: irgendwas ausbauen
   if (s.resources.coins > 2500) {
-    const r = s.rooms.find((x) => ROOMS[x.type].kind === 'production' && upgradeStatus(s, x).ok);
+    const r = s.rooms.find((x) => (ROOMS[x.type].kind === 'production' || x.type === 'archive') && upgradeStatus(s, x).ok);
     if (r) upgradeRoom(s, r);
   }
 }
@@ -104,6 +107,15 @@ function explore(s, hours) {
 }
 
 // Kauft beim Händler, was er sich bequem leisten kann (dreifacher Preis auf dem Konto).
+// Forscht, sobald er sich das Projekt doppelt leisten kann.
+function research(s) {
+  if (s.research?.active) return;
+  for (const id of Object.keys(RESEARCH)) {
+    const st = researchStatus(s, id);
+    if (st.ok && (st.cost.coins || 0) * 2 < s.resources.coins) { startResearch(s, id); return; }
+  }
+}
+
 function shop(s) {
   if (!traderAvailable(s)) return;
   traderState(s).offers.forEach((o, i) => { if (!o.sold && s.resources.coins > o.price * 3) buyOffer(s, i); });
@@ -140,7 +152,7 @@ function runOnce() {
         if (t % 120 === 0) collectAll(s); // ernten alle 2 Minuten
         autoAssign(s);
         claimAll(s);
-        if (t % 300 === 0) { manage(s, d); shop(s); }
+        if (t % 300 === 0) { manage(s, d); shop(s); research(s); }
         limitPop(s, Math.min(8 + Math.floor(d * 0.8), 32));
         hunt(s);
         if (t === 0) explore(s, nextHour - hour);

@@ -1,6 +1,7 @@
 // Ressourcen, Lagerlimits, Kosten und Bevölkerung.
 import { CONFIG } from '../config.js';
 import { ROOMS } from '../data/rooms.js';
+import { researchBonus } from './bonuses.js';
 
 export function resourceCaps(state) {
   const caps = { ...CONFIG.baseCaps };
@@ -9,6 +10,8 @@ export function resourceCaps(state) {
     if (!def.caps) continue;
     for (const [res, v] of Object.entries(def.caps)) caps[res] = (caps[res] || 0) + v * room.width * room.level;
   }
+  const extra = 1 + researchBonus(state, 'storage'); // Forschung „Vorratshaltung“
+  if (extra > 1) for (const res of Object.keys(caps)) caps[res] = Math.round(caps[res] * extra);
   return caps;
 }
 

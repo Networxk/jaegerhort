@@ -59,6 +59,9 @@ Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gib
 - **Jäger zuweisen:** Raum antippen → „Jäger zuweisen“. Jeder Raum nutzt einen Wert (Stärke, Geschick, Ausdauer, Wissen, Charisma). Je höher der Wert, desto schneller die Arbeit.
 - **Ernten:** Ist ein Raum fertig, erscheint eine Blase. Antippen sammelt den Ertrag ein. Stehen mehrere bereit, erntet der Korb unten rechts alles auf einmal. Ausnahme: Die **Garküche liefert Proviant von selbst** ins Lager, auch wenn die App zu ist. Faustregel: etwa 1 Küchen-Stufe (Module × Ausbaustufe) pro 3 Jäger.
 - **Kräuter:** Verletzte Jäger heilen im Dorf doppelt so schnell, solange Kräuter im Lager sind, und verbrauchen sie dabei. Das Lazarett braut daraus Heiltränke.
+- **Zeitlich begrenzte Ereignisse** (nach echtem Kalender): Großjagd 🎯 (+50 % Jagdmünzen, Extrabeute), Erntefest 🌾 (+40 % Ertrag), Händlerfest 🎪 (mehr Waren, −25 %), Nebelzeit 🌫️ (mehr Funde, Jungtiere ×3), alle 14 Tage Blutmond 🌕 (Veteranen lohnen mehr, mehr Überfälle). Jedes Ereignis hat ein Ziel mit Belohnung (📜 Aufträge → Täglich). Ein Hinweis oben links auf dem Dorfbild zeigt das laufende Ereignis mit Restzeit.
+- **Spezialisierung** ab Jäger-Stufe 10 (Jäger → Jäger antippen): Klingenmeister, Wächter, Anführer (ganzer Trupp stärker), Fallensteller (mehr Beute), Kräuterkundiger (bessere Tränke), Fährtensucher (Erkundung), Meisterhandwerker (Arbeit in Räumen). Erste Wahl kostenlos, Wechsel kostet Münzen.
+- **Forschung im Archiv** (Menü → Forschung oder Archiv antippen): 9 Projekte mit je 3 Stufen, z. B. mehr Lager, mehr Ertrag, schnelleres Training, bessere Heilung, mehr Jagdbeute. Läuft in Echtzeit, auch offline. Stufe n braucht Archiv-Stufe n; ein höheres Archiv forscht schneller.
 - **Weltkarte** (🏹 Jagd → „🗺️ Karte“, öffnet sich zuerst): Pergament-Karte mit dem Dorf und den 8 Gebieten entlang eines Pfads. Gesperrte Gebiete liegen im Nebel, das nächste neue pulsiert. Laufende Jagden und Erkundungen laufen live über die Karte (hin, Kampf ⚔️ bzw. Suche 🔍 vor Ort, zurück). Antippen eines Gebiets → Jagen oder Erkunden.
 - **Jagd:** Monster wählen, bis zu 4 Jäger und Heiltränke mitgeben, Erfolgschance prüfen, losschicken. Jagden laufen in Echtzeit weiter, auch wenn die App zu ist.
 - **Schmiede:** Aus Monster-Materialien Waffen und Rüstungen herstellen und im Jäger-Menü anlegen.
@@ -95,6 +98,9 @@ Alle Inhalte stehen als Daten in `js/data/`. Für neue Inhalte braucht es meist 
 | Auftrag | `js/data/quests.js` | `type`, `target`, `amount`, `reward` |
 | Tagesmission / Login-Belohnung | `js/data/daily.js` | Eintrag in `MISSION_POOL` bzw. `LOGIN_REWARDS` |
 | Beutekiste | `js/data/chests.js` | Beutetabelle mit `kind` und Gewicht `w` |
+| Ereignis | `js/data/seasonal.js` | `bonus`, `goal`; Ablauf in `SEASON_CYCLE` |
+| Spezialisierung | `js/data/specs.js` | `bonus` (atk, def, hp, partyAtk, heal, work, …) |
+| Forschungsprojekt | `js/data/research.js` | `bonus` je Stufe, `cost`, `hours` |
 | Element | `js/data/elements.js` | Name, Symbol; Monster: `element`, `weak`; Waffen/Rüstungen: `element` |
 | Händler-Angebot | `js/data/trader.js` | `kind`, Gewicht `w`, Menge `qty`, Preis, `minTier` |
 | Verbessern (Kosten, Stufen) | `js/config.js` → `gearUpgrade` | Prozent pro Stufe, Schmiede-Stufe, Kostenanteil |

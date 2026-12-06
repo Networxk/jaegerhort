@@ -3,9 +3,9 @@
 
 export const CONFIG = {
   gameTitle: 'Jägerhort',
-  version: '0.10',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
+  version: '0.11',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
   saveKey: 'jaegerhort-save',
-  saveVersion: 6,
+  saveVersion: 7,
   autosaveSec: 10,
   offlineMaxHours: 8,     // so viel Abwesenheit wird maximal nachgerechnet
   offlineStepSec: 5,      // Schrittweite der Nachberechnung
@@ -33,6 +33,7 @@ export const CONFIG = {
 
   // Jäger
   statMax: 10,
+  trainCurve: 2,                // Trainingszeit wächst mit dem Quadrat des aktuellen Werts
   maxLevel: 50,
   xpBase: 25,
   xpExponent: 1.5,
@@ -54,6 +55,19 @@ export const CONFIG = {
     previewRuns: 200,           // Simulationen für die Erfolgschance
   },
 
+  // Spezialisierung (data/specs.js)
+  specs: {
+    unlockLevel: 10,      // ab dieser Jäger-Stufe wählbar
+    respecPerLevel: 150,  // Wechseln kostet Münzen × Stufe
+  },
+
+  // Forschung im Archiv (data/research.js)
+  research: {
+    maxLevel: 3,
+    costGrowth: 1.8,      // Kosten je Stufe × 1,8
+    timeGrowth: 2,        // Dauer je Stufe × 2
+  },
+
   // Elemente (data/elements.js)
   elements: {
     weakMult: 1.3,      // Waffe trifft die Schwäche des Monsters
@@ -72,7 +86,7 @@ export const CONFIG = {
 
   // Fahrender Händler (Angebote in data/trader.js)
   trader: {
-    offers: 5,                        // Angebote pro Tag
+    offers: 6,                        // Angebote pro Tag
     refreshBase: 150,                 // Kosten für neue Ware (steigt mit jedem Mal am selben Tag)
   },
 
@@ -119,7 +133,8 @@ export const CONFIG = {
     xpBase: 30,                 // Erfahrung bis zur nächsten Stufe = xpBase × Stufe
     xpPerHunt: 15,              // je erfolgreicher Jagd (gescheitert: die Hälfte)
     xpPerExploreHour: 20,       // je Stunde Erkundung
-    findWeight: 0.35,           // Gewicht „Jungtier gefunden“ auf Erkundungen (siehe EXPLORE_FINDS)
+    findWeight: 1.1,            // Gewicht „Jungtier gefunden“ auf Erkundungen (≈ jede 3.–4. Stunden-Erkundung)
+    huntChance: 0.06,           // Chance je erfolgreicher Jagd, dass ein Jungtier mitkommt
   },
 
   quests: { activeCount: 3 },

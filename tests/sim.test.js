@@ -31,12 +31,19 @@ import { addCompanion, assignCompanion, companionOf, companionGainXp, releaseCom
 import { applyEffects } from '../js/systems/effects.js';
 import { monsterStats, vetUnlocked, resolveHunt, repeatHuntPlan, repeatHunt } from '../js/systems/expeditions.js';
 import { sellSurplus } from '../js/systems/inventory.js';
+import { trainDuration } from '../js/systems/production.js';
+import { populationCap, resourceCaps } from '../js/systems/economy.js';
+import { SEASONAL } from '../js/data/seasonal.js';
+import { seasonIdForDay, bonus, researchLevel } from '../js/systems/bonuses.js';
+import { seasonInfo, claimSeasonGoal, checkSeason } from '../js/systems/seasonal.js';
+import { chooseSpec } from '../js/systems/specs.js';
+import { startResearch, cancelResearch } from '../js/systems/research.js';
 import { regionOrder, regionOfMonster, routePoints, pointAlong, huntTravel, exploreTravel, VILLAGE_POS } from '../js/systems/worldmap.js';
 import { upgradeGear, gearAtk } from '../js/systems/gear.js';
 import { ELEMENTS } from '../js/data/elements.js';
 import { elementMult, armorMult } from '../js/systems/elements.js';
 import { addGear, equip, gearValue } from '../js/systems/inventory.js';
-import { traderState, buyOffer, refreshOffers, refreshCost, generateOffers, offerInfo } from '../js/systems/trader.js';
+import { traderState, buyOffer, refreshOffers, refreshCost, generateOffers, offerInfo, costLabel } from '../js/systems/trader.js';
 import { ACHIEVEMENTS } from '../js/data/achievements.js';
 import { ACHIEVEMENT_TYPES, checkAchievements, claimAchievement, claimableAchievements } from '../js/systems/achievements.js';
 
@@ -489,8 +496,8 @@ test('Händler: Angebote, Kaufen, neue Ware', () => {
   buildRoom(s, 'trade', 2, 0);
   const t = traderState(s);
   assert.equal(t.offers.length, CONFIG.trader.offers);
-  for (const o of t.offers) assert.ok(o.price > 0 && offerInfo(o).name, `Angebot ${o.kind}`);
-  const idx = t.offers.findIndex((o) => !['potions', 'resource'].includes(o.kind));
+  for (const o of t.offers) assert.ok(costLabel(o) && offerInfo(o).name, `Angebot ${o.kind}`);
+  const idx = t.offers.findIndex((o) => ['mats', 'rareMat', 'chest', 'companion', 'gear'].includes(o.kind));
   const coins = s.resources.coins;
   assert.ok(buyOffer(s, idx).ok);
   assert.ok(s.resources.coins < coins);
@@ -506,7 +513,10 @@ test('Händler: Angebote, Kaufen, neue Ware', () => {
   s.stats.hunts = Object.fromEntries(Object.keys(MONSTERS).map((id) => [id, 1]));
   const kinds = new Set();
   for (let i = 0; i < 60; i++) for (const o of generateOffers(s)) kinds.add(o.kind);
-  for (const k of ['mats', 'rareMat', 'chest', 'potions', 'resource', 'companion', 'gear']) assert.ok(kinds.has(k), `Art ${k} kommt vor`);
+  for (const k of ['mats', 'rareMat', 'chest', 'potions', 'resource', 'companion', 'gear', 'swapRare', 'swapMats', 'swapPotions', 'swapChest', 'swapPet']) assert.ok(kinds.has(k), `Art ${k} kommt vor`);
+  // Tauschhandel bezahlt mit Material statt Münzen
+  const swap = generateOffers(s).concat(...Array.from({ length: 30 }, () => generateOffers(s))).find((o) => o.kind === 'swapRare');
+  assert.ok(swap && swap.cost.mats && !swap.cost.res, 'Tausch kostet Material');
 });
 
 test('Elemente: Daten stimmig, jede Schwäche hat eine Waffe', () => {
@@ -596,6 +606,116 @@ test('Weltkarte: Lage, Pfad, Position der Trupps', () => {
   const ex = { startedAt: 0, endsAt: 3600e3, returning: false };
   assert.equal(exploreTravel(ex, 1800e3).phase, 'search');
   assert.equal(exploreTravel({ ...ex, returning: true, returnFrom: 1800e3, returnAt: 1900e3 }, 1850e3).phase, 'back');
+});
+
+test('Training: jeder Punkt dauert spürbar länger', () => {
+  const s = createNewGame(0);
+  s.resources.coins = 99999;
+  while (s.hunters.length < ROOMS.arena.unlockPop) s.hunters.push(createHunter(s));
+  const arena = buildRoom(s, 'arena', 2, 0).room;
+  const h = s.hunters[0];
+  h.morale = 100;
+  h.stats.STR = 3; const t3 = trainDuration(s, arena, h);
+  h.stats.STR = 8; const t8 = trainDuration(s, arena, h);
+  console.log(`    Stärke 3→4: ${Math.round(t3 / 60)} min, 8→9: ${(t8 / 3600).toFixed(1)} h (Stufe 1, volle Stimmung)`);
+  assert.ok(t3 > 15 * 60, 'nicht mehr in Minuten');
+  assert.ok(t8 > 1.5 * 3600, 'hohe Werte brauchen Stunden');
+  assert.ok(t8 / t3 > 6, 'quadratisch steigend');
+});
+
+test('Quartiere: bei vollen Betten keine wartenden Bewohner', () => {
+  const s = createNewGame(0);
+  const q = s.rooms.find((r) => r.type === 'quarters');
+  while (s.hunters.length < populationCap(s)) s.hunters.push(createHunter(s));
+  for (const h of s.hunters.slice(0, 2)) assignHunter(s, h.uid, q.uid);
+  q.ready = { recruit: 1 };
+  simulate(s, 600);
+  assert.equal(q.ready, null, 'keine Blase bei vollen Betten');
+  assert.equal(q.blocked, 'beds');
+  s.hunters.pop(); // ein Bett wird frei
+  simulate(s, 5);
+  assert.ok(q.ready?.recruit, 'sofort wieder bereit, wenn Platz ist');
+});
+
+test('Begleiter: realistisch häufig auf Erkundungen und Jagden', () => {
+  let trips = 0; let pets = 0;
+  for (let i = 0; i < 40; i++) {
+    const s = createNewGame(0);
+    startExploration(s, 'fluesterwald', [s.hunters[0].uid], 3600);
+    simulate(s, 3602);
+    trips += 1; pets += s.companions.length;
+  }
+  console.log(`    Jungtier nach 1-h-Erkundung: ${Math.round((pets / trips) * 100)} %`);
+  assert.ok(pets / trips > 0.12, 'mindestens jede 8. Stunden-Erkundung');
+  const s = createNewGame(0);
+  for (const h of s.hunters) { h.level = 20; h.hp = maxHp(s, h); }
+  let got = 0;
+  for (let i = 0; i < 150; i++) {
+    const r = startHunt(s, 'dornenhauer', s.hunters.slice(0, 3).map((h) => h.uid), 0);
+    const rep = resolveHunt(s, r.exp);
+    if (rep.pet) got++;
+    for (const h of s.hunters) { h.down = false; h.hp = maxHp(s, h); }
+  }
+  assert.ok(got > 0, `Jungtiere nach Jagden: ${got} von 150`);
+});
+
+test('Ereignisse: Kalender, Boni, Ziel und Belohnung', () => {
+  const kinds = new Set();
+  for (let d = 0; d < 30; d++) { const id = seasonIdForDay(20000 + d); if (id) { kinds.add(id); assert.ok(SEASONAL[id], id); } }
+  for (const id of Object.keys(SEASONAL)) assert.ok(kinds.has(id), `${id} kommt in 30 Tagen vor`);
+  for (const [id, e] of Object.entries(SEASONAL)) assert.ok(QUEST_TYPES[e.goal.type] || ACHIEVEMENT_TYPES[e.goal.type], `${id}: Zieltyp`);
+  // Einen Großjagd-Tag finden und Boni prüfen
+  let day = 20000; while (seasonIdForDay(day) !== 'grossjagd') day++;
+  const s = createNewGame(day * 864e5 + 12 * 3600e3 - new Date(day * 864e5).getTimezoneOffset() * 60e3);
+  const e = seasonInfo(s);
+  assert.equal(e?.id, 'grossjagd');
+  assert.ok(bonus(s, 'huntCoins') >= 0.5);
+  assert.equal(claimSeasonGoal(s).ok, false, 'Ziel noch offen');
+  s.stats.huntsTotal += e.goal.amount;
+  const coins = s.resources.coins;
+  assert.ok(claimSeasonGoal(s).ok);
+  assert.ok(s.resources.coins > coins);
+  assert.equal(claimSeasonGoal(s).ok, false, 'nur einmal');
+  assert.ok(checkSeason(s), 'meldet sich einmal');
+  assert.equal(checkSeason(s), null);
+});
+
+test('Spezialisierung: ab Stufe 10, Boni wirken, Wechsel kostet', () => {
+  const s = createNewGame(0);
+  const h = s.hunters[0];
+  assert.equal(chooseSpec(s, h.uid, 'klinge').ok, false, 'zu niedrige Stufe');
+  h.level = CONFIG.specs.unlockLevel;
+  const atk = attackPower(s, h);
+  assert.ok(chooseSpec(s, h.uid, 'klinge').ok, 'erste Wahl kostenlos');
+  assert.ok(Math.abs(attackPower(s, h) - atk * 1.2) < 0.01, '+20 % Angriff');
+  s.resources.coins = 0;
+  assert.equal(chooseSpec(s, h.uid, 'waechter').reason, 'Zu wenig Münzen');
+  s.resources.coins = 99999;
+  const def = defensePower(s, h);
+  assert.ok(chooseSpec(s, h.uid, 'waechter').ok);
+  assert.ok(defensePower(s, h) > def);
+  // Anführer stärkt den ganzen Trupp
+  const [a, b] = s.hunters.slice(1, 3);
+  const before = fightersFor(s, [a.uid, b.uid])[1].atk;
+  a.level = 10; chooseSpec(s, a.uid, 'anfuehrer');
+  assert.ok(fightersFor(s, [a.uid, b.uid])[1].atk > before, 'Aura wirkt auf andere');
+});
+
+test('Forschung: Archiv nötig, läuft offline, Boni wirken', () => {
+  const s = createNewGame(0);
+  s.resources.coins = 99999; s.resources.ore = 999; s.resources.herbs = 999; s.resources.food = 999;
+  assert.equal(startResearch(s, 'vorrat').reason, 'Erst ein Archiv bauen');
+  while (s.hunters.length < ROOMS.archive.unlockPop) s.hunters.push(createHunter(s));
+  const arch = buildRoom(s, 'archive', 2, 0);
+  assert.ok(arch.ok, arch.reason);
+  const cap = resourceCaps(s).food;
+  assert.ok(startResearch(s, 'vorrat').ok);
+  assert.equal(startResearch(s, 'ackerbau').reason, 'Es wird schon geforscht');
+  catchUp(s, s.time + 2 * 3600e3);
+  assert.equal(researchLevel(s, 'vorrat'), 1, 'offline fertig geworden');
+  assert.ok(resourceCaps(s).food > cap, 'mehr Lagerplatz');
+  assert.ok(startResearch(s, 'vorrat').reason.includes('Archiv Stufe 2'), 'Stufe 2 braucht Archiv 2');
+  assert.ok(cancelResearch(s).ok === false);
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);

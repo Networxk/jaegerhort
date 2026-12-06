@@ -78,6 +78,13 @@ Stand: 2026-12-03
 - Geometrie rein in `js/systems/worldmap.js` (getestet), Lage pro Gebiet in `data/regions.js → map`
 - 35 Logiktests bestehen; im Browser in iPhone-Größe geprüft
 
+## v0.11 (2026-12-06)
+- Rückmeldungen umgesetzt: Training quadratisch langsamer (trainSec 150 × Wert², 3→4 ≈ 18 min, 8→9 ≈ 2 h); Begleiter häufiger (Erkundung ~33 % je 1 h, 6 % je Jagd, mehr in Kisten/Händler); Quartiere werben bei vollen Betten nicht mehr an (keine wartende Blase); Zuweisen: Untätige zuerst; Jagd/Erkundung: Chance und Start als feste Leiste oben; Händler: mehr Kisten/Jungtiere/Ausrüstung, Tauschhandel (Material/Vorräte statt Münzen), 6 Angebote
+- Einführung beim Start: vom Nutzer nicht gewünscht
+- Neu: zeitlich begrenzte Ereignisse (Kalender, Boni, Ziel), Spezialisierung ab Stufe 10 (7 Richtungen), Forschung im Archiv (9 Projekte × 3 Stufen, Archiv ab 10 Einwohnern)
+- Zentrale Boni in `js/systems/bonuses.js`; Spielstand-Version 7; 6 neue Erfolge; Version 0.11
+- 41 Logiktests bestehen (15 Läufe); Simulation: Forschung senkt Münzberg an Tag 10 von ~71k auf ~27k
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)
@@ -94,7 +101,7 @@ Stand: 2026-12-03
 - Auf echtem iPhone testen (über WLAN oder GitHub Pages)
 - Balancing über längere Spielzeit prüfen (vor allem Stufe 4–8 und Münzen)
 - Veteranen-Balance auf echtem Spielstand prüfen (Erfolgschance mit Ausrüstung/Begleitern)
-- Nächste Kandidaten: zeitlich begrenzte Ereignisse, Spezialisierung ab Jäger-Stufe 10, Einführung beim ersten Start, Forschung im Archiv, Neue Ära (Neustart mit Dauerbonus)
+- Nächste Kandidaten: Neue Ära (Neustart mit Dauerbonus), eigene Ereignis-Monster
 - Töne auf dem iPhone anhören (Lautstärke, Stummschalter)
 - Animationen auf echtem iPhone prüfen (Flüssigkeit, Akku); in der Desktop-Vorschau nur eingeschränkt sichtbar
 - Sound und Musik
