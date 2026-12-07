@@ -12,7 +12,7 @@ import { ELEMENTS } from '../../data/elements.js';
 import { getHunter } from '../../core/state.js';
 import {
   regionList, regionUnlocked, explorePreview, exploreStatus, startExploration,
-  recallExploration, getExploration, partyOf, lootSummary,
+  recallExploration, getExploration, partyOf, lootSummary, unseenExploreReports, markExploreReportsSeen,
 } from '../../systems/explore.js';
 import { canWork, maxHp, attackPower } from '../../systems/hunters.js';
 import { h, btn, fmtDuration, fmtTime } from '../dom.js';
@@ -75,8 +75,10 @@ export function exploreTab(s) {
   return [
     s.explorations.length > 0 && h('div', { class: 'section-title' }, 'Unterwegs'),
     s.explorations.map((exp) => exploreCard(s, exp)),
-    s.exploreReports.length > 0 && h('div', { class: 'section-title' }, 'Heimgekehrt'),
-    s.exploreReports.slice(0, 5).map((r) => h('button', {
+    s.exploreReports.length > 0 && h('div', { class: 'row', style: { margin: '14px 2px 6px' } },
+      h('span', { class: 'section-title grow', style: { margin: 0 } }, 'Heimgekehrt'),
+      unseenExploreReports(s) > 0 && btn(`✓ Alle gelesen (${unseenExploreReports(s)})`, () => markExploreReportsSeen(s), { cls: 'secondary small' })),
+    s.exploreReports.filter((r, i) => i < 5 || !r.seen).map((r) => h('button', {
       class: `list-item ${r.seen ? '' : 'selected'}`, onClick: () => pushView(exploreReportView(r.uid)),
     },
     h('div', { class: 'avatar' }, REGIONS[r.regionId]?.icon),

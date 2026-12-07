@@ -93,6 +93,14 @@ Stand: 2026-12-03
 - 6 neue Erfolge (Trophäensammler, Bossbezwinger); Version 0.12; 43 Logiktests bestehen (15 Läufe)
 - Nicht geprüft: Bosskampf-Bedienung auf dem echten iPhone (Tipp-Timing, Größe der Knöpfe); im Browser per Skript mit echten Tipp-Ereignissen durchgespielt (Wertung S)
 
+## v0.13 (2026-12-07)
+- Fehler behoben: Jagd-/Erkundungszähler blieb hängen, wenn mehr als 5 Berichte ungelesen waren (Liste zeigte nur 5) → alle ungelesenen sichtbar, „✓ Alle gelesen“
+- Zufalls-Händler am Tor: 7 Varianten (Erz, Tränke, Proviant, Tausch, Kiste, Waldkatze, Material) statt immer Erz
+- Wischen/‹ › zwischen Jägern in den Jäger-Details (Reihenfolge = Sortierung)
+- Räume verschieben (kostenlos, breite Räume, Verschmelzen, Tor fest)
+- Raumgrafiken: 15 SVG-Szenen (je Modul), animiert (Feuer, Dampf nur bei Arbeit, Glut, Kerzen, Glitzern)
+- 46 Logiktests bestehen (10 Läufe); im Browser alle Szenen, Verschieben, Wischen und „Alle gelesen“ geprüft; Version 0.13
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)
@@ -109,7 +117,7 @@ Stand: 2026-12-03
 - Auf echtem iPhone testen (über WLAN oder GitHub Pages)
 - Balancing über längere Spielzeit prüfen (vor allem Stufe 4–8 und Münzen)
 - Veteranen-Balance auf echtem Spielstand prüfen (Erfolgschance mit Ausrüstung/Begleitern)
-- Nächste Kandidaten: Rauminnenräume als SVG-Grafik (Schmiede, Garküche, Mine …), eigene Ereignis-Monster
+- Nächste Kandidaten: Jäger als eigene Figuren (statt Emoji), Dorf-Hintergrund/Felsstruktur als Grafik, eigene Ereignis-Monster
 - Neue Ära (Neustart mit Dauerbonus): zurückgestellt, Nutzer entscheidet später, ob sie überhaupt kommt
 - Töne auf dem iPhone anhören (Lautstärke, Stummschalter)
 - Animationen auf echtem iPhone prüfen (Flüssigkeit, Akku); in der Desktop-Vorschau nur eingeschränkt sichtbar

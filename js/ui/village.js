@@ -8,7 +8,7 @@ import { MONSTERS } from '../data/monsters.js';
 import { getRoom, getHunter, roomAt, roomCapacity } from '../core/state.js';
 import { on } from '../core/bus.js';
 import { collectRoom, collectAll } from '../systems/production.js';
-import { digStatus, digFloor } from '../systems/rooms.js';
+import { digStatus, digFloor, canMoveTo, moveRoom } from '../systems/rooms.js';
 import { canWork } from '../systems/hunters.js';
 import { companionOf } from '../systems/companions.js';
 import { COMPANIONS } from '../data/companions.js';
@@ -22,12 +22,34 @@ import { openRoomSheet } from './panels/room.js';
 import { openBuildSheet } from './panels/build.js';
 import { openHuntSheet } from './panels/hunt.js';
 import { openTraderSheet } from './panels/trader.js';
+import { roomArtHtml, hasRoomArt } from './roomart.js';
 import { traderAvailable, traderState } from '../systems/trader.js';
 import { trophiesOf, trophyCount, trophyTotal } from '../systems/trophies.js';
 import { currentSeason } from '../systems/bonuses.js';
 import { openQuestsTab } from './panels/quests.js';
 
 const roomEls = new Map();
+let moving = null; // uid des Raums, der gerade verschoben wird
+let moveBar = null;
+
+// Verschiebe-Modus: freie, passende Plätze leuchten; ein Tipp setzt den Raum dort ab.
+export function startMove(uid) {
+  moving = uid;
+  const room = getRoom(game.state, uid);
+  moveBar?.remove();
+  moveBar = h('div', { class: 'move-bar' },
+    h('span', { class: 'grow' }, `↔️ Neuen Platz für ${ROOMS[room.type].icon} ${ROOMS[room.type].name} wählen`),
+    h('button', { class: 'btn secondary small', onClick: () => stopMove() }, 'Abbrechen'));
+  document.body.append(moveBar);
+  renderVillage();
+}
+
+function stopMove() {
+  moving = null;
+  moveBar?.remove();
+  moveBar = null;
+  renderVillage();
+}
 const prevRooms = new Map(); // Stand der letzten Darstellung: erkennt neue Räume, Ausbauten, neue Arbeiter
 let firstRender = true;
 
@@ -142,10 +164,17 @@ export function renderVillage() {
       if (room) {
         if (room.slot === slot) row.append(renderRoom(room));
       } else {
+        const target = moving && canMoveTo(s, getRoom(s, moving), f, slot);
         row.append(h('button', {
-          class: 'slot-empty', style: { gridColumn: `${slot + 2}` }, 'aria-label': 'Bauen',
-          onClick: () => openBuildSheet(f, slot),
-        }, '+'));
+          class: `slot-empty ${moving ? (target ? 'move-ok' : 'move-no') : ''}`, style: { gridColumn: `${slot + 2}` }, 'aria-label': moving ? 'Hierher verschieben' : 'Bauen',
+          onClick: () => {
+            if (!moving) { openBuildSheet(f, slot); return; }
+            if (!target) { toast('Hier ist nicht genug Platz.', 'warn'); return; }
+            const r = moveRoom(game.state, moving, f, slot);
+            if (!r.ok) toast(r.reason, 'warn');
+            stopMove();
+          },
+        }, moving ? (target ? '⤵' : '') : '+'));
       }
     }
     floors.push(row);
@@ -198,15 +227,18 @@ function renderRoom(room) {
   const bubble = h('div', { class: 'bubble hidden', role: 'button', 'aria-label': 'Ernten' });
   const note = h('div', { class: 'room-note' }, roomNote(room, workers));
   const el = h('button', {
-    class: `room ${inc ? 'incident' : ''} ${isNew ? 'room-new' : ''} ${grown ? 'room-up' : ''}`,
+    class: `room ${inc ? 'incident' : ''} ${isNew ? 'room-new' : ''} ${grown ? 'room-up' : ''} ${moving === room.uid ? 'moving' : ''}`,
     style: { '--c': def.color, gridColumn: `${room.slot + 2} / span ${room.width}` },
-    dataset: { uid: room.uid },
+    dataset: { uid: room.uid, kind: room.type },
     onClick: (e) => {
+      if (moving) { if (moving === room.uid) stopMove(); else toast('Tippe auf einen leuchtenden freien Platz.'); return; }
       if (e.target.closest('.bubble')) collect(room.uid, e.target.closest('.bubble'));
       else openRoomSheet(room.uid);
     },
   },
-  h('span', { class: 'room-bgicon' }, def.icon),
+  hasRoomArt(room.type)
+    ? (() => { const art = h('div', { class: 'room-art' }); art.innerHTML = roomArtHtml(room.type, room.width); return art; })()
+    : h('span', { class: 'room-bgicon' }, def.icon),
   h('div', { class: 'room-head' },
     h('span', {}, def.icon),
     h('span', { class: 'nm' }, def.name),

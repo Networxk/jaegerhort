@@ -26,6 +26,11 @@ export const getExploration = (state, uid) => state.explorations.find((e) => e.u
 export const partyOf = (state, exp) => exp.party.map((uid) => getHunter(state, uid)).filter(Boolean);
 export const unseenExploreReports = (state) => state.exploreReports.filter((r) => !r.seen).length;
 
+export function markExploreReportsSeen(state) {
+  for (const r of state.exploreReports) r.seen = true;
+  emit('structure');
+}
+
 export function regionList(state) {
   return Object.entries(REGIONS).map(([id, r]) => ({ id, ...r, tier: regionTier(id), unlocked: regionUnlocked(state, id) }));
 }

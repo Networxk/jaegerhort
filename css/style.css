@@ -485,6 +485,34 @@ textarea { width: 100%; min-height: 90px; border-radius: 10px; border: 1px solid
 @keyframes wingFlap { 50% { transform: scaleY(.88) translateY(4px); } }
 .monster-portrait { width: 96px; flex-shrink: 0; }
 
+/* ── Rauminnenräume (js/ui/roomart.js) ──────────── */
+.room-art { position: absolute; inset: 0; display: flex; pointer-events: none; border-radius: 8px; overflow: hidden; }
+.room-art svg { flex: 1; min-width: 0; height: 100%; }
+.room-head, .room-workers, .trophy-wall { position: relative; z-index: 1; }
+.room-head { background: linear-gradient(rgba(0,0,0,.35), transparent); border-radius: 8px 8px 0 0; padding-bottom: 3px; }
+.room-art .ra-fire { animation: flicker .28s ease-in-out infinite alternate; transform-box: fill-box; }
+.room-art .ra-glow { animation: glowPulse 2s ease-in-out infinite; }
+.room-art .ra-glint { animation: glowPulse 1.4s ease-in-out infinite; }
+.room-art .ra-sway { transform-box: view-box; animation: sway 3.5s ease-in-out infinite; }
+.room-art .ra-steam { opacity: 0; }
+.room.working .room-art .ra-steam { animation: steam 2.2s ease-out infinite; }
+.room:not(.working)[data-kind="forge"] .ra-glow, .room:not(.working)[data-kind="kitchen"] .ra-fire { animation: none; opacity: .35; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+@keyframes sway { 50% { transform: rotate(2deg); } }
+
+/* ── Räume verschieben ──────────────────────────── */
+.move-bar { position: fixed; left: 10px; right: 10px; bottom: calc(var(--safe-bottom) + 66px); z-index: 25; display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px; border-radius: 12px; background: rgba(30,60,30,.95); box-shadow: 0 6px 18px rgba(0,0,0,.6), inset 0 0 0 1px #9ff07a; font-weight: 700; font-size: 13px; animation: toastIn .3s ease-out; }
+.slot-empty.move-ok { border-color: #9ff07a; background: rgba(140,240,120,.18); color: #c8ffb0; font-size: 24px; animation: readyGlow 1.4s ease-in-out infinite; }
+.slot-empty.move-no { opacity: .35; }
+.room.moving { outline: 3px dashed #9ff07a; outline-offset: 2px; animation: pillPulse 1.2s ease-in-out infinite; }
+
+/* ── Jäger blättern ─────────────────────────────── */
+.hunter-nav { display: flex; align-items: center; justify-content: space-between; margin: -2px 0 8px; }
+.nav-arrow { width: 40px; height: 34px; border-radius: 10px; background: var(--card-2); font-size: 24px; line-height: 30px; }
+.nav-arrow:active { transform: scale(.92); }
+.swipe-area { touch-action: pan-y; }
+
 /* ── Bosskampf (js/ui/bossfight.js) ─────────────── */
 #boss { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; gap: 8px;
   padding: calc(var(--safe-top) + 10px) 12px calc(var(--safe-bottom) + 12px);

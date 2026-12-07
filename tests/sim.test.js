@@ -39,6 +39,8 @@ import { seasonInfo, claimSeasonGoal, checkSeason } from '../js/systems/seasonal
 import { chooseSpec } from '../js/systems/specs.js';
 import { startResearch, cancelResearch } from '../js/systems/research.js';
 import { trophiesOf, trophyBonus } from '../js/systems/trophies.js';
+import { moveRoom, canMoveTo } from '../js/systems/rooms.js';
+import { unseenReports, markReportsSeen } from '../js/systems/expeditions.js';
 import { partyFor } from '../js/systems/expeditions.js';
 import { bossEligible, createFight, tickFight, strike, special, dodge, finishBossFight } from '../js/systems/bossfight.js';
 import { regionOrder, regionOfMonster, routePoints, pointAlong, huntTravel, exploreTravel, VILLAGE_POS } from '../js/systems/worldmap.js';
@@ -778,6 +780,53 @@ test('Bosskampf: Ausweichen, Spezial, Tränke, Ergebnis mit Wertung', () => {
   assert.notEqual(f2.over, 'success');
   const rep2 = finishBossFight(w, r2.exp.uid, f2);
   assert.equal(rep2.success, false);
+});
+
+test('Räume verschieben: freie Plätze, breite Räume, Verschmelzen, Tor bleibt', () => {
+  const s = createNewGame(0);
+  s.resources.coins = 99999;
+  const garden = s.rooms.find((r) => r.type === 'garden');
+  const workers = [...garden.workers];
+  assert.equal(moveRoom(s, garden.uid, 0, 1).ok, false, 'belegter Platz');
+  assert.ok(moveRoom(s, garden.uid, 2, 2).ok);
+  assert.equal(garden.floor, 2); assert.equal(garden.slot, 2);
+  assert.deepEqual(garden.workers, workers, 'Arbeiter ziehen mit');
+  const gate = s.rooms.find((r) => r.type === 'gate');
+  assert.equal(moveRoom(s, gate.uid, 2, 0).ok, false, 'Tor lässt sich nicht verschieben');
+  // Breiter Raum braucht nebeneinander freie Plätze; neben gleichem Raum wird verschmolzen
+  const m1 = buildRoom(s, 'mine', 2, 0).room; const merged = buildRoom(s, 'mine', 2, 1).room;
+  assert.equal(merged.width, 2);
+  assert.equal(canMoveTo(s, merged, 1, 2), false, 'nur ein Platz frei');
+  assert.ok(m1);
+  const k2 = buildRoom(s, 'kitchen', 1, 2).room;
+  assert.ok(moveRoom(s, k2.uid, 0, 2).ok);
+  assert.equal(s.rooms.find((r) => r.type === 'kitchen').width, 2, 'neben der Garküche verschmolzen');
+});
+
+test('Berichte: alle als gelesen markieren', () => {
+  const s = createNewGame(0);
+  for (const h of s.hunters) { h.level = 20; }
+  for (let i = 0; i < 8; i++) {
+    for (const h of s.hunters) { h.down = false; h.hp = maxHp(s, h); }
+    resolveHunt(s, startHunt(s, 'dornenhauer', s.hunters.slice(0, 2).map((h) => h.uid), 0).exp);
+  }
+  assert.equal(unseenReports(s), 8);
+  markReportsSeen(s);
+  assert.equal(unseenReports(s), 0);
+});
+
+test('Ereignisse: Händler-Varianten sind gültig', () => {
+  const traders = EVENTS.filter((e) => e.id.startsWith('haendler'));
+  assert.ok(traders.length >= 6, 'mehrere Händler-Varianten');
+  for (const e of EVENTS) for (const c of e.choices) {
+    for (const id of Object.keys(c.effects.chests || {})) assert.ok(CHESTS[id], `${e.id}: Kiste ${id}`);
+    for (const id of Object.keys(c.effects.companions || {})) assert.ok(COMPANIONS[id], `${e.id}: Begleiter ${id}`);
+    for (const id of Object.keys(c.effects.mats || {})) assert.ok(MATERIALS[id], `${e.id}: Material ${id}`);
+  }
+  const s = createNewGame(0);
+  s.pendingEvent = 'haendler_tier'; s.resources.coins = 1000;
+  assert.ok(resolveEvent(s, 0).ok);
+  assert.equal(s.companions[0]?.id, 'waldkatze');
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);

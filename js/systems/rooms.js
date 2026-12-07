@@ -82,6 +82,38 @@ export function tryMerge(state, room) {
   return changed ? target : null;
 }
 
+// Verschieben: Ein Raum zieht auf freie Plätze (bei breiten Räumen nebeneinander). Kostenlos.
+export function canMoveTo(state, room, floor, slot) {
+  if (!room || !ROOMS[room.type].buildable) return false;
+  if (floor < 0 || floor >= state.floors || slot < 0 || slot + room.width > CONFIG.slotsPerFloor) return false;
+  if (floor === room.floor && slot === room.slot) return false;
+  for (let x = slot; x < slot + room.width; x++) {
+    const other = roomAt(state, floor, x);
+    if (other && other !== room) return false;
+  }
+  return true;
+}
+
+export function moveStatus(state, room) {
+  if (!room) return { ok: false, reason: 'Nicht gefunden' };
+  if (!ROOMS[room.type].buildable) return { ok: false, reason: 'Dieser Raum lässt sich nicht verschieben' };
+  if (state.incident?.roomUid === room.uid) return { ok: false, reason: 'Hier tobt gerade ein Kampf' };
+  return { ok: true };
+}
+
+export function moveRoom(state, roomUid, floor, slot) {
+  const room = state.rooms.find((r) => r.uid === roomUid);
+  const st = moveStatus(state, room);
+  if (!st.ok) return st;
+  if (!canMoveTo(state, room, floor, slot)) return { ok: false, reason: 'Dort ist kein Platz' };
+  room.floor = floor;
+  room.slot = slot;
+  const merged = tryMerge(state, room);
+  emit('structure');
+  emit('toast', { text: `${ROOMS[room.type].icon} ${ROOMS[room.type].name} ist umgezogen${merged ? ' und verschmolzen' : ''}.` });
+  return { ok: true, room: merged || room };
+}
+
 export function upgradeCost(room) {
   const c = ROOMS[room.type].upgradeCost?.[room.level - 1];
   return c ? scaleCost(c, room.width) : null;

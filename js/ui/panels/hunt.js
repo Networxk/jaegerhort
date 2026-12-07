@@ -15,7 +15,7 @@ import { openBossFight } from '../bossfight.js';
 import { hunterRow, trail } from './common.js';
 import { exploreTab } from './explore.js';
 import { mapTab } from './worldmap.js';
-import { unseenReports } from '../../systems/expeditions.js';
+import { unseenReports, markReportsSeen } from '../../systems/expeditions.js';
 import { unseenExploreReports } from '../../systems/explore.js';
 import { withPet } from '../../systems/companions.js';
 import { ELEMENTS } from '../../data/elements.js';
@@ -63,8 +63,11 @@ export function openHuntSheet(startTab) {
               h('div', { class: 'center' }, h('div', { class: 'small muted' }, 'zurück in'), h('b', { dataset: { countdown: exp.endsAt } }, ''))),
             trail(s.time, avatars, m.icon, exp.startedAt, exp.endsAt));
         }),
-        s.reports.length > 0 && h('div', { class: 'section-title' }, 'Berichte'),
-        s.reports.slice(0, 5).map((r) => h('button', {
+        s.reports.length > 0 && h('div', { class: 'row', style: { margin: '14px 2px 6px' } },
+          h('span', { class: 'section-title grow', style: { margin: 0 } }, 'Berichte'),
+          unseenReports(s) > 0 && btn(`✓ Alle gelesen (${unseenReports(s)})`, () => markReportsSeen(s), { cls: 'secondary small' })),
+        // Alle ungelesenen zeigen (sonst bliebe der Zähler hängen), mindestens die 5 neuesten
+        s.reports.filter((r, i) => i < 5 || !r.seen).map((r) => h('button', {
           class: `list-item ${r.seen ? '' : 'selected'}`, onClick: () => pushView(reportView(r.uid)),
         },
         h('div', { class: 'avatar' }, MONSTERS[r.monsterId]?.icon),

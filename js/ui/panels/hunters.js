@@ -69,7 +69,25 @@ export function openHuntersSheet() {
   });
 }
 
-export function hunterView(uid) {
+// Jäger in der aktuellen Sortierung der Liste (für Wischen und ‹ ›).
+function sortedHunters(s) {
+  const [, value] = SORTS[sortKey];
+  return [...s.hunters].sort((a, b) => value(s, b) - value(s, a) || b.level - a.level);
+}
+
+export function hunterView(startUid) {
+  let uid = startUid;
+  // Zum vorherigen (-1) oder nächsten (+1) Jäger wechseln – mit seitlichem Einschub.
+  const go = (dir) => {
+    const list = sortedHunters(game.state);
+    if (list.length < 2) return;
+    const i = list.findIndex((x) => x.uid === uid);
+    uid = list[(i + dir + list.length) % list.length].uid;
+    refreshSheet();
+    const content = document.querySelector('#sheet .sheet-body > div');
+    if (content) content.classList.add('view-in', dir > 0 ? 'from-right' : 'from-left');
+    document.querySelector('#sheet .sheet-body').scrollTop = 0;
+  };
   return {
     id: 'hunter',
     title: () => { const x = getHunter(game.state, uid); return x ? `${x.avatar} ${x.name}` : ''; },
@@ -80,7 +98,23 @@ export function hunterView(uid) {
       const mh = maxHp(s, x);
       const status = hunterStatus(s, x);
       const best = bestStat(x);
-      return h('div', {},
+      const list = sortedHunters(s);
+      const pos = list.findIndex((y) => y.uid === uid) + 1;
+      const root = h('div', { class: 'swipe-area' });
+      // Wischgeste: waagerecht mindestens 50 px und deutlich mehr als senkrecht
+      let sx = 0; let sy = 0;
+      root.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+      root.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.6) go(dx < 0 ? 1 : -1);
+      }, { passive: true });
+      root.append(...[
+        list.length > 1 && h('div', { class: 'hunter-nav' },
+          h('button', { class: 'nav-arrow', 'aria-label': 'Vorheriger Jäger', onClick: () => go(-1) }, '‹'),
+          h('span', { class: 'small muted' }, `${pos} / ${list.length} · wischen zum Blättern`),
+          h('button', { class: 'nav-arrow', 'aria-label': 'Nächster Jäger', onClick: () => go(1) }, '›')),
+        h('div', {},
         h('div', { class: 'card' },
           h('div', { class: 'row' }, h('b', {}, `Stufe ${x.level}`), h('span', { class: 'tag' }, status.text),
             h('span', { class: 'right small muted' }, `Stimmung ${Math.round(x.morale)} %`)),
@@ -128,7 +162,8 @@ export function hunterView(uid) {
           btn(`🧪 Heiltrank (${s.resources.potions})`, () => fail(healWithPotion(s, uid)), { disabled: x.hp >= mh || s.resources.potions < 1 || !!x.expUid }),
           btn('Fortschicken', () => {
             if (confirm(`${x.name} wirklich aus dem Dorf fortschicken? Angelegte Ausrüstung bleibt im Lager.`) && fail(dismissHunter(s, uid))) popView();
-          }, { cls: 'danger', disabled: !!x.expUid })));
+          }, { cls: 'danger', disabled: !!x.expUid })))].filter(Boolean));
+      return root;
     },
   };
 }

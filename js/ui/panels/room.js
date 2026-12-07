@@ -7,12 +7,13 @@ import { GEAR, SLOT_NAMES } from '../../data/items.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { getRoom, getHunter, roomCapacity } from '../../core/state.js';
 import { cycleDuration, cycleOutput, cycleConsumption, collectRoom, trainDuration } from '../../systems/production.js';
-import { upgradeStatus, upgradeRoom, demolishRoom } from '../../systems/rooms.js';
+import { upgradeStatus, upgradeRoom, demolishRoom, moveStatus } from '../../systems/rooms.js';
+import { startMove } from '../village.js';
 import { assignHunter, unassignHunter, statValue, canWork } from '../../systems/hunters.js';
 import { recipeList, craftStatus, craftDuration, startCraft } from '../../systems/crafting.js';
 import { sendHelpers, defenders } from '../../systems/incidents.js';
 import { h, btn, costView, amountsView, fmtTime, bar } from '../dom.js';
-import { openSheet, pushView, popView, toast } from '../overlays.js';
+import { openSheet, pushView, popView, toast, closeSheet } from '../overlays.js';
 import { hunterRow, gearStatsText, matsView, progressBlock } from './common.js';
 import { researchView } from './research.js';
 import { trophiesOf, trophyCount, trophyTotal, nextTrophy } from '../../systems/trophies.js';
@@ -226,6 +227,12 @@ function actionsBlock(s, room) {
         h('div', { class: 'row' }, h('b', {}, `Ausbau auf Stufe ${room.level + 1}`), h('span', { class: 'right' }, costView(s, up.cost))),
         h('div', { class: 'small muted' }, def.kind === 'crafting' ? 'Schaltet stärkere Rezepte frei.' : 'Mehr Ertrag pro Zyklus. Nur gleiche Stufen verschmelzen.'),
         h('div', { class: 'btn-row' }, btn('⬆️ Ausbauen', () => fail(upgradeRoom(s, room)), { disabled: !up.ok }))),
+    def.buildable && h('div', { class: 'btn-row', style: { marginTop: '14px' } }, btn('↔️ Verschieben', () => {
+      const st = moveStatus(s, room);
+      if (!st.ok) { toast(st.reason, 'warn'); return; }
+      closeSheet();
+      startMove(room.uid);
+    }, { cls: 'secondary' })),
     def.buildable && h('div', { class: 'row', style: { marginTop: '14px', justifyContent: 'flex-end' } }, btn('🗑️ Abreißen', () => {
       if (confirm(`${def.name} wirklich abreißen? Du bekommst die Hälfte der Baukosten zurück.`) && fail(demolishRoom(s, room))) popView();
     }, { cls: 'danger small' })));

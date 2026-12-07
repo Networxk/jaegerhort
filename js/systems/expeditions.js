@@ -248,6 +248,11 @@ export function resolveHunt(state, exp, override = null) {
 
 export const unseenReports = (state) => state.reports.filter((r) => !r.seen).length;
 
+export function markReportsSeen(state) {
+  for (const r of state.reports) r.seen = true;
+  emit('structure');
+}
+
 // „Jagd wiederholen“: gleiches Monster, gleicher Trupp (wer verfügbar ist), gleich viele Tränke (soweit vorhanden).
 export function repeatHuntPlan(state, report) {
   const party = report.party.map((p) => getHunter(state, p.uid)).filter((x) => x && !x.expUid && !x.down).map((x) => x.uid);
