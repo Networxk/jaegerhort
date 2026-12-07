@@ -11,7 +11,7 @@ const SINGLE = ['Prankenhieb', 'Biss', 'Schwanzhieb', 'Sturmangriff', 'Krallensc
 const AREA = { feuer: 'Feueratem', eis: 'Frosthauch', gift: 'Giftwolke', donner: 'Blitzschlag' };
 
 // Bosskampf gibt es beim ersten Erlegen eines Monsters und bei Veteranen.
-export const bossEligible = (state, monsterId, veteran) => !!veteran || !(state.stats.hunts[monsterId] > 0);
+export const bossEligible = (state, monsterId, veteran) => !!veteran || !(state.stats.hunts[monsterId] > 0); // auch Meister ('master')
 
 export function createFight(state, exp) {
   const m = monsterStats(exp.monsterId, exp.veteran);

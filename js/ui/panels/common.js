@@ -10,6 +10,7 @@ import { gearAtk, gearDef, gearName } from '../../systems/gear.js';
 import { ELEMENTS } from '../../data/elements.js';
 import { SPECS } from '../../data/specs.js';
 import { canChooseSpec } from '../../systems/specs.js';
+import { figureEl } from '../figures.js';
 
 export function statsMini(state, hunter, highlight) {
   return h('div', { class: 'stats-mini' }, STAT_ORDER.map((s) =>
@@ -24,7 +25,7 @@ export function hunterRow(state, hunter, opts = {}) {
   }, status.text);
   const pet = companionOf(state, hunter);
   const inner = [
-    h('div', { class: 'avatar' }, hunter.avatar, pet && h('i', { class: 'pet-badge' }, COMPANIONS[pet.id].icon)),
+    h('div', { class: 'avatar' }, figureEl(hunter, state), pet && h('i', { class: 'pet-badge' }, COMPANIONS[pet.id].icon)),
     h('div', { class: 'grow' },
       h('div', { class: 'row' }, h('b', { class: 'ellipsis' }, hunter.name),
         h('span', { class: 'muted small' }, `Stf. ${hunter.level}`),

@@ -170,7 +170,7 @@ function runOnce() {
     });
     days.push({
       d: d + 1, pop: population(s), food: day.foodStart, hunger: day.hungryTicks / day.ticks, herbsFull: day.herbsFull / day.ticks,
-      coins: Math.round(s.resources.coins), herbs: Math.round(s.resources.herbs), potions: Math.floor(s.resources.potions), cap: resourceCaps(s),
+      coins: Math.round(s.resources.coins), overflow: Math.round(s.stats.overflowCoins || 0), herbs: Math.round(s.resources.herbs), potions: Math.floor(s.resources.potions), cap: resourceCaps(s),
       kitchens: modules(s, 'kitchen'), tier: Math.max(0, ...monsterList(s).filter((m) => m.kills).map((m) => m.tier)),
     });
   }
@@ -190,3 +190,6 @@ for (const d of [1, 2, 3, 5, 7, 10, 14, 20, 25, 30].filter((x) => x <= DAYS)) {
 }
 
 console.log('\nMünzquellen in aktiven Sitzungen (Summe aller Läufe):', coinSources);
+for (const d of [5, 10, 20, 30].filter((x) => x <= DAYS)) {
+  console.log(`Überlauf-Verkauf bis Tag ${d} (Ø je Lauf, inkl. offline): ${Math.round(all.reduce((a, run) => a + run[d - 1].overflow, 0) / all.length)} 🪙`);
+}

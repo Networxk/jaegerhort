@@ -30,7 +30,34 @@ export function addResource(state, res, amount) {
   const next = Math.min(cap, cur + amount);
   const added = Math.max(0, next - cur);
   state.resources[res] = cur + added;
+  if (added < amount) sellOverflow(state, res, amount - added);
   return added;
+}
+
+// Überlauf: Was nicht ins Lager passt, verkauft der Handelsposten automatisch zu einem Bruchteil des Werts –
+// höchstens bis zum Tageslimit (wächst mit Größe × Stufe der Handelsposten).
+export function overflowLimit(state) {
+  const size = state.rooms.filter((r) => r.type === 'trade').reduce((n, r) => n + r.width * r.level, 0);
+  return size ? CONFIG.overflow.dailyBase + CONFIG.overflow.dailyPerModule * size : 0;
+}
+
+export function overflowToday(state) {
+  const day = Math.floor(state.time / 864e5);
+  if (state.overflowDay?.day !== day) state.overflowDay = { day, coins: 0 };
+  return state.overflowDay;
+}
+
+export function sellOverflow(state, res, amount) {
+  const value = CONFIG.overflow.value[res];
+  const limit = overflowLimit(state);
+  if (!value || !limit) return 0;
+  const today = overflowToday(state);
+  const coins = Math.min(amount * value * CONFIG.overflow.rate, limit - today.coins);
+  if (coins <= 0) return 0;
+  today.coins += coins;
+  state.resources.coins = (state.resources.coins || 0) + coins;
+  state.stats.overflowCoins = (state.stats.overflowCoins || 0) + coins;
+  return coins;
 }
 
 export function canAfford(state, cost = {}) {

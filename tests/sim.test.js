@@ -52,6 +52,16 @@ import { traderState, buyOffer, refreshOffers, refreshCost, generateOffers, offe
 import { ACHIEVEMENTS } from '../js/data/achievements.js';
 import { ACHIEVEMENT_TYPES, checkAchievements, claimAchievement, claimableAchievements } from '../js/systems/achievements.js';
 
+import { addResource, overflowLimit } from '../js/systems/economy.js';
+import { CARAVANS } from '../js/data/caravans.js';
+import { caravanStatus, caravanOpen, sendCaravan, caravanSlots } from '../js/systems/caravans.js';
+import { rankOf, rankInfo, checkRank } from '../js/systems/rank.js';
+import { huntPartyMax, masterUnlocked } from '../js/systems/expeditions.js';
+import { roomMaxLevel } from '../js/systems/rooms.js';
+import { maxPlusFor, upgradeCost, gearSet, activeSet, setBonus } from '../js/systems/gear.js';
+import { DECOR } from '../js/data/decor.js';
+import { buyDecor, decorStatus } from '../js/systems/decor.js';
+
 let passed = 0;
 function test(name, fn) {
   try { fn(); passed += 1; console.log(`  ✓ ${name}`); }
@@ -827,6 +837,137 @@ test('Ereignisse: Händler-Varianten sind gültig', () => {
   s.pendingEvent = 'haendler_tier'; s.resources.coins = 1000;
   assert.ok(resolveEvent(s, 0).ok);
   assert.equal(s.companions[0]?.id, 'waldkatze');
+});
+
+// ── v0.15: Überlauf, Karawanen, Rang, Meister, Sets, Dekorationen, Endgame ──
+const winFor = (exp) => ({ success: true, outcome: 'success', rounds: 5, faints: 0, potionsUsed: 0, log: [], party: exp.party.map(() => ({ hp: 100, faints: 0 })) });
+
+test('Überlauf: volles Lager wird nur mit Handelsposten zu Münzen', () => {
+  const s = createNewGame(0);
+  const cap = resourceCaps(s).food;
+  s.resources.food = cap; s.resources.coins = 0;
+  addResource(s, 'food', 100);
+  assert.equal(s.resources.coins, 0, 'ohne Handelsposten kein Verkauf');
+  s.resources.coins = 5000;
+  assert.ok(buildRoom(s, 'trade', 2, 0).ok);
+  const before = s.resources.coins;
+  addResource(s, 'food', 100);
+  assert.equal(s.resources.food, resourceCaps(s).food);
+  assert.equal(s.resources.coins - before, 100 * CONFIG.overflow.value.food * CONFIG.overflow.rate);
+  assert.ok(s.stats.overflowCoins > 0);
+  addResource(s, 'potions', 1e6); // Tageslimit
+  assert.ok(Math.abs(s.stats.overflowCoins - overflowLimit(s)) < 1e-6, 'nicht mehr als das Tageslimit');
+  s.time += 864e5;
+  addResource(s, 'food', 100);
+  assert.ok(s.stats.overflowCoins > overflowLimit(s), 'neuer Tag, neues Limit');
+});
+
+test('Karawanen: losschicken, offline zurück, Belohnung', () => {
+  const s = createNewGame(0);
+  Object.assign(s.resources, { coins: 5000, food: 300, herbs: 200 });
+  assert.equal(caravanStatus(s, 'markt').ok, false, 'braucht Handelsposten');
+  buildRoom(s, 'trade', 2, 0);
+  assert.equal(caravanOpen(s, 'gildenstadt'), false, 'Gildenstadt erst ab Monsterstufe 3');
+  const coins = s.resources.coins; const food = s.resources.food;
+  assert.ok(sendCaravan(s, 'markt').ok);
+  assert.equal(s.resources.food, food - CARAVANS.markt.cost.food, 'Vorräte bezahlt');
+  assert.equal(sendCaravan(s, 'markt').ok, false, 'nur 1 Platz am Anfang');
+  const sum = catchUp(s, s.time + 5 * 3600e3);
+  assert.equal(s.caravans.length, 0);
+  assert.equal(sum.caravansBack, 1);
+  assert.equal(s.stats.caravans, 1);
+  assert.ok(s.resources.coins >= coins + 500, 'Münzen zurück');
+});
+
+test('Jägerrang: Punkte, Ränge, Freischaltungen', () => {
+  const s = createNewGame(0);
+  assert.equal(rankOf(s), 1);
+  assert.equal(caravanSlots(s), CONFIG.caravans.slots);
+  const party = huntPartyMax(s);
+  const gear = addGear(s, Object.keys(GEAR).find((id) => GEAR[id].slot === 'weapon'));
+  s.stats.researched = 500; // 12 500 Punkte
+  const r = rankInfo(s);
+  assert.ok(r.rank >= 10 && r.progress >= 0 && r.progress < 1, `Rang ${r.rank}`);
+  assert.equal(huntPartyMax(s), party + 1, 'Rang 7: größerer Trupp');
+  assert.equal(caravanSlots(s), CONFIG.caravans.slots + 2, 'Rang 3 und 9: Karawanen');
+  assert.equal(maxPlusFor(s), 10, 'Rang 6: bis +10');
+  gear.plus = 5;
+  assert.ok(upgradeCost(gear, s), 'über +5 hinaus verbesserbar');
+  const kitchen = s.rooms.find((x) => x.type === 'kitchen');
+  assert.equal(roomMaxLevel(s, kitchen), ROOMS.kitchen.maxLevel + 2, 'Rang 5 und 10: Raumstufen');
+  assert.ok(bonus(s, 'production') >= (r.rank - 1) * CONFIG.rank.productionPerRank - 1e-9);
+  s.rankSeen = 1;
+  assert.equal(checkRank(s), r.rank);
+  assert.equal(checkRank(s), null, 'nur einmal melden');
+});
+
+test('Meister: Freischaltung, stärker, zählt eigene Statistik', () => {
+  const s = createNewGame(0);
+  for (const x of s.hunters) x.level = 30;
+  const uids = s.hunters.slice(0, 2).map((x) => x.uid);
+  s.stats.hunts.dornenhauer = 10; s.stats.vetHunts = { dornenhauer: CONFIG.master.unlockVet };
+  assert.equal(masterUnlocked(s, 'dornenhauer'), false, 'braucht Jägerrang 8');
+  s.stats.researched = 300;
+  assert.ok(masterUnlocked(s, 'dornenhauer'));
+  const v = monsterStats('dornenhauer', true); const m = monsterStats('dornenhauer', 'master');
+  assert.ok(m.hp > v.hp && m.atk > v.atk && m.name.includes('★★'));
+  const st = startHunt(s, 'dornenhauer', uids, 0, 'master');
+  assert.ok(st.ok, st.reason);
+  assert.equal(st.exp.veteran, 'master');
+  const rep = resolveHunt(s, st.exp, winFor(st.exp));
+  assert.equal(rep.veteran, 'master');
+  assert.equal(s.stats.masterHunts.dornenhauer, 1);
+  assert.equal(s.stats.vetHunts.dornenhauer, CONFIG.master.unlockVet, 'Meister zählt nicht als Veteran');
+});
+
+test('Sets: Waffe und Rüstung vom selben Monster geben Bonus', () => {
+  const s = createNewGame(0);
+  const h = s.hunters[0];
+  const armorIds = Object.keys(GEAR).filter((id) => GEAR[id].slot === 'armor' && gearSet(id));
+  const armorId = armorIds.find((id) => Object.keys(GEAR).some((w) => GEAR[w].slot === 'weapon' && gearSet(w) === gearSet(id)));
+  assert.ok(armorId, 'mindestens ein vollständiges Set');
+  const weaponId = Object.keys(GEAR).find((w) => GEAR[w].slot === 'weapon' && gearSet(w) === gearSet(armorId));
+  const w = addGear(s, weaponId);
+  assert.ok(equip(s, h.uid, w.uid).ok);
+  assert.equal(activeSet(s, h), null);
+  const atk = attackPower(s, h);
+  const a = addGear(s, armorId);
+  assert.ok(equip(s, h.uid, a.uid).ok);
+  assert.equal(activeSet(s, h), gearSet(armorId));
+  assert.ok(attackPower(s, h) > atk, 'Set erhöht den Angriff');
+  assert.equal(setBonus(s, h, 'vsMonster'), CONFIG.gearSets.vsMonster);
+});
+
+test('Dekorationen: kaufen, Bonus, Rangsperre', () => {
+  const s = createNewGame(0);
+  s.resources.coins = 50000;
+  const before = bonus(s, 'production');
+  assert.ok(buyDecor(s, 'laterne').ok);
+  assert.ok(Math.abs(bonus(s, 'production') - before - DECOR.laterne.bonus.production) < 1e-9);
+  assert.equal(buyDecor(s, 'laterne').ok, false, 'nur einmal');
+  assert.ok(decorStatus(s, 'statue').locked, 'Statue erst ab Rang 5');
+  for (const [id, d] of Object.entries(DECOR)) {
+    assert.ok(d.x >= 0 && d.x <= 100, id);
+    for (const m of Object.keys(d.mats || {})) assert.ok(MATERIALS[m], `${id}: ${m}`);
+  }
+});
+
+test('Endgame und Spielstand v8: Daten stimmig, Migration', () => {
+  for (const id of ['nachtreisser', 'kristallwurm', 'urherrscher']) {
+    assert.ok(MONSTERS[id], id);
+    assert.ok(regionOfMonster(id), `${id} hat ein Gebiet`);
+    assert.ok(QUESTS.some((q) => q.target === id), `${id} hat einen Auftrag`);
+    for (const d of MONSTERS[id].drops) assert.ok(MATERIALS[d.item], `${id}: ${d.item}`);
+  }
+  for (const [id, g] of Object.entries(GEAR)) for (const m of Object.keys(g.recipe?.mats || {})) assert.ok(MATERIALS[m], `${id}: ${m}`);
+  for (const c of Object.values(CARAVANS)) for (const r of c.rewards) if (r.kind === 'chest') assert.ok(CHESTS[r.id]);
+  const s = createNewGame(0);
+  const old = JSON.parse(JSON.stringify(s));
+  old.version = 7; delete old.caravans; delete old.decor; delete old.stats.masterHunts; delete old.rankSeen;
+  const m = migrate(old);
+  assert.equal(m.version, CONFIG.saveVersion);
+  assert.ok(Array.isArray(m.caravans) && Array.isArray(m.decor) && m.stats.masterHunts);
+  simulate(m, 60);
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);

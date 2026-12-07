@@ -9,6 +9,10 @@ import { settings, setSetting } from '../settings.js';
 import { play } from '../sound.js';
 import { statsView } from './stats.js';
 import { researchView } from './research.js';
+import { rankView } from './rank.js';
+import { caravansView } from './caravans.js';
+import { decorView } from './decor.js';
+import { rankOf } from '../../systems/rank.js';
 
 function toggle(label, sub, key, onChange) {
   return h('div', { class: 'toggle-row' },
@@ -30,6 +34,12 @@ export function openMenuSheet() {
           h('h3', {}, 'Einstellungen'),
           toggle('🔊 Ton', 'Soundeffekte (folgt dem Stummschalter des iPhones)', 'sound', () => { if (settings.sound) setTimeout(() => play('claim'), 50); }),
           toggle('✨ Animationen', 'Aus: ruhigeres Bild, schont den Akku', 'motion')),
+        h('button', { class: 'list-item', onClick: () => pushView(rankView()) },
+          h('div', { class: 'avatar' }, '🎖️'), h('div', { class: 'grow' }, h('b', {}, `Jägerrang ${rankOf(s)}`), h('div', { class: 'small muted' }, 'Fortschritt und Freischaltungen')), h('span', { class: 'muted' }, '›')),
+        h('button', { class: 'list-item', onClick: () => pushView(caravansView()) },
+          h('div', { class: 'avatar' }, '🐫'), h('div', { class: 'grow' }, h('b', {}, 'Karawanen'), h('div', { class: 'small muted' }, s.rooms.some((r) => r.type === 'trade') ? `${s.caravans.length} unterwegs` : 'Braucht einen Handelsposten')), h('span', { class: 'muted' }, '›')),
+        h('button', { class: 'list-item', onClick: () => pushView(decorView()) },
+          h('div', { class: 'avatar' }, '🎨'), h('div', { class: 'grow' }, h('b', {}, 'Dorf schmücken'), h('div', { class: 'small muted' }, `${(s.decor || []).length} Dekorationen aufgestellt`)), h('span', { class: 'muted' }, '›')),
         h('button', { class: 'list-item', onClick: () => pushView(researchView()) },
           h('div', { class: 'avatar' }, '📚'), h('div', { class: 'grow' }, h('b', {}, 'Forschung'), h('div', { class: 'small muted' }, s.research?.active ? 'Ein Projekt läuft gerade' : 'Dauerhafte Verbesserungen im Archiv')), h('span', { class: 'muted' }, '›')),
         h('button', { class: 'list-item', onClick: () => pushView(statsView()) },

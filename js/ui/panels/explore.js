@@ -12,7 +12,7 @@ import { ELEMENTS } from '../../data/elements.js';
 import { getHunter } from '../../core/state.js';
 import {
   regionList, regionUnlocked, explorePreview, exploreStatus, startExploration,
-  recallExploration, getExploration, partyOf, lootSummary, unseenExploreReports, markExploreReportsSeen,
+  recallExploration, getExploration, partyOf, lootSummary, unseenExploreReports, markExploreReportsSeen, exploreMax,
 } from '../../systems/explore.js';
 import { canWork, maxHp, attackPower } from '../../systems/hunters.js';
 import { h, btn, fmtDuration, fmtTime } from '../dom.js';
@@ -203,7 +203,7 @@ function regionView(id) {
         h('div', { class: 'card launch' },
           h('div', { class: 'row' },
             h('div', { class: 'grow' },
-              h('div', { class: 'small muted' }, `Gefahr · Trupp ${sel.party.length}/${E.maxParty}${preview ? ` · ca. ${preview.events} Ereignisse` : ''}`),
+              h('div', { class: 'small muted' }, `Gefahr · Trupp ${sel.party.length}/${exploreMax(s)}${preview ? ` · ca. ${preview.events} Ereignisse` : ''}`),
               h('div', { class: 'launch-party' }, sel.party.length ? sel.party.map((uid) => getHunter(s, uid)?.avatar).join(' ') : 'Jäger unten antippen')),
             h('span', { class: `chance ${preview ? DANGER_CLS[preview.level] : ''}` }, preview ? preview.label : '–')),
           h('div', { class: 'seg dur', style: { margin: '8px 0 0' } }, E.durations.map((d) => h('button', {
@@ -232,7 +232,7 @@ function regionView(id) {
             monster.drops.map((d) => h('span', { class: `tag rar-${MATERIALS[d.item].rarity}` }, `${MATERIALS[d.item].icon} ${MATERIALS[d.item].name}`)),
             h('span', { class: 'tag gold' }, '🎁 Kisten'), h('span', { class: 'tag good' }, '🐾 Jungtiere'))),
 
-        h('div', { class: 'section-title' }, `Trupp (${sel.party.length}/${E.maxParty})`),
+        h('div', { class: 'section-title' }, `Trupp (${sel.party.length}/${exploreMax(s)})`),
         candidates.length === 0 && h('div', { class: 'card muted' }, 'Niemand ist einsatzbereit.'),
         candidates.map((x) => {
           const chosen = sel.party.includes(x.uid);
@@ -244,8 +244,8 @@ function regionView(id) {
             onClick: () => {
               if (chosen) sel.party = sel.party.filter((u) => u !== x.uid);
               else if (weak) { toast(`${x.name} muss sich erst erholen.`); return; }
-              else if (sel.party.length < E.maxParty) sel.party.push(x.uid);
-              else { toast(`Höchstens ${E.maxParty} Jäger.`); return; }
+              else if (sel.party.length < exploreMax(s)) sel.party.push(x.uid);
+              else { toast(`Höchstens ${exploreMax(s)} Jäger.`); return; }
               refreshSheet();
             },
           });

@@ -4,7 +4,8 @@ import { MONSTERS } from '../data/monsters.js';
 import { ROOMS } from '../data/rooms.js';
 import { RESOURCES } from '../data/resources.js';
 import { getRoom } from '../core/state.js';
-import { on } from '../core/bus.js';
+import { on, isMuted } from '../core/bus.js';
+import { CARAVANS } from '../data/caravans.js';
 import { readyCount } from '../systems/production.js';
 import { unseenReports } from '../systems/expeditions.js';
 import { unseenExploreReports } from '../systems/explore.js';
@@ -110,7 +111,9 @@ export function initUI() {
   on('report', (r) => {
     const m = MONSTERS[r.monsterId];
     if (!r.success) { banner({ icon: '💫', title: 'Jagd gescheitert', sub: `${m.name} war zu stark`, kind: 'info', ms: 1800 }); return; }
-    banner(r.veteran
+    banner(r.veteran === 'master'
+      ? { icon: m.icon, title: '★★ Meister erlegt!', sub: `${m.name} bezwungen${r.chest ? ' – mit Ältestenkiste!' : ''}`, kind: 'victory', ms: 3000 }
+      : r.veteran
       ? { icon: m.icon, title: '★ Veteran erlegt!', sub: `${m.name} besiegt${r.chest ? ' – mit Kiste!' : ''}`, kind: 'gold', ms: 2800 }
       : r.firstKill
         ? { icon: m.icon, title: 'Erstmals erlegt!', sub: `${m.name} besiegt – ein neues Monster und Gebiet warten`, kind: 'gold', ms: 2800 }
@@ -138,6 +141,18 @@ export function initUI() {
   on('achievement', (a) => {
     banner({ icon: a.icon, title: 'Erfolg erreicht!', sub: `${a.title} – Belohnung unter 📜 Aufträge → Erfolge`, kind: 'gold', ms: 2600 });
     updateBadges();
+  });
+  on('rankUp', ({ rank, perks }) => {
+    banner({ icon: '🎖️', title: `Jägerrang ${rank}!`, sub: perks.length ? perks.map((p) => `${p.icon} ${p.text}`).join(' · ') : `+1 % Ertrag für das ganze Dorf`, kind: 'victory', ms: 3200 });
+    play('levelup');
+    confetti();
+    renderVillage();
+  });
+  on('caravanBack', ({ id, lines }) => {
+    const c = CARAVANS[id];
+    if (isMuted() || !c) return; // offline zurück: steht im Willkommen-Dialog
+    banner({ icon: c.icon, title: 'Karawane zurück!', sub: `${c.name}: ${lines.join(', ')}`, kind: 'gold', ms: 3000 });
+    play('claim');
   });
   on('companion', (c) => showNewCompanion(c, () => {
     openHuntersSheet();
@@ -230,6 +245,8 @@ export function showWelcome(summary) {
       gained.length > 0 && h('p', { class: 'small' }, gained.map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${RESOURCES[k]?.icon || k}`).join('   ')),
       summary.newReports.length > 0 && h('p', { class: 'small' }, `${summary.newReports.length} Jagd(en) beendet – Berichte unter 🏹 Jagd.`),
       summary.newExplorations?.length > 0 && h('p', { class: 'small' }, `🧭 ${summary.newExplorations.length} Erkundung(en) heimgekehrt – Tagebuch unter 🏹 Jagd → Erkunden.`),
+      summary.caravansBack > 0 && h('p', { class: 'small' }, `🐫 ${summary.caravansBack} Karawane(n) zurück – Ware liegt im Lager.`),
+      summary.overflowCoins > 0 && h('p', { class: 'small' }, `💰 Lager waren voll: Der Handelsposten hat den Überschuss verkauft (+${summary.overflowCoins} 🪙).`),
       h('p', { class: 'small muted' }, 'Volle Räume warten darauf, geerntet zu werden.')),
     actions: [{ label: 'Weiter' }],
   });

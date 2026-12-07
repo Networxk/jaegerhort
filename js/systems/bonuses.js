@@ -6,6 +6,8 @@
 import { RESEARCH } from '../data/research.js';
 import { SEASONAL, SEASON_CYCLE, BLOOD_MOON_EVERY } from '../data/seasonal.js';
 import { SPECS } from '../data/specs.js';
+import { DECOR } from '../data/decor.js';
+import { rankProduction } from './rank.js';
 
 export const researchLevel = (state, id) => state.research?.levels?.[id] || 0;
 
@@ -58,8 +60,16 @@ export function seasonBonus(state, key) {
   return currentSeason(state)?.def.bonus?.[key] || 0;
 }
 
-// Forschung + Ereignis zusammen.
-export const bonus = (state, key) => researchBonus(state, key) + seasonBonus(state, key);
+// Forschung + Ereignis zusammen (+ Jägerrang und Dekorationen beim Ertrag).
+export const bonus = (state, key) => researchBonus(state, key) + seasonBonus(state, key)
+  + (key === 'production' ? rankProduction(state) + decorBonus(state, 'production') : decorBonus(state, key));
+
+// Dekorationen (data/decor.js): kleine Dauerboni je gekauftem Stück.
+export function decorBonus(state, key) {
+  let sum = 0;
+  for (const id of state.decor || []) sum += DECOR[id]?.bonus?.[key] || 0;
+  return sum;
+}
 
 // ── Spezialisierung eines Jägers ─────────────────────────
 export const specBonus = (h, key) => (h?.spec ? SPECS[h.spec]?.bonus?.[key] || 0 : 0);

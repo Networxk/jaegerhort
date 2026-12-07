@@ -139,7 +139,10 @@ export function collectRoom(state, room, { silent = false } = {}) {
     const added = addResource(state, res, v);
     gained[res] = added;
     state.stats.collected[res] = (state.stats.collected[res] || 0) + added;
-    if (added < v && !silent) emit('toast', { text: 'Lager voll – baue ein Vorratslager.', type: 'warn' });
+    if (added < v && !silent) {
+      const sold = state.rooms.some((r) => r.type === 'trade');
+      emit('toast', { text: sold ? 'Lager voll – der Handelsposten verkauft den Überschuss.' : 'Lager voll – baue ein Vorratslager oder einen Handelsposten.', type: 'warn' });
+    }
   }
   room.ready = null;
   for (const hid of room.workers) {

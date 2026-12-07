@@ -8,13 +8,13 @@
 //   sights    Stimmungstexte ohne Fund ({n} = Name des Jägers)
 //   companions Jungtiere, die sich auf Erkundungen anschließen können (data/companions.js)
 //   finds     optional: Gewichte der Fundarten überschreiben (siehe EXPLORE_FINDS)
-//   map       Weltkarte: Lage x/y in Prozent (Dorf unten bei 52/91), Farbe der Landschaft, Deko-Symbole.
+//   map       Weltkarte: Lage x/y in Prozent (Dorf unten bei 52/92), Farbe der Landschaft, Deko-Symbole.
 //             Der Pfad verbindet die Gebiete in der Reihenfolge ihrer Stufe.
 
 export const REGIONS = {
   fluesterwald: {
     name: 'Flüsterwald', icon: '🌲', monster: 'dornenhauer', companions: ['frischling', 'waldkatze'],
-    map: { x: 25, y: 80, color: '#3f7a3a', deco: ['🌲', '🌳', '🍄'] },
+    map: { x: 25, y: 84, color: '#3f7a3a', deco: ['🌲', '🌳', '🍄'] },
     desc: 'Dichter Mischwald direkt vor dem Dorf. Viele Kräuter, wenig Gefahr – ideal für den Anfang.',
     critters: ['eine Rotte Frischlinge', 'ein wütender Dachs', 'ein Schwarm Dornfinken'],
     sights: [
@@ -26,7 +26,7 @@ export const REGIONS = {
   },
   rotsand: {
     name: 'Rotsandsteppe', icon: '🏜️', monster: 'schnappechse', companions: ['jagdhund'],
-    map: { x: 73, y: 71, color: '#d0803c', deco: ['🌵', '🌵', '🦴'] },
+    map: { x: 73, y: 78, color: '#d0803c', deco: ['🌵', '🌵', '🦴'] },
     desc: 'Heiße Weiten aus rotem Sand. Unter der Oberfläche liegen alte Verstecke und Erz.',
     critters: ['ein Rudel Sandflitzer', 'ein Stachelskorpion', 'zwei hungrige Aasgeier'],
     sights: [
@@ -38,7 +38,7 @@ export const REGIONS = {
   },
   nebelsumpf: {
     name: 'Nebelsumpf', icon: '🌫️', monster: 'sumpfschlund', companions: ['eule'],
-    map: { x: 28, y: 60, color: '#4f7a6a', deco: ['🌾', '🪷', '💧'] },
+    map: { x: 28, y: 70, color: '#4f7a6a', deco: ['🌾', '🪷', '💧'] },
     desc: 'Moor und Nebel, so weit das Auge reicht. Seltene Heilpflanzen – und tückische Löcher.',
     critters: ['eine Moorkröte so groß wie ein Hund', 'ein Schwarm Stechmücken', 'ein Schlammaal'],
     sights: [
@@ -50,7 +50,7 @@ export const REGIONS = {
   },
   splitterschlucht: {
     name: 'Splitterschlucht', icon: '⛰️', monster: 'klingenkralle', companions: ['falke'],
-    map: { x: 71, y: 49, color: '#8a6a4a', deco: ['⛰️', '🪨', '🌄'] },
+    map: { x: 71, y: 62, color: '#8a6a4a', deco: ['⛰️', '🪨', '🌄'] },
     desc: 'Scharfkantige Felsen und enge Pässe. Raptoren jagen hier in Rudeln.',
     critters: ['zwei junge Raptoren', 'ein Felsenlauerer', 'ein Rudel Klippenratten'],
     sights: [
@@ -62,7 +62,7 @@ export const REGIONS = {
   },
   weisshorn: {
     name: 'Weißhorn-Gletscher', icon: '🏔️', monster: 'frostmaehne', companions: ['frostwolf'],
-    map: { x: 26, y: 38, color: '#9cc6e4', deco: ['❄️', '🏔️', '❄️'] },
+    map: { x: 26, y: 55, color: '#9cc6e4', deco: ['❄️', '🏔️', '❄️'] },
     desc: 'Ewiges Eis und klirrende Kälte. Im Gletscher schimmern Kristalle.',
     critters: ['ein Schneeluchs', 'ein Eisbock', 'ein Rudel Frostwölfe'],
     sights: [
@@ -74,7 +74,7 @@ export const REGIONS = {
   },
   donnerklippen: {
     name: 'Donnerklippen', icon: '🪨', monster: 'felskoloss', companions: ['frischling', 'falke'],
-    map: { x: 73, y: 28, color: '#6a5f7a', deco: ['🪨', '⛰️', '🪨'] },
+    map: { x: 73, y: 48, color: '#6a5f7a', deco: ['🪨', '⛰️', '🪨'] },
     desc: 'Steile Klippen, auf denen ständig Steinschlag droht. Reich an Erz und Edelsteinen.',
     critters: ['ein Steinpanzer-Käfer', 'ein Klippenadler', 'ein junger Panzerriese'],
     sights: [
@@ -86,7 +86,7 @@ export const REGIONS = {
   },
   aschegipfel: {
     name: 'Aschegipfel', icon: '🌋', monster: 'glutschwinge', companions: ['glutdrache'],
-    map: { x: 33, y: 17, color: '#c0442a', deco: ['🔥', '🌋', '🔥'] },
+    map: { x: 33, y: 40, color: '#c0442a', deco: ['🔥', '🌋', '🔥'] },
     desc: 'Ein rauchender Vulkan. Die Hitze ist mörderisch, die Beute wertvoll.',
     critters: ['eine Glutechse', 'ein Schwarm Funkenmotten', 'ein Lavakriecher'],
     sights: [
@@ -98,7 +98,7 @@ export const REGIONS = {
   },
   wolkenthron: {
     name: 'Wolkenthron', icon: '🌩️', monster: 'himmelsfuerst', companions: ['glutdrache', 'frostwolf'],
-    map: { x: 66, y: 7, color: '#8090c0', deco: ['☁️', '🌩️', '☁️'] },
+    map: { x: 66, y: 33, color: '#8090c0', deco: ['☁️', '🌩️', '☁️'] },
     desc: 'Gipfel über den Wolken, umtost von ewigen Gewittern. Nur die Besten kehren zurück.',
     critters: ['ein Sturmgreif', 'ein Blitzfalke', 'ein Wolkenwurm'],
     sights: [
@@ -108,8 +108,44 @@ export const REGIONS = {
     ],
     finds: { rare: 5, chest: 2 },
   },
+  // ── Endgame: hinter dem Wolkenthron ──
+  schattenforst: {
+    name: 'Schattenforst', icon: '🌑', monster: 'nachtreisser', companions: ['frostwolf', 'eule'],
+    map: { x: 30, y: 23, color: '#3a2a4a', deco: ['🌲', '🦇', '🌲'] },
+    desc: 'Ein Wald, in den nie Licht fällt. Wer hier erkundet, braucht Mut und gute Augen.',
+    critters: ['ein Rudel Schattenwölfe', 'eine Riesenfledermaus', 'ein Dämmerluchs'],
+    sights: [
+      '{n} hört Flügelschlag über den Wipfeln – und sieht nichts.',
+      'Leuchtende Pilze weisen {n} den Weg durch die Finsternis.',
+      'Irgendwo knackt ein Ast. {n} hält still, bis die Augen in der Dunkelheit verschwinden.',
+    ],
+    finds: { rare: 5, fight: 6 },
+  },
+  kristallgrotten: {
+    name: 'Kristallgrotten', icon: '💎', monster: 'kristallwurm', companions: ['falke', 'frostwolf'],
+    map: { x: 70, y: 14, color: '#5a8ab8', deco: ['💎', '🔷', '💎'] },
+    desc: 'Höhlen aus reinem Kristall. Wunderschön – und voller Gänge, aus denen Wyrme brechen.',
+    critters: ['ein junger Kristallwurm', 'ein Schwarm Glasfalter', 'ein Höhlenkrebs'],
+    sights: [
+      'Das Licht von {n}s Fackel bricht sich in tausend Farben.',
+      'Tief unten singt der Kristall, wenn {n} dagegen klopft.',
+      '{n} findet Kratzspuren, so breit wie ein Fuhrwerk.',
+    ],
+    finds: { ore: 8, rare: 5 },
+  },
+  urzeitkluft: {
+    name: 'Urzeitkluft', icon: '🦴', monster: 'urherrscher', companions: ['glutdrache', 'frostwolf'],
+    map: { x: 40, y: 5, color: '#8a5a2a', deco: ['🦴', '🌋', '🦴'] },
+    desc: 'Eine Schlucht aus der Zeit vor allen Zeiten. Hier herrscht das Älteste aller Monster.',
+    critters: ['ein urzeitlicher Raubvogel', 'ein Panzerläufer', 'eine Riesenlibelle'],
+    sights: [
+      '{n} steht zwischen Knochen, groß wie Türme.',
+      'Der Boden bebt im Rhythmus eines gewaltigen Herzschlags.',
+      'Farne, höher als Häuser, verbergen {n} vor neugierigen Augen.',
+    ],
+    finds: { rare: 6, chest: 2, fight: 6 },
+  },
 };
-
 // Fundarten und ihre Grundgewichte. Logik in systems/explore.js.
 export const EXPLORE_FINDS = {
   forage: 5,   // Kräuter

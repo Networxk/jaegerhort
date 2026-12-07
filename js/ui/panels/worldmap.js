@@ -17,7 +17,7 @@ import { monsterPlanView } from './hunt.js';
 import { regionPlanView } from './explore.js';
 
 const W = 300;
-const H = 500;
+const H = 700;
 const px = (p) => ({ x: (p.x / 100) * W, y: (p.y / 100) * H });
 
 // ── Hintergrund als SVG ──────────────────────────────────
@@ -55,11 +55,13 @@ function backgroundSvg(s, order) {
     </defs>
     <rect width="${W}" height="${H}" fill="url(#parch)"/>
     ${blobs}
-    <path class="river" d="M0 330 C 50 300, 90 350, 150 322 S 240 280, 300 300" fill="none" stroke="#6fa6c8" stroke-width="7" stroke-linecap="round" opacity=".55"/>
-    <path class="river" d="M0 330 C 50 300, 90 350, 150 322 S 240 280, 300 300" fill="none" stroke="#bfe0f2" stroke-width="2" opacity=".7"/>
+    <path class="river" d="M0 520 C 50 490, 90 540, 150 512 S 240 470, 300 490" fill="none" stroke="#6fa6c8" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+    <path class="river" d="M0 520 C 50 490, 90 540, 150 512 S 240 470, 300 490" fill="none" stroke="#bfe0f2" stroke-width="2" opacity=".7"/>
+    <path d="M0 205 Q150 175 300 210" fill="none" stroke="#5a3a1a" stroke-width="1.5" stroke-dasharray="2 5" opacity=".5"/>
+    <text x="292" y="198" font-size="9" text-anchor="end" fill="#5a3a1a" opacity=".7" font-style="italic">Jenseits der Wolken</text>
     ${roads}
     ${deco}
-    <g transform="translate(30 468)" opacity=".7"><circle r="15" fill="none" stroke="#7a4a1e" stroke-width="1.5"/><path d="M0 -13 L4 0 L0 13 L-4 0Z" fill="#7a4a1e"/><text y="-18" font-size="9" text-anchor="middle" fill="#7a4a1e" font-weight="700">N</text></g>
+    <g transform="translate(30 668)" opacity=".7"><circle r="15" fill="none" stroke="#7a4a1e" stroke-width="1.5"/><path d="M0 -13 L4 0 L0 13 L-4 0Z" fill="#7a4a1e"/><text y="-18" font-size="9" text-anchor="middle" fill="#7a4a1e" font-weight="700">N</text></g>
     <rect width="${W}" height="${H}" fill="url(#vign)"/>
   </svg>`;
 }
@@ -179,7 +181,7 @@ export function areaView(id) {
           h('div', { class: 'btn-row' }, btn('🧭 Erkundung planen', () => pushView(regionPlanView(id)), { cls: 'secondary' }))),
         (hunts.length || trips.length) && h('div', { class: 'section-title' }, 'Gerade hier unterwegs'),
         hunts.map((e) => h('div', { class: 'card row small' }, h('span', {}, `🏹 ${e.party.map((uid) => getHunter(s, uid)?.avatar).join('')}`),
-          h('span', { class: 'grow' }, e.veteran ? 'Veteranenjagd' : 'Jagd'), 'zurück in ', h('b', { dataset: { countdown: e.endsAt } }, ''))),
+          h('span', { class: 'grow' }, e.veteran === 'master' ? 'Meisterjagd' : e.veteran ? 'Veteranenjagd' : 'Jagd'), 'zurück in ', h('b', { dataset: { countdown: e.endsAt } }, ''))),
         trips.map((e) => h('div', { class: 'card row small' }, h('span', {}, `🧭 ${e.party.map((uid) => getHunter(s, uid)?.avatar).join('')}`),
           h('span', { class: 'grow' }, `Erkundung · ${e.finds} Funde`), 'zurück in ', h('b', { dataset: { countdown: e.returning ? e.returnAt : e.endsAt } }, ''))));
     },

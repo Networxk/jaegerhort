@@ -3,9 +3,9 @@
 
 export const CONFIG = {
   gameTitle: 'Jägerhort',
-  version: '0.13',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
+  version: '0.15',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
   saveKey: 'jaegerhort-save',
-  saveVersion: 7,
+  saveVersion: 8,
   autosaveSec: 10,
   offlineMaxHours: 8,     // so viel Abwesenheit wird maximal nachgerechnet
   offlineStepSec: 5,      // Schrittweite der Nachberechnung
@@ -27,7 +27,7 @@ export const CONFIG = {
   // Räume
   workersPerModule: 2,
   standardStat: 5,              // bei diesem Wert braucht ein voll besetzter Raum genau cycleSec
-  levelOutput: [1, 1.6, 2.4],   // Ertrag (und Trainingstempo) je Ausbaustufe
+  levelOutput: [1, 1.6, 2.4, 3.3, 4.3],   // Ertrag (und Trainingstempo) je Ausbaustufe (4/5 über den Jägerrang)
   roomCostGrowth: 1.35,         // jeder weitere Raum desselben Typs wird teurer
   demolishRefund: 0.5,
 
@@ -111,6 +111,9 @@ export const CONFIG = {
     rareFrom: 4,                      // ab +4 zusätzlich 1 seltenes Material
   },
 
+  // Ausrüstungs-Sets: Waffe + Rüstung aus Teilen desselben Monsters
+  gearSets: { atk: 0.12, def: 0.12, vsMonster: 0.15 },
+
   // Fahrender Händler (Angebote in data/trader.js)
   trader: {
     offers: 6,                        // Angebote pro Tag
@@ -135,6 +138,26 @@ export const CONFIG = {
     hpFactor: 0.6, dpsFactor: 0.35, stealPerSec: 2,
   },
   randomEvents: { minGapSec: 240, maxGapSec: 540, firstDelaySec: 120 },
+
+  // Überlauf: volle Lager → der Handelsposten verkauft den Rest automatisch
+  overflow: {
+    rate: 0.1,                                          // Anteil des Werts
+    value: { food: 1, herbs: 2, ore: 3, potions: 30 },  // Wert je Einheit in Münzen
+    dailyBase: 400, dailyPerModule: 150,                // Tageslimit: Basis + je Handelsposten-Modul × Stufe
+  },
+
+  // Karawanen (data/caravans.js)
+  caravans: { slots: 1 },
+
+  // Jägerrang (data/ranks.js): Punkte für Rang r = base × (r−1)^exp
+  rank: { base: 300, exp: 1.6, productionPerRank: 0.01 },
+
+  // Meister-Varianten (★★): zusätzlich zu den Veteranen-Werten
+  master: {
+    unlockVet: 5,           // so viele Veteranen-Erlegungen dieses Monsters (und Jägerrang 8)
+    hp: 1.8, atk: 1.35, def: 1.3, time: 1.2, coins: 2, xp: 1.7,
+    extraRolls: 3, chestChance: 0.6,
+  },
 
   // Erkundungen (Gebiete in data/regions.js)
   explore: {

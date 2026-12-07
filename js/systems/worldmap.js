@@ -3,8 +3,8 @@
 import { REGIONS } from '../data/regions.js';
 import { MONSTERS } from '../data/monsters.js';
 
-export const MAP_ASPECT = 3 / 5;            // Breite : Höhe der Karte
-export const VILLAGE_POS = { x: 52, y: 91 }; // Dorf unten in der Mitte (Prozent)
+export const MAP_ASPECT = 3 / 7;            // Breite : Höhe der Karte (lang, mit Endgame oben)
+export const VILLAGE_POS = { x: 52, y: 93 }; // Dorf unten in der Mitte (Prozent)
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 

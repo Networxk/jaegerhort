@@ -13,7 +13,11 @@ import { canWork } from '../systems/hunters.js';
 import { companionOf } from '../systems/companions.js';
 import { COMPANIONS } from '../data/companions.js';
 import { h, costView, amountsView, flyText } from './dom.js';
-import { toast } from './overlays.js';
+import { toast, openSheet } from './overlays.js';
+import { DECOR } from '../data/decor.js';
+import { rankOf } from '../systems/rank.js';
+import { rankView } from './panels/rank.js';
+import { decorView } from './panels/decor.js';
 import { updateLive } from './live.js';
 import { flyIcons } from './fx.js';
 import { play } from './sound.js';
@@ -23,6 +27,7 @@ import { openBuildSheet } from './panels/build.js';
 import { openHuntSheet } from './panels/hunt.js';
 import { openTraderSheet } from './panels/trader.js';
 import { roomArtHtml, hasRoomArt } from './roomart.js';
+import { figureEl } from './figures.js';
 import { traderAvailable, traderState } from '../systems/trader.js';
 import { trophiesOf, trophyCount, trophyTotal } from '../systems/trophies.js';
 import { currentSeason } from '../systems/bonuses.js';
@@ -90,6 +95,10 @@ function buildSurface() {
   sky.season = h('button', { class: 'season-pill hidden', onClick: () => openQuestsTab('daily') }, sky.seasonText, ' · ', sky.seasonTime);
   sky.cart = h('button', { class: 'trader-cart hidden', 'aria-label': 'Fahrender Händler', onClick: () => openTraderSheet() },
     h('span', { class: 'cart-body' }, '🐴🛒'), sky.cartBadge);
+  sky.rankNum = h('b', {});
+  sky.rank = h('button', { class: 'rank-pill', 'aria-label': 'Jägerrang', onClick: () => openSheet(rankView()) }, '🎖️ ', sky.rankNum);
+  sky.decor = h('div', { class: 'decor-layer' });
+  sky.decorKey = '';
   const birds = h('div', { class: 'birds' });
   birds.innerHTML = BIRDS_SVG;
   sky.el = h('div', { class: 'surface' },
@@ -101,7 +110,7 @@ function buildSurface() {
   sky.el.append(
     h('span', { class: 'torch t1' }, '🔥'), h('span', { class: 'torch t2' }, '🔥'),
     h('h1', {}, CONFIG.gameTitle), h('div', { class: 'sub' }, 'Jägerdorf am Rand der Wildnis'),
-    sky.walkers, sky.cart, sky.away, sky.season);
+    sky.decor, sky.walkers, sky.cart, sky.away, sky.season, sky.rank);
   sky.phase = null;
 }
 
@@ -115,8 +124,17 @@ function updateSurface() {
   }
   const hunts = s.expeditions.length;
   const trips = s.explorations.length;
-  sky.away.classList.toggle('hidden', !hunts && !trips);
-  const text = [hunts && `🏹 ${hunts}`, trips && `🧭 ${trips}`].filter(Boolean).join('  ');
+  const cars = s.caravans?.length || 0;
+  sky.away.classList.toggle('hidden', !hunts && !trips && !cars);
+  const text = [hunts && `🏹 ${hunts}`, trips && `🧭 ${trips}`, cars && `🐫 ${cars}`].filter(Boolean).join('  ');
+  const rank = String(rankOf(s));
+  if (sky.rankNum.textContent !== rank) sky.rankNum.textContent = rank;
+  const decorKey = (s.decor || []).join(',');
+  if (decorKey !== sky.decorKey) {
+    sky.decorKey = decorKey;
+    sky.decor.replaceChildren(...(s.decor || []).filter((id) => DECOR[id]).map((id) =>
+      h('button', { class: `decor-item d-${id}`, style: { left: `${DECOR[id].x}%` }, title: DECOR[id].name, onClick: () => openSheet(decorView()) }, DECOR[id].icon)));
+  }
   if (sky.away.textContent !== text) sky.away.textContent = text;
   const season = currentSeason(s);
   sky.season.classList.toggle('hidden', !season);
@@ -213,7 +231,7 @@ function renderRoom(room) {
     return h('span', {
       class: `w ${w.down ? 'down' : ''} ${prev && !prev.workers.has(w.uid) ? 'w-new' : ''}`,
       style: { '--d': randDelay() },
-    }, w.avatar, pet && h('i', { class: 'pet' }, COMPANIONS[pet.id].icon));
+    }, figureEl(w, s), pet && h('i', { class: 'pet' }, COMPANIONS[pet.id].icon));
   };
   const avatars = workers.map(worker);
   for (let i = workers.length; i < seats; i++) avatars.push(h('span', { class: 'w empty' }, '👤'));

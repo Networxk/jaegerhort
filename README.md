@@ -66,7 +66,7 @@ Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gib
 - **Zeitlich begrenzte Ereignisse** (nach echtem Kalender): Großjagd 🎯 (+50 % Jagdmünzen, Extrabeute), Erntefest 🌾 (+40 % Ertrag), Händlerfest 🎪 (mehr Waren, −25 %), Nebelzeit 🌫️ (mehr Funde, Jungtiere ×3), alle 14 Tage Blutmond 🌕 (Veteranen lohnen mehr, mehr Überfälle). Jedes Ereignis hat ein Ziel mit Belohnung (📜 Aufträge → Täglich). Ein Hinweis oben links auf dem Dorfbild zeigt das laufende Ereignis mit Restzeit.
 - **Spezialisierung** ab Jäger-Stufe 10 (Jäger → Jäger antippen): Klingenmeister, Wächter, Anführer (ganzer Trupp stärker), Fallensteller (mehr Beute), Kräuterkundiger (bessere Tränke), Fährtensucher (Erkundung), Meisterhandwerker (Arbeit in Räumen). Erste Wahl kostenlos, Wechsel kostet Münzen.
 - **Forschung im Archiv** (Menü → Forschung oder Archiv antippen): 9 Projekte mit je 3 Stufen, z. B. mehr Lager, mehr Ertrag, schnelleres Training, bessere Heilung, mehr Jagdbeute. Läuft in Echtzeit, auch offline. Stufe n braucht Archiv-Stufe n; ein höheres Archiv forscht schneller.
-- **Weltkarte** (🏹 Jagd → „🗺️ Karte“, öffnet sich zuerst): Pergament-Karte mit dem Dorf und den 8 Gebieten entlang eines Pfads. Gesperrte Gebiete liegen im Nebel, das nächste neue pulsiert. Laufende Jagden und Erkundungen laufen live über die Karte (hin, Kampf ⚔️ bzw. Suche 🔍 vor Ort, zurück). Antippen eines Gebiets → Jagen oder Erkunden.
+- **Weltkarte** (🏹 Jagd → „🗺️ Karte“, öffnet sich zuerst): Pergament-Karte mit dem Dorf und den 11 Gebieten entlang eines Pfads. Gesperrte Gebiete liegen im Nebel, das nächste neue pulsiert. Laufende Jagden und Erkundungen laufen live über die Karte (hin, Kampf ⚔️ bzw. Suche 🔍 vor Ort, zurück). Antippen eines Gebiets → Jagen oder Erkunden.
 - **Jagd:** Monster wählen, bis zu 4 Jäger und Heiltränke mitgeben, Erfolgschance prüfen, losschicken. Jagden laufen in Echtzeit weiter, auch wenn die App zu ist.
 - **Schmiede:** Aus Monster-Materialien Waffen und Rüstungen herstellen und im Jäger-Menü anlegen.
 - **Überfälle:** Ab und zu dringt ein Monster ein. Jäger im betroffenen Raum kämpfen automatisch, „Hilfe“ schickt Verstärkung.
@@ -82,9 +82,16 @@ Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gib
 - **Komfort:** „Gleiche Jagd nochmal“ direkt im Jagdbericht (gleicher Trupp, gleiche Tränke, mit Erfolgschance). Im Lager → Material: „Überschuss verkaufen“ (behält je 10 Stück, Seltenes bleibt) sowie „1“ / „Alle“ pro Material.
 - **Elemente** 🔥 ❄️ ☠️ ⚡: Jedes Monster hat eine Schwäche und meist ein eigenes Element, das es abwehrt. Eine Waffe im Schwäche-Element trifft deutlich härter, eine im Element des Monsters schwächer. Eine Rüstung im Element des Monsters fängt einen Teil seiner Treffer ab. Die Monster-Ansicht zeigt beides, in der Trupp-Auswahl stehen „Schwäche!“, „abgewehrt“ und „🛡️ passt“ direkt am Jäger.
 - **Jäger sortieren** (Jäger-Menü): nach Status, Stufe, Angriff, Schutz, Leben oder einem der fünf Werte. Die Wahl bleibt gespeichert.
-- **Ausrüstung verbessern** (🎒 Lager → Ausrüstung → Teil antippen): +1 bis +5, je Stufe +15 % Angriff bzw. Schutz. Kostet Münzen, Erz und die Materialien aus dem Rezept, ab +4 ein seltenes Material. Für höhere Stufen braucht es eine ausgebaute Schmiede (+3/+4: Stufe 2, +5: Stufe 3).
+- **Ausrüstung verbessern** (🎒 Lager → Ausrüstung → Teil antippen): +1 bis +5 (ab Jägerrang 6 bis +10), je Stufe +15 % Angriff bzw. Schutz. Kostet Münzen, Erz und die Materialien aus dem Rezept, ab +4 ein seltenes Material. Für höhere Stufen braucht es eine ausgebaute Schmiede (+3/+4: Stufe 2, +5: Stufe 3).
 - **Fahrender Händler** (Wagen 🐴🛒 neben dem Tor oder Lager → 🛒): erscheint, sobald ein Handelsposten steht. Jeden Tag 5 neue Angebote – Materialien, Seltenes, Kisten, Tränke, Erz, Jungtiere, Ausrüstung. „Neue Ware holen“ kostet Münzen und wird jedes Mal teurer.
 - **Veteranen-Monster:** Nach 3 Erlegungen eines Monsters gibt es seine Veteranen-Version (★, Umschalter in der Monster-Ansicht). Viel stärker, dafür doppelte Münzen, Extrabeute, öfter Seltenes und manchmal eine Kiste.
+- **Überlauf:** Steht ein Handelsposten, wird alles, was nicht mehr ins Lager passt, automatisch zu einem Bruchteil des Werts verkauft – bis zu einem Tageslimit, das mit Größe und Ausbau des Handelspostens wächst.
+- **Karawanen** (Handelsposten antippen oder ⚙️ Menü): Vorräte mitgeben, nach 4–12 Stunden kommen Münzen, Kisten, Material oder ein Jungtier zurück – auch wenn die App zu ist. Ideal vor einer längeren Pause.
+- **Jägerrang** (Abzeichen 🎖️ oben rechts im Dorf): Punkte für Jagden, Erkundungen, Bauen, Forschung, Trophäen, Karawanen und mehr. Jeder Rang gibt +1 % Ertrag, bestimmte Ränge schalten mehr Karawanen, Raumstufe 4 und 5, Ausrüstung bis +10, größere Trupps und Meister-Monster frei.
+- **Meister-Monster ★★** (ab Jägerrang 8 und 5 Veteranen-Erlegungen eines Monsters): noch stärker als Veteranen, dafür mehr Beute und oft eine Ältestenkiste.
+- **Jenseits der Wolken:** drei Endgame-Gebiete mit Nachtreißer, Kristallwurm und Urherrscher sowie neuer Ausrüstung.
+- **Ausrüstungs-Sets:** Waffe und Rüstung aus Teilen desselben Monsters ergeben ein Set: +12 % Angriff, +12 % Schutz und +15 % Schaden gegen dieses Monster.
+- **Dekorationen** (⚙️ Menü → Dorf schmücken): 10 Stücke, die sichtbar auf der Oberfläche stehen und je einen kleinen Dauerbonus geben.
 - **Erfolge** (📜 Aufträge → „Erfolge“): 49 dauerhafte Ziele in Bronze, Silber und Gold, z. B. Jagden, Monsterarten, Erkundungen, Begleiter, Einwohner. Erreichte Erfolge melden sich mit einem Pop-up, die Belohnung holst du im Reiter ab.
 
 Das Dorf ist animiert: Der Himmel folgt der echten Tageszeit, Jäger werkeln in ihren Räumen, Erträge fliegen in die Leiste, Trupps laufen sichtbar durchs Tor. Große Pop-ups melden Überfälle, verteidigte Angriffe und erfolgreiche Jagden. Mit der iOS-Einstellung „Bewegung reduzieren“ werden die Animationen abgeschaltet.
@@ -112,6 +119,10 @@ Alle Inhalte stehen als Daten in `js/data/`. Für neue Inhalte braucht es meist 
 | Veteranen-Stärke | `js/config.js` → `veteran` | Faktoren für Werte, Beute, Kistenchance |
 | Tierbegleiter | `js/data/companions.js` | `bonus` (atk, def, hp, xp, loot, finds, rare), Seltenheit; Fundorte über `companions` in `regions.js` |
 | Erkundungsgebiet | `js/data/regions.js` | `monster` (Stufe, Beute, Freischaltung), Tiere, Stimmungstexte, Fundgewichte, `map` (Lage auf der Weltkarte, Farbe, Deko) |
+| Karawanen-Route | `js/data/caravans.js` | `hours`, `cost`, `rewards` (coins, chest, mats, rare, companion, potions), `minTier` |
+| Jägerrang-Freischaltung | `js/data/ranks.js` | `rank`, `key`, `value`; Punkte je Tat in `RANK_POINTS`; Schwelle in `CONFIG.rank` |
+| Dekoration | `js/data/decor.js` | `cost`, `bonus`, `x` (Platz auf der Oberfläche), `minRank` |
+| Meister / Sets / Überlauf | `js/config.js` → `master`, `gearSets`, `overflow` | Faktoren, Set-Boni, Verkaufsanteil und Tageslimit |
 | Balancing | `js/config.js` | Startwerte, Zeiten, Kosten, Kampfregeln |
 
 Beispiel für einen neuen Produktionsraum:
@@ -149,9 +160,11 @@ js/ui/fx.js                   Effekte (fliegende Symbole, Konfetti) – rein opt
 js/ui/sound.js                Soundeffekte (Web Audio, erzeugt); Ereignis → Ton in js/ui/app.js
 js/ui/portraits.js            Monster-Porträts als SVG (neues Monster ohne Porträt → Emoji)
 js/ui/roomart.js              Rauminnenräume als SVG, je Modul eine Szene (neuer Raum ohne Szene → Emoji)
+js/ui/figures.js              Jäger als SVG-Figuren (Aussehen aus Avatar, Ausrüstung, Kennung)
 js/ui/bossfight.js            Bosskampf-Bildschirm (Logik: js/systems/bossfight.js, Werte: CONFIG.boss)
 js/ui/settings.js             Geräte-Einstellungen (Ton, Animationen)
 tests/sim.test.js             Logiktests
+tools/balance.js              Balancing-Simulation (Test-Spieler über 30 Tage): node tools/balance.js
 tools/make-icons.js           erzeugt die App-Icons
 serve.js                      lokaler Testserver
 ```

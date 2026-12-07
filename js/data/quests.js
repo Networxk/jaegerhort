@@ -43,4 +43,7 @@ export const QUESTS = [
   { id: 'q_hunt6', title: 'Bebende Klippen', text: 'Erlege einen Felskoloss.', type: 'hunt', target: 'felskoloss', amount: 1, reward: { resources: { coins: 1600 } } },
   { id: 'q_hunt7', title: 'Feuer vom Himmel', text: 'Erlege eine Glutschwinge.', type: 'hunt', target: 'glutschwinge', amount: 1, reward: { resources: { coins: 2200 } } },
   { id: 'q_hunt8', title: 'Legende', text: 'Erlege den Himmelsfürsten.', type: 'hunt', target: 'himmelsfuerst', amount: 1, reward: { resources: { coins: 5000 } } },
+  { id: 'q_hunt9', title: 'Ins Dunkel', text: 'Erlege den Nachtreißer im Schattenforst.', type: 'hunt', target: 'nachtreisser', amount: 1, reward: { resources: { coins: 6000 }, chests: { aeltesten: 1 } } },
+  { id: 'q_hunt10', title: 'Kristallklar', text: 'Erlege den Kristallwurm.', type: 'hunt', target: 'kristallwurm', amount: 1, reward: { resources: { coins: 8000 }, chests: { aeltesten: 1 } } },
+  { id: 'q_hunt11', title: 'Der Uralte', text: 'Erlege den Urherrscher in der Urzeitkluft.', type: 'hunt', target: 'urherrscher', amount: 1, reward: { resources: { coins: 12000 }, chests: { aeltesten: 2 } } },
 ];

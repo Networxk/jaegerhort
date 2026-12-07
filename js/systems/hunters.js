@@ -7,7 +7,7 @@ import { ROOMS } from '../data/rooms.js';
 import { nextUid, getRoom, getHunter, roomCapacity, clamp, pick, randInt } from '../core/state.js';
 import { population, populationCap } from './economy.js';
 import { companionBonus, companionOf } from './companions.js';
-import { gearAtk, gearDef } from './gear.js';
+import { gearAtk, gearDef, setBonus } from './gear.js';
 import { bonus, specBonus } from './bonuses.js';
 import { emit } from '../core/bus.js';
 
@@ -84,12 +84,12 @@ export function maxHp(state, h) {
 export function attackPower(state, h) {
   const w = gearOf(state, h.weapon);
   return ((w ? gearAtk(w) : 1) + statValue(state, h, 'STR') * 1.5 + statValue(state, h, 'DEX') + h.level * 1.5
-    + companionBonus(state, h, 'atk')) * (1 + specBonus(h, 'atk'));
+    + companionBonus(state, h, 'atk')) * (1 + specBonus(h, 'atk') + setBonus(state, h, 'atk'));
 }
 
 export function defensePower(state, h) {
   const a = gearOf(state, h.armor);
-  return ((a ? gearDef(a) : 0) + statValue(state, h, 'END') * 0.8 + companionBonus(state, h, 'def')) * (1 + specBonus(h, 'def'));
+  return ((a ? gearDef(a) : 0) + statValue(state, h, 'END') * 0.8 + companionBonus(state, h, 'def')) * (1 + specBonus(h, 'def') + setBonus(state, h, 'def'));
 }
 
 export const bestStat = (h) => STAT_ORDER.reduce((a, b) => (h.stats[b] > h.stats[a] ? b : a));

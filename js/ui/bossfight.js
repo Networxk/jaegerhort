@@ -7,6 +7,7 @@ import { getHunter } from '../core/state.js';
 import { createFight, tickFight, strike, special, dodge, drinkPotion, finishBossFight, fightResult } from '../systems/bossfight.js';
 import { h, fmtTime } from './dom.js';
 import { portraitEl } from './portraits.js';
+import { figureEl } from './figures.js';
 import { bump, confetti, flash } from './fx.js';
 import { play } from './sound.js';
 
@@ -29,7 +30,7 @@ export function openBossFight(expUid) {
   const partyEls = f.party.map((p) => {
     const hunter = getHunter(s, p.uid);
     const bar = h('div', { class: 'bar hp' }, h('i', { style: { width: '100%' } }));
-    const el = h('div', { class: 'boss-member' }, h('div', { class: 'bm-avatar' }, hunter?.avatar || '🧑'), bar, h('div', { class: 'bm-name' }, p.name));
+    const el = h('div', { class: 'boss-member' }, h('div', { class: 'bm-avatar' }, hunter ? figureEl(hunter, s) : '🧑'), bar, h('div', { class: 'bm-name' }, p.name));
     return { uid: p.uid, el, bar };
   });
   const gauge = h('div', { class: 'boss-gauge' }, h('i'));
@@ -42,7 +43,7 @@ export function openBossFight(expUid) {
 
   const root = h('div', { id: 'boss', class: exp.veteran ? 'vet' : '' },
     h('div', { class: 'boss-top' },
-      h('div', { class: 'grow' }, h('div', { class: 'boss-name' }, `${exp.veteran ? '★ ' : ''}${m.name}`), h('div', { class: 'small muted' }, `Stufe ${m.tier}${weak}`)),
+      h('div', { class: 'grow' }, h('div', { class: 'boss-name' }, `${exp.veteran === 'master' ? '★★ ' : exp.veteran ? '★ ' : ''}${m.name}`), h('div', { class: 'small muted' }, `Stufe ${m.tier}${weak}`)),
       h('div', { class: 'center small' }, h('div', { class: 'muted' }, 'Zeit'), timer),
       h('button', { class: 'boss-quit', onClick: () => quit() }, '✕')),
     h('div', { class: 'boss-stage' }, portrait, floats, tele),

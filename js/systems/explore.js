@@ -14,6 +14,7 @@ import { attackPower, defensePower, maxHp, statValue, addXp, unassignHunter, ass
 import { isUnlocked } from './expeditions.js';
 import { weaponElement, armorElement, elementMult, armorMult } from './elements.js';
 import { bonus, specBonus } from './bonuses.js';
+import { rankPerk } from './rank.js';
 import { emit } from '../core/bus.js';
 import { COMPANIONS } from '../data/companions.js';
 import { partyBonus, companionBonus, companionGainXp, withPet, addCompanion } from './companions.js';
@@ -21,6 +22,7 @@ import { partyBonus, companionBonus, companionGainXp, withPet, addCompanion } fr
 const E = () => CONFIG.explore;
 
 export const regionTier = (id) => MONSTERS[REGIONS[id].monster].tier;
+export const exploreMax = (state) => E().maxParty + rankPerk(state, 'exploreParty');
 export const regionUnlocked = (state, id) => isUnlocked(state, REGIONS[id].monster);
 export const getExploration = (state, uid) => state.explorations.find((e) => e.uid === uid) || null;
 export const partyOf = (state, exp) => exp.party.map((uid) => getHunter(state, uid)).filter(Boolean);
@@ -67,7 +69,7 @@ export function exploreStatus(state, regionId, hunterUids, potions = 0) {
   if (!REGIONS[regionId]) return { ok: false, reason: 'Unbekanntes Gebiet' };
   if (!regionUnlocked(state, regionId)) return { ok: false, reason: 'Gebiet noch nicht entdeckt' };
   if (!hunterUids.length) return { ok: false, reason: 'Wähle mindestens einen Jäger' };
-  if (hunterUids.length > E().maxParty) return { ok: false, reason: `Höchstens ${E().maxParty} Jäger` };
+  if (hunterUids.length > exploreMax(state)) return { ok: false, reason: `Höchstens ${exploreMax(state)} Jäger` };
   for (const uid of hunterUids) {
     const h = getHunter(state, uid);
     if (!h) return { ok: false, reason: 'Jäger nicht gefunden' };

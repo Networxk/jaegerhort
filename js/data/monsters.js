@@ -61,4 +61,24 @@ export const MONSTERS = {
     hp: 3600, atk: 105, hits: 2, def: 30, huntSec: 900, coins: [900, 1400], xp: 650, requires: 'glutschwinge',
     drops: [{ item: 'sturm_schuppe', w: 6 }, { item: 'himmels_horn', w: 3 }, { item: 'aeltesten_juwel', w: 1 }],
   },
+
+  // ── Endgame: die Urzeitkluft hinter dem Wolkenthron ──
+  nachtreisser: {
+    name: 'Nachtreißer', title: 'Schattenbestie', icon: '🐆', region: 'Schattenforst', tier: 9, element: 'gift', weak: 'feuer',
+    desc: 'Ein lautloser Jäger aus ewiger Dämmerung. Man sieht nur seine Augen – dann ist es zu spät.',
+    hp: 4400, atk: 120, hits: 2, def: 34, huntSec: 1000, coins: [1200, 1800], xp: 800, requires: 'himmelsfuerst',
+    drops: [{ item: 'schattenfell', w: 6 }, { item: 'nachtkralle', w: 3 }, { item: 'mondauge', w: 1 }],
+  },
+  kristallwurm: {
+    name: 'Kristallwurm', title: 'Höhlenwyrm', icon: '🪱', region: 'Kristallgrotten', tier: 10, element: 'eis', weak: 'donner',
+    desc: 'Gräbt sich durch reinen Kristall. Sein Panzer bricht das Licht in tausend Farben.',
+    hp: 5600, atk: 140, hits: 2, def: 40, huntSec: 1100, coins: [1500, 2200], xp: 950, requires: 'nachtreisser',
+    drops: [{ item: 'kristallschuppe', w: 6 }, { item: 'frostkern', w: 3 }, { item: 'urkristall', w: 1 }],
+  },
+  urherrscher: {
+    name: 'Urherrscher', title: 'Der Uralte', icon: '🦕', region: 'Urzeitkluft', tier: 11, element: 'donner', weak: 'gift',
+    desc: 'Älter als alle Legenden. Wenn er brüllt, schweigen selbst die Drachen.',
+    hp: 7200, atk: 165, hits: 2, def: 46, huntSec: 1200, coins: [2000, 3000], xp: 1200, requires: 'kristallwurm',
+    drops: [{ item: 'urpanzer', w: 6 }, { item: 'donnerhorn', w: 3 }, { item: 'herrscherherz', w: 1 }],
+  },
 };

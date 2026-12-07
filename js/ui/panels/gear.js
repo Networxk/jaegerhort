@@ -3,14 +3,15 @@ import { game } from '../../game.js';
 import { CONFIG } from '../../config.js';
 import { GEAR, SLOT_NAMES } from '../../data/items.js';
 import { equippedBy, gearValue, sellGear } from '../../systems/inventory.js';
-import { upgradeCost, upgradeGearStatus, upgradeGear, gearAtk, gearDef, gearName, gearPlus, bestForgeLevel } from '../../systems/gear.js';
+import { upgradeCost, upgradeGearStatus, upgradeGear, gearAtk, gearDef, gearName, gearPlus, bestForgeLevel, maxPlusFor, gearSet } from '../../systems/gear.js';
+import { MONSTERS } from '../../data/monsters.js';
 import { h, btn, costView } from '../dom.js';
 import { popView, toast } from '../overlays.js';
 import { bump, confetti } from '../fx.js';
 import { play } from '../sound.js';
 import { gearStatsText, matsView } from './common.js';
 
-const stars = (plus) => '★'.repeat(plus) + '☆'.repeat(CONFIG.gearUpgrade.maxPlus - plus);
+const stars = (plus, max) => '★'.repeat(plus) + '☆'.repeat(Math.max(0, max - plus));
 
 export function gearView(uid) {
   return {
@@ -29,12 +30,14 @@ export function gearView(uid) {
       const now = isWeapon ? gearAtk(g) : gearDef(g);
       const after = next && (isWeapon ? gearAtk(g, next.target) : gearDef(g, next.target));
       const icon = h('div', { class: 'gear-big' }, def.icon);
+      const set = gearSet(g.id);
 
       return h('div', {},
         h('div', { class: `card gear-hero plus-${plus}` },
           icon,
-          h('div', { class: 'gear-stars' }, stars(plus)),
+          h('div', { class: `gear-stars ${maxPlusFor(s) > 5 ? 'ten' : ''}` }, stars(plus, maxPlusFor(s))),
           h('div', { class: 'center small muted' }, `${SLOT_NAMES[def.slot]} · ${gearStatsText(g)}`),
+          set && h('div', { class: 'center', style: { marginTop: '6px' } }, h('span', { class: 'tag set-tag' }, `${MONSTERS[set].icon} ${MONSTERS[set].name}-Set`)),
           owner && h('div', { class: 'center', style: { marginTop: '6px' } }, h('span', { class: 'tag good' }, `getragen von ${owner.avatar} ${owner.name}`))),
 
         h('div', { class: 'section-title' }, '🔨 Verbessern'),
@@ -56,7 +59,9 @@ export function gearView(uid) {
               confetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 22);
               setTimeout(() => bump(document.querySelector('.gear-big'), 'forged'), 20);
             }, { disabled: !status.ok })))
-          : h('div', { class: 'card center' }, '✨ Höchste Stufe erreicht – ein Meisterstück!'),
+          : h('div', { class: 'card center' }, maxPlusFor(s) < 10 ? `✨ +${maxPlusFor(s)} erreicht – ab Jägerrang 6 geht es bis +10.` : '✨ Höchste Stufe erreicht – ein Meisterstück!'),
+        set && h('div', { class: 'small muted', style: { margin: '6px 2px 0' } },
+          `Set-Bonus: Waffe und Rüstung aus ${MONSTERS[set].name}-Teilen zusammen tragen → +${Math.round(CONFIG.gearSets.atk * 100)} % Angriff, +${Math.round(CONFIG.gearSets.def * 100)} % Schutz und +${Math.round(CONFIG.gearSets.vsMonster * 100)} % Schaden gegen ${MONSTERS[set].name}.`),
 
         h('div', { class: 'small muted', style: { margin: '6px 2px 0' } },
           `Jede Stufe bringt +${Math.round(CONFIG.gearUpgrade.statPerPlus * 100)} % ${isWeapon ? 'Angriff' : 'Schutz'}. Ab +${CONFIG.gearUpgrade.rareFrom} braucht es ein seltenes Material.`),

@@ -100,7 +100,48 @@ const BODIES = {
     ${eye(150, 64, 5, '#9ff0ff')}`,
 };
 
+// Endgame-Monster
+Object.assign(BODIES, {
+  // Schattenbestie: geschmeidige Raubkatze, violette Augen, Schattenschwaden
+  nachtreisser: `
+    <g class="p-glow" opacity=".5"><path d="M10 150 Q40 120 30 90 M190 140 Q160 120 176 88" stroke="#7a4aa8" stroke-width="10" fill="none" stroke-linecap="round"/></g>
+    <g class="p-breath">
+      <path d="M30 150 Q34 118 70 112 Q110 104 140 112 Q170 120 172 146 Q170 164 140 166 L70 166 Q34 166 30 150Z" fill="#241a30"/>
+      <path d="M140 112 Q150 80 176 82 Q196 86 192 108 Q188 124 168 126 Q150 126 140 112Z" fill="#2c2038"/>
+      <path d="M160 84 l4 -14 l8 12 M180 86 l8 -12 l2 14" fill="#2c2038"/>
+      <path d="M176 112 l6 6 l4 -6 M168 114 l4 8 l4 -8" stroke="#eee" stroke-width="2" fill="none"/>
+      <path d="M30 150 Q8 140 14 112" stroke="#241a30" stroke-width="9" fill="none" stroke-linecap="round"/>
+      ${[[60, 128], [90, 122], [118, 128], [76, 146], [106, 146]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#3a2a4a"/>`).join('')}
+      <path d="M58 164 v14 h12 v-14 M130 164 v14 h12 v-14" fill="#1a1222"/>
+    </g>${eye(168, 100, 4.5, '#c88aff')}${eye(184, 100, 4, '#c88aff')}`,
+  // Höhlenwyrm: gewundener Kristallleib, Kristallzacken, Maul
+  kristallwurm: `
+    <g class="p-breath">
+      <path d="M20 170 Q30 120 80 130 Q130 140 130 100 Q130 70 100 60" stroke="#5a8ab8" stroke-width="34" fill="none" stroke-linecap="round"/>
+      <path d="M20 170 Q30 120 80 130 Q130 140 130 100 Q130 70 100 60" stroke="#9fd0f0" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="4 14"/>
+      <g class="p-glint">${[[46, 128], [80, 116], [116, 124], [138, 92], [124, 66]].map(([x, y]) => `<path d="M${x} ${y} l6 -18 l6 18Z" fill="#c8ecff" opacity=".9"/>`).join('')}</g>
+      <circle cx="96" cy="56" r="24" fill="#4a7aa8"/>
+      <path d="M78 64 Q96 86 114 64 Q96 74 78 64Z" fill="#1a2a3a"/>
+      <path d="M82 66 l4 8 l4 -8 l4 8 l4 -8 l4 8 l4 -8" stroke="#fff" stroke-width="2" fill="none"/>
+    </g>
+    <g class="p-glow"><circle cx="96" cy="56" r="30" fill="none" stroke="#bfe6ff" stroke-width="2" opacity=".6"/></g>
+    ${eye(88, 48, 4.5, '#e0f6ff')}${eye(106, 48, 4.5, '#e0f6ff')}`,
+  // Der Uralte: riesiger Langhals-Saurier mit Donnerhörnern
+  urherrscher: `
+    <g class="p-breath">
+      <path d="M20 160 Q24 120 70 112 Q120 104 150 120 Q176 136 172 160 Q168 176 130 176 L60 176 Q22 176 20 160Z" fill="#6a4a2a"/>
+      <path d="M140 118 Q150 70 140 40 Q136 22 150 18 Q170 16 176 30 Q182 46 166 52 Q158 80 160 120Z" fill="#7a5632"/>
+      <path d="M154 22 Q148 4 136 2 M166 20 Q172 2 186 0" stroke="#ffe066" stroke-width="5" fill="none" stroke-linecap="round"/>
+      ${[[50, 112], [74, 106], [98, 104], [122, 108]].map(([x, y]) => `<path d="M${x} ${y} l8 -14 l8 14Z" fill="#8a6a3a"/>`).join('')}
+      <path d="M20 160 Q2 150 6 126" stroke="#6a4a2a" stroke-width="12" fill="none" stroke-linecap="round"/>
+      <path d="M44 174 v14 h18 v-14 M128 174 v14 h18 v-14" fill="#4a321c"/>
+    </g>
+    <g class="p-glow"><path d="M30 60 l-8 18 h8 l-6 16 l18 -22 h-8 l6 -12Z" fill="#ffe066"/></g>
+    ${eye(166, 30, 4, '#ffd23a')}`,
+});
+
 const BACK = {
+  nachtreisser: ['#4a3a6a', '#0e0816'], kristallwurm: ['#7ab0e0', '#142438'], urherrscher: ['#b08050', '#2a1a0a'],
   dornenhauer: ['#4f7a3a', '#22351a'], schnappechse: ['#d39a5a', '#6a3a1a'], sumpfschlund: ['#5f7a6a', '#1e2c26'],
   klingenkralle: ['#9a7a5a', '#3a2a1e'], frostmaehne: ['#a9d4ee', '#2a4a6a'], felskoloss: ['#8a7a8a', '#2e2834'],
   glutschwinge: ['#e0603a', '#3a0e08'], himmelsfuerst: ['#8a9ae0', '#1a2050'],
@@ -111,12 +152,13 @@ export function portraitSvg(id, { veteran = false } = {}) {
   const body = BODIES[id];
   if (!body) return null;
   const [a, b] = BACK[id] || ['#6a5a4a', '#2a1e14'];
-  return `<svg class="portrait ${veteran ? 'vet' : ''}" viewBox="0 0 200 200" aria-label="${MONSTERS[id]?.name || ''}">
+  const master = veteran === 'master';
+  return `<svg class="portrait ${veteran ? 'vet' : ''} ${master ? 'master' : ''}" viewBox="0 0 200 200" aria-label="${MONSTERS[id]?.name || ''}">
     <defs><radialGradient id="pb-${id}" cx=".5" cy=".42" r=".65"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs>
     <rect width="200" height="200" rx="28" fill="url(#pb-${id})"/>
     <ellipse cx="100" cy="184" rx="80" ry="10" fill="#000" opacity=".25"/>
     ${body}
-    ${veteran ? '<rect width="200" height="200" rx="28" fill="none" stroke="#c88aff" stroke-width="6" opacity=".85"/>' : ''}
+    ${veteran ? `<rect width="200" height="200" rx="28" fill="none" stroke="${master ? '#ffcf5a' : '#c88aff'}" stroke-width="${master ? 8 : 6}" opacity=".9"/>` : ''}
   </svg>`;
 }
 

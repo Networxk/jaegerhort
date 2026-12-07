@@ -101,6 +101,22 @@ Stand: 2026-12-03
 - Raumgrafiken: 15 SVG-Szenen (je Modul), animiert (Feuer, Dampf nur bei Arbeit, Glut, Kerzen, Glitzern)
 - 46 Logiktests bestehen (10 Läufe); im Browser alle Szenen, Verschieben, Wischen und „Alle gelesen“ geprüft; Version 0.13
 
+## v0.14 Grafik (2026-12-07)
+- Jäger als eigene SVG-Figuren (Haar/Frisur/Bart aus dem Avatar-Emoji, Hautton und Kleidung aus der Kennung, Rüstung färbt die Kleidung, Waffe/Bogen in Elementfarbe) – im Dorf, in Listen, groß in den Jäger-Details, im Bosskampf. In Texten (Meldungen, Titel) bleibt das Emoji.
+- Dorf-Hintergrund als gezeichneter Fels (SVG-Kachel), Holzbalken mit Nieten zwischen den Ebenen
+- 46 Logiktests bestehen; im Browser geprüft; Version 0.14
+
+## v0.15 Langzeit-Ausbau (2026-12-07) – Antwort auf „Lager nach 12 h voll“
+- Überlauf: Mit Handelsposten wird, was nicht ins Lager passt, zu 10 % des Werts verkauft; Tageslimit 400 + 150 je Modul × Stufe (erste Fassung 25 % ohne Limit brachte ~1 Mio. Münzen bis Tag 30 → begrenzt; jetzt ~1.200/Tag)
+- Karawanen (`data/caravans.js`): 5 Routen, 4–12 h, laufen offline; Vorräte rein, Münzen/Kisten/Material/Jungtier zurück; Plätze 1 + Rang-Freischaltungen; Einstieg über Handelsposten und Menü; Rückkehr als Banner bzw. im Willkommen-Dialog
+- Jägerrang (`data/ranks.js`, `systems/rank.js`): Punkte aus den Statistiken (nichts extra gespeichert), Schwelle 300 × (r−1)^1,6; je Rang +1 % Ertrag; Freischaltungen: Karawanen (3/9/15), Raumstufe 4/5 (5/10), Ausrüstung bis +10 (6), Trupp +1 (7/20), Meister (8), Erkundung +1 (12); Abzeichen oben rechts im Dorf, Ansicht im Menü, Banner beim Aufstieg
+- Endgame: 3 neue Gebiete „Jenseits der Wolken“ (Schattenforst, Kristallgrotten, Urzeitkluft) mit Nachtreißer (Stf. 9), Kristallwurm (10), Urherrscher (11), 9 Materialien, 6 Ausrüstungsteile, 3 Aufträge, Porträts; Weltkarte höher
+- Meister ★★: ab Rang 8 und 5 Veteranen-Erlegungen je Monster; ×1,8 LP, ×1,35 Angriff, ×1,3 Schutz auf Veteran; ×2 Münzen, +3 Beute, 60 % Ältestenkiste; eigene Statistik
+- Ausrüstungs-Sets: Waffe + Rüstung aus Teilen desselben Monsters → +12 % Angriff, +12 % Schutz, +15 % Schaden gegen dieses Monster (Anzeige in Ausrüstung und Jäger-Details)
+- Dekorationen (`data/decor.js`): 10 Stück, einmal kaufen, stehen auf der Oberfläche, je kleiner Dauerbonus; teils ab Rang 3–8
+- Spielstand v8 (Migration 7→8); 53 Logiktests bestehen (7 Läufe); im Browser (393×852) Rang-Banner, Deko, Karawane, Set, Meister-Auswahl geprüft, keine Konsolenfehler; Version 0.15
+- Nicht geprüft: Endgame-Balance (Stufe 9–11 und Meister) auf echtem Spielstand – der Test-Spieler erreicht in 30 Tagen nur Stufe ~7
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)
@@ -117,7 +133,7 @@ Stand: 2026-12-03
 - Auf echtem iPhone testen (über WLAN oder GitHub Pages)
 - Balancing über längere Spielzeit prüfen (vor allem Stufe 4–8 und Münzen)
 - Veteranen-Balance auf echtem Spielstand prüfen (Erfolgschance mit Ausrüstung/Begleitern)
-- Nächste Kandidaten: Jäger als eigene Figuren (statt Emoji), Dorf-Hintergrund/Felsstruktur als Grafik, eigene Ereignis-Monster
+- Nächste Kandidaten: Wochenherausforderungen, Erfolge für Karawanen/Rang/Meister, eigene Ereignis-Monster
 - Neue Ära (Neustart mit Dauerbonus): zurückgestellt, Nutzer entscheidet später, ob sie überhaupt kommt
 - Töne auf dem iPhone anhören (Lautstärke, Stummschalter)
 - Animationen auf echtem iPhone prüfen (Flüssigkeit, Akku); in der Desktop-Vorschau nur eingeschränkt sichtbar

@@ -29,6 +29,16 @@ export const MATERIALS = {
   sturm_schuppe:   { name: 'Sturmschuppe',      icon: '🌩️', rarity: 1, value: 70 },
   himmels_horn:    { name: 'Himmelshorn',       icon: '🌀', rarity: 2, value: 110 },
   aeltesten_juwel: { name: 'Ältestenjuwel',     icon: '🌟', rarity: 3, value: 500 },
+  // Endgame
+  schattenfell:    { name: 'Schattenfell',      icon: '🖤', rarity: 1, value: 90 },
+  nachtkralle:     { name: 'Nachtkralle',       icon: '🌑', rarity: 2, value: 140 },
+  mondauge:        { name: 'Mondauge',          icon: '🌕', rarity: 3, value: 650 },
+  kristallschuppe: { name: 'Kristallschuppe',   icon: '💎', rarity: 1, value: 110 },
+  frostkern:       { name: 'Frostkern',         icon: '🔷', rarity: 2, value: 170 },
+  urkristall:      { name: 'Urkristall',        icon: '🧿', rarity: 3, value: 800 },
+  urpanzer:        { name: 'Urpanzer',          icon: '🗿', rarity: 1, value: 130 },
+  donnerhorn:      { name: 'Donnerhorn',        icon: '📯', rarity: 2, value: 210 },
+  herrscherherz:   { name: 'Herrscherherz',     icon: '💜', rarity: 3, value: 1000 },
 };
 
 export const GEAR = {
@@ -82,6 +92,19 @@ export const GEAR = {
     recipe: { cost: { coins: 4000, ore: 250 }, mats: { sturm_schuppe: 6, himmels_horn: 3, aeltesten_juwel: 1 }, craftSec: 600, forgeLevel: 3 },
   },
 
+  schattenklinge: {
+    name: 'Schattenklinge', icon: '🗡️', slot: 'weapon', atk: 90, element: 'gift', bonus: { DEX: 3, STR: 1 },
+    recipe: { cost: { coins: 5500, ore: 320 }, mats: { schattenfell: 6, nachtkralle: 3, mondauge: 1 }, craftSec: 720, forgeLevel: 3 },
+  },
+  kristallspeer: {
+    name: 'Kristallspeer', icon: '🔱', slot: 'weapon', atk: 104, element: 'eis', bonus: { STR: 2, END: 2 },
+    recipe: { cost: { coins: 7000, ore: 400 }, mats: { kristallschuppe: 6, frostkern: 3, urkristall: 1 }, craftSec: 840, forgeLevel: 3 },
+  },
+  urzeitaxt: {
+    name: 'Urzeitaxt', icon: '🪓', slot: 'weapon', atk: 122, element: 'donner', bonus: { STR: 4, END: 1 },
+    recipe: { cost: { coins: 9000, ore: 500 }, mats: { urpanzer: 7, donnerhorn: 3, herrscherherz: 1 }, craftSec: 960, forgeLevel: 3 },
+  },
+
   // ── Rüstungen ──────────────────────────────────────────
   lederwams: {
     name: 'Lederwams', icon: '🦺', slot: 'armor', def: 3,
@@ -121,4 +144,20 @@ export const GEAR = {
   },
 };
 
-export const SLOT_NAMES = { weapon: 'Waffe', armor: 'Rüstung' };
+// Endgame-Rüstungen (eigener Block, damit die Liste oben übersichtlich bleibt)
+Object.assign(GEAR, {
+  schattenmantel: {
+    name: 'Schattenmantel', icon: '🧥', slot: 'armor', def: 64, element: 'gift', bonus: { DEX: 3, END: 1 },
+    recipe: { cost: { coins: 5200, ore: 300 }, mats: { schattenfell: 7, nachtkralle: 2 }, craftSec: 720, forgeLevel: 3 },
+  },
+  kristallpanzer: {
+    name: 'Kristallpanzer', icon: '🛡️', slot: 'armor', def: 74, element: 'eis', bonus: { END: 3, STR: 1 },
+    recipe: { cost: { coins: 6800, ore: 380 }, mats: { kristallschuppe: 7, frostkern: 2 }, craftSec: 840, forgeLevel: 3 },
+  },
+  herrscherruestung: {
+    name: 'Herrscherrüstung', icon: '👑', slot: 'armor', def: 86, element: 'donner', bonus: { STR: 2, END: 3 },
+    recipe: { cost: { coins: 8800, ore: 480 }, mats: { urpanzer: 8, donnerhorn: 2 }, craftSec: 960, forgeLevel: 3 },
+  },
+});
+
+export const SLOT_NAMES ={ weapon: 'Waffe', armor: 'Rüstung' };

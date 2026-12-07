@@ -485,6 +485,30 @@ textarea { width: 100%; min-height: 90px; border-radius: 10px; border: 1px solid
 @keyframes wingFlap { 50% { transform: scaleY(.88) translateY(4px); } }
 .monster-portrait { width: 96px; flex-shrink: 0; }
 
+/* ── Jäger-Figuren (js/ui/figures.js) ───────────── */
+.fig { display: inline-block; line-height: 0; }
+.fig svg { display: block; }
+.room-workers { align-items: flex-end; min-height: 30px; }
+.room-workers .w .fig svg { width: 21px; height: 26px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.room-workers .w.empty { font-size: 17px; }
+.avatar .fig svg { width: 30px; height: 37px; margin: 0 auto; }
+.bm-avatar .fig svg { width: 30px; height: 37px; margin: 0 auto; }
+.hunter-hero { position: relative; padding-right: 78px; min-height: 96px; }
+.hero-fig { position: absolute; right: 10px; top: 8px; }
+.hero-fig svg { width: 62px; height: 78px; animation: floaty 3.5s ease-in-out infinite; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+
+/* ── Dorf-Hintergrund: gezeichneter Fels, Holzbalken zwischen den Ebenen ── */
+#village {
+  background-color: #3a2a20;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='120'%3E%3Crect width='160' height='120' fill='%233a2a20'/%3E%3Cg fill='%232f2218'%3E%3Cellipse cx='22' cy='18' rx='18' ry='10'/%3E%3Cellipse cx='92' cy='30' rx='24' ry='12'/%3E%3Cellipse cx='140' cy='14' rx='16' ry='9'/%3E%3Cellipse cx='46' cy='70' rx='26' ry='13'/%3E%3Cellipse cx='120' cy='84' rx='22' ry='11'/%3E%3Cellipse cx='14' cy='104' rx='15' ry='9'/%3E%3Cellipse cx='76' cy='110' rx='20' ry='9'/%3E%3C/g%3E%3Cg fill='%23453226'%3E%3Cellipse cx='24' cy='15' rx='13' ry='5'/%3E%3Cellipse cx='94' cy='26' rx='17' ry='6'/%3E%3Cellipse cx='48' cy='66' rx='18' ry='6'/%3E%3Cellipse cx='122' cy='80' rx='15' ry='5'/%3E%3Cellipse cx='78' cy='106' rx='13' ry='4'/%3E%3C/g%3E%3Cpath d='M0 48 Q30 40 60 50 T120 46 T160 52 M100 60 l12 10 l-6 12 M30 88 l8 -6 l10 4' stroke='%23261a12' stroke-width='2' fill='none'/%3E%3Cg fill='%2390d0ff' opacity='.4'%3E%3Cpath d='M66 88 l3 -5 l3 5 l-3 4z'/%3E%3Cpath d='M150 60 l2 -4 l2 4 l-2 3z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 160px 120px;
+}
+.floor { border-top: 0; }
+.floor::before { content: ''; position: absolute; left: 0; right: 0; top: -3px; height: 6px; z-index: 1;
+  background: radial-gradient(circle at 50% 50%, #c8a060 1.2px, transparent 1.6px) 0 0 / 34px 6px repeat-x, linear-gradient(#8a6038, #5a3c22);
+  box-shadow: 0 2px 3px rgba(0,0,0,.45); }
+.lift { background: linear-gradient(90deg, #120b08, #24180f 40%, #2e1f14 50%, #24180f 60%, #120b08); }
+
 /* ── Rauminnenräume (js/ui/roomart.js) ──────────── */
 .room-art { position: absolute; inset: 0; display: flex; pointer-events: none; border-radius: 8px; overflow: hidden; }
 .room-art svg { flex: 1; min-width: 0; height: 100%; }
@@ -622,7 +646,7 @@ textarea { width: 100%; min-height: 90px; border-radius: 10px; border: 1px solid
 .launch-party:empty::before { content: ''; }
 
 /* ── Weltkarte ──────────────────────────────────── */
-.worldmap { position: relative; width: 100%; aspect-ratio: 3 / 5; border-radius: 14px; overflow: hidden;
+.worldmap { position: relative; width: 100%; aspect-ratio: 3 / 7; border-radius: 14px; overflow: hidden;
   box-shadow: inset 0 0 0 2px #b88a45, 0 4px 16px rgba(0,0,0,.55); background: #e6d2a8; }
 .worldmap > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .worldmap .route { fill: none; stroke: #7a4a1e; stroke-width: 2.4; stroke-linecap: round; }
@@ -779,3 +803,35 @@ body.no-motion .cloud, body.no-motion .birds, body.no-motion .walkers { display:
 .stat-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .stat-table td { padding: 5px 2px; border-bottom: 1px solid rgba(255,255,255,.05); }
 .stat-table td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ── v0.15: Meister, Rang, Karawanen, Dekorationen, Sets ── */
+.portrait .p-glint { animation: glint 2.6s ease-in-out infinite; }
+@keyframes glint { 0%, 100% { opacity: .35; } 45% { opacity: 1; } }
+.portrait.master { filter: drop-shadow(0 0 12px rgba(255,200,80,.85)); }
+.seg .master-btn.active { background: linear-gradient(#a8741c, #5e3c0a); color: #fff1c8; }
+.vet-note.master-note { background: rgba(230,170,60,.18); color: #ffe7b0; }
+.locked-card { opacity: .6; }
+
+.rank-pill { position: absolute; right: 8px; top: 8px; z-index: 3; padding: 3px 9px; border-radius: 12px; font-size: 11.5px; font-weight: 700;
+  color: #ffe8c2; background: rgba(20, 12, 8, .65); box-shadow: inset 0 0 0 1px rgba(240,200,115,.55); }
+.rank-hero { display: flex; gap: 14px; align-items: center; background: linear-gradient(135deg, #4a3214, #2c1d10); box-shadow: inset 0 0 0 1px rgba(255,210,100,.5); }
+.rank-hero .bar { margin-top: 6px; }
+.rank-badge { width: 66px; height: 66px; flex-shrink: 0; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 40% 35%, #ffe08a, #b07a1e 70%, #6b4510); color: #2a1a0e; box-shadow: 0 0 0 3px rgba(255,220,130,.35), 0 3px 10px rgba(0,0,0,.5); }
+.rank-badge span { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+.rank-badge b { font-size: 26px; line-height: 1; }
+.list-item.perk-on { box-shadow: inset 3px 0 0 var(--good); }
+
+.decor-layer { position: absolute; inset: auto 0 6px 0; height: 26px; z-index: 1; }
+.decor-item { position: absolute; bottom: 0; translate: -50% 0; font-size: 18px; line-height: 1; padding: 0; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); animation: decorPop .5s cubic-bezier(.3,1.7,.5,1) both; }
+.decor-item.d-feuer, .decor-item.d-laterne { animation: decorPop .5s cubic-bezier(.3,1.7,.5,1) both, flicker .35s .5s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.decor-item.d-baum { font-size: 24px; }
+.decor-item.d-banner { animation: decorPop .5s cubic-bezier(.3,1.7,.5,1) both, sway 3s .5s ease-in-out infinite; transform-origin: 30% 100%; }
+@keyframes decorPop { from { scale: 0; } to { scale: 1; } }
+@keyframes sway { 50% { rotate: 6deg; } }
+.decor-card .decor-icon { font-size: 30px; width: 40px; text-align: center; }
+.decor-card.owned { box-shadow: inset 0 0 0 1px rgba(150,210,110,.45); }
+
+.set-tag { background: #3d2c55; color: #e2cfff; }
+.set-card { padding: 8px 10px; margin-top: 6px; background: linear-gradient(135deg, #352548, #241a30); box-shadow: inset 0 0 0 1px rgba(200,160,255,.45); }
+.gear-stars.ten { font-size: 12px; letter-spacing: 1px; }

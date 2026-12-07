@@ -41,6 +41,13 @@ const MIGRATIONS = {
     data.season ||= null;
     for (const h of data.hunters) h.spec ??= null;
   },
+  // v7 → v8: Karawanen, Dekorationen, Meister-Varianten, Jägerrang
+  7: (data) => {
+    data.caravans ||= [];
+    data.decor ||= [];
+    data.stats.masterHunts ||= {};
+    data.rankSeen ??= null;
+  },
 };
 
 export function migrate(data) {

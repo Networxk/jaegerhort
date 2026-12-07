@@ -17,10 +17,12 @@ import { hunterRow, gearStatsText, gearLine } from './common.js';
 import { companionsView, hunterPetPicker } from './companions.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { companionOf, bonusLines } from '../../systems/companions.js';
-import { gearPower, gearName } from '../../systems/gear.js';
+import { gearPower, gearName, activeSet, gearSet } from '../../systems/gear.js';
+import { MONSTERS } from '../../data/monsters.js';
 import { SPECS } from '../../data/specs.js';
 import { specUnlocked, respecCost, chooseSpec } from '../../systems/specs.js';
 import { confetti } from '../fx.js';
+import { figureEl } from '../figures.js';
 
 const fail = (r) => { if (!r.ok) toast(r.reason, 'warn'); return r.ok; };
 const ORDER = { down: 0, idle: 1, working: 2, hunting: 3, exploring: 3 };
@@ -69,6 +71,20 @@ export function openHuntersSheet() {
   });
 }
 
+// Set-Bonus: Waffe und Rüstung aus Teilen desselben Monsters.
+function setLine(s, x) {
+  const set = activeSet(s, x);
+  if (set) {
+    const m = MONSTERS[set];
+    return h('div', { class: 'card set-card' }, h('b', {}, `${m.icon} ${m.name}-Set aktiv`),
+      h('div', { class: 'small' }, `+${Math.round(CONFIG.gearSets.atk * 100)} % Angriff · +${Math.round(CONFIG.gearSets.def * 100)} % Schutz · +${Math.round(CONFIG.gearSets.vsMonster * 100)} % Schaden gegen ${m.name}`));
+  }
+  const w = x.weapon && s.inventory.gear.find((g) => g.uid === x.weapon);
+  const a = x.armor && s.inventory.gear.find((g) => g.uid === x.armor);
+  const hint = (w && gearSet(w.id)) || (a && gearSet(a.id));
+  return hint ? h('div', { class: 'small muted', style: { margin: '2px 2px 6px' } }, `Tipp: Waffe und Rüstung aus ${MONSTERS[hint].name}-Teilen ergeben ein Set mit Bonus.`) : null;
+}
+
 // Jäger in der aktuellen Sortierung der Liste (für Wischen und ‹ ›).
 function sortedHunters(s) {
   const [, value] = SORTS[sortKey];
@@ -115,7 +131,8 @@ export function hunterView(startUid) {
           h('span', { class: 'small muted' }, `${pos} / ${list.length} · wischen zum Blättern`),
           h('button', { class: 'nav-arrow', 'aria-label': 'Nächster Jäger', onClick: () => go(1) }, '›')),
         h('div', {},
-        h('div', { class: 'card' },
+        h('div', { class: 'card hunter-hero' },
+          figureEl(x, s, 'hero-fig'),
           h('div', { class: 'row' }, h('b', {}, `Stufe ${x.level}`), h('span', { class: 'tag' }, status.text),
             h('span', { class: 'right small muted' }, `Stimmung ${Math.round(x.morale)} %`)),
           h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Lebenspunkte ${Math.round(x.hp)}/${mh}`),
@@ -139,6 +156,7 @@ export function hunterView(startUid) {
         },
         h('div', { class: 'grow' }, h('div', { class: 'small muted' }, SLOT_NAMES[slot]), h('b', {}, gearLine(s, x, slot))),
         h('span', { class: 'muted' }, 'Wechseln ›'))),
+        setLine(s, x),
 
         h('div', { class: 'section-title' }, 'Spezialisierung'),
         specBlock(s, x),

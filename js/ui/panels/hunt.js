@@ -5,7 +5,7 @@ import { MONSTERS } from '../../data/monsters.js';
 import { MATERIALS } from '../../data/items.js';
 import { CHESTS } from '../../data/chests.js';
 import { getHunter } from '../../core/state.js';
-import { monsterList, isUnlocked, huntPreview, huntStatus, startHunt, monsterStats, vetUnlocked, vetKills, repeatHuntPlan, repeatHunt } from '../../systems/expeditions.js';
+import { monsterList, isUnlocked, huntPreview, huntStatus, startHunt, monsterStats, vetUnlocked, vetKills, repeatHuntPlan, repeatHunt, huntPartyMax, masterUnlocked } from '../../systems/expeditions.js';
 import { attackPower, canWork } from '../../systems/hunters.js';
 import { h, btn, fmtDuration } from '../dom.js';
 import { openSheet, pushView, popView, toast, refreshSheet, closeSheet } from '../overlays.js';
@@ -71,7 +71,7 @@ export function openHuntSheet(startTab) {
           class: `list-item ${r.seen ? '' : 'selected'}`, onClick: () => pushView(reportView(r.uid)),
         },
         h('div', { class: 'avatar' }, MONSTERS[r.monsterId]?.icon),
-        h('div', { class: 'grow' }, h('b', {}, `${MONSTERS[r.monsterId]?.name}${r.veteran ? ' ★' : ''}`), h('div', { class: 'small muted' }, OUTCOME[r.outcome])),
+        h('div', { class: 'grow' }, h('b', {}, `${MONSTERS[r.monsterId]?.name}${r.veteran === 'master' ? ' ★★' : r.veteran ? ' ★' : ''}`), h('div', { class: 'small muted' }, OUTCOME[r.outcome])),
         !r.seen && h('span', { class: 'tag gold' }, 'neu'))),
         h('div', { class: 'section-title' }, 'Monster'),
         monsterList(s).map((m) => h('button', {
@@ -106,6 +106,7 @@ function monsterView(id) {
       const s = game.state;
       if (!isUnlocked(s, id)) return null;
       if (sel.veteran && !vetUnlocked(s, id)) sel.veteran = false;
+      if (sel.veteran === 'master' && !masterUnlocked(s, id)) sel.veteran = true;
       const m = monsterStats(id, sel.veteran);
       const kills = s.stats.hunts[id] || 0;
       sel.party = sel.party.filter((uid) => { const x = getHunter(s, uid); return x && canWork(x); });
@@ -120,17 +121,24 @@ function monsterView(id) {
         h('div', { class: 'seg' },
           h('button', { class: sel.veteran ? '' : 'active', onClick: () => { sel.veteran = false; refreshTop(); } }, 'Normal'),
           h('button', {
-            class: `vet-btn ${sel.veteran ? 'active' : ''} ${vetUnlocked(s, id) ? '' : 'locked'}`,
+            class: `vet-btn ${sel.veteran === true ? 'active' : ''} ${vetUnlocked(s, id) ? '' : 'locked'}`,
             onClick: () => {
               if (!vetUnlocked(s, id)) { toast(`★ Veteran ab ${CONFIG.veteran.unlockKills} Erlegungen (${kills}/${CONFIG.veteran.unlockKills})`); return; }
               sel.veteran = true; refreshTop();
             },
-          }, vetUnlocked(s, id) ? `★ Veteran (${vetKills(s, id)}×)` : `🔒 Veteran ${Math.min(kills, CONFIG.veteran.unlockKills)}/${CONFIG.veteran.unlockKills}`)),
+          }, vetUnlocked(s, id) ? `★ Veteran (${vetKills(s, id)}×)` : `🔒 Veteran ${Math.min(kills, CONFIG.veteran.unlockKills)}/${CONFIG.veteran.unlockKills}`),
+          vetUnlocked(s, id) && h('button', {
+            class: `vet-btn master-btn ${sel.veteran === 'master' ? 'active' : ''} ${masterUnlocked(s, id) ? '' : 'locked'}`,
+            onClick: () => {
+              if (!masterUnlocked(s, id)) { toast(`★★ Meister ab Jägerrang 8 und ${CONFIG.master.unlockVet} Veteranen (${Math.min(vetKills(s, id), CONFIG.master.unlockVet)}/${CONFIG.master.unlockVet})`); return; }
+              sel.veteran = 'master'; refreshTop();
+            },
+          }, masterUnlocked(s, id) ? '★★ Meister' : '🔒 ★★')),
         // Startleiste oben (bleibt beim Scrollen durch lange Jägerlisten sichtbar)
         h('div', { class: `card launch ${sel.veteran ? 'vet-card' : ''}` },
           h('div', { class: 'row' },
             h('div', { class: 'grow' },
-              h('div', { class: 'small muted' }, `Erfolgschance · Trupp ${sel.party.length}/${CONFIG.hunt.maxParty}`),
+              h('div', { class: 'small muted' }, `Erfolgschance · Trupp ${sel.party.length}/${huntPartyMax(s)}`),
               h('div', { class: 'launch-party' }, sel.party.length ? sel.party.map((uid) => getHunter(s, uid)?.avatar).join(' ') : 'Jäger unten antippen')),
             h('span', { class: `chance ${chance == null ? '' : chance >= 0.75 ? 'good' : chance >= 0.4 ? 'mid' : 'bad'}` },
               chance == null ? '–' : `${Math.round(chance * 100)} %`)),
@@ -140,7 +148,7 @@ function monsterView(id) {
               h('button', { onClick: () => { sel.potions = Math.max(0, sel.potions - 1); refreshTop(); } }, '−'),
               h('span', { class: 'v' }, sel.potions),
               h('button', { onClick: () => { sel.potions = Math.min(Math.floor(s.resources.potions), sel.potions + 1); refreshTop(); } }, '+'))),
-          h('div', { class: 'btn-row' }, btn(status.ok ? (sel.veteran ? '★ Veteranenjagd starten' : '🏹 Jagd starten') : status.reason, () => {
+          h('div', { class: 'btn-row' }, btn(status.ok ? (sel.veteran === 'master' ? '★★ Meisterjagd starten' : sel.veteran ? '★ Veteranenjagd starten' : '🏹 Jagd starten') : status.reason, () => {
             const r = startHunt(s, id, sel.party, sel.potions, sel.veteran);
             if (r.ok) { sel.party = []; sel.potions = 0; popView(); } else toast(r.reason, 'warn');
           }, { disabled: !status.ok })),
@@ -155,7 +163,8 @@ function monsterView(id) {
           bossEligible(s, id, sel.veteran) && h('div', { class: 'small muted', style: { marginTop: '4px' } },
             'Bosskampf: Du steuerst selbst – gutes Ausweichen bringt Extrabeute. Verlassen geht jederzeit, dann kämpft der Trupp automatisch weiter.')),
         h('div', { class: `card ${sel.veteran ? 'vet-card' : ''}` },
-          sel.veteran && h('div', { class: 'vet-note small' }, `★ Veteran: viel stärker, dafür doppelte Münzen, ${CONFIG.veteran.extraRolls} Extrabeute, öfter Seltenes und ${Math.round(CONFIG.veteran.chestChance * 100)} % Chance auf eine Kiste.`),
+          sel.veteran === 'master' && h('div', { class: 'vet-note small master-note' }, `★★ Meister: noch einmal deutlich stärker als der Veteran – dafür +${CONFIG.master.extraRolls} Beute zusätzlich und ${Math.round(CONFIG.master.chestChance * 100)} % Chance auf eine Ältestenkiste.`),
+          sel.veteran === true && h('div', { class: 'vet-note small' }, `★ Veteran: viel stärker, dafür doppelte Münzen, ${CONFIG.veteran.extraRolls} Extrabeute, öfter Seltenes und ${Math.round(CONFIG.veteran.chestChance * 100)} % Chance auf eine Kiste.`),
           h('div', { class: 'row', style: { alignItems: 'flex-start' } },
             portraitEl(id, { veteran: sel.veteran, cls: 'monster-portrait' }),
             h('div', { class: 'grow' },
@@ -170,7 +179,7 @@ function monsterView(id) {
           h('div', { class: 'row wrap small' }, m.drops.map((d) => h('span', { class: `tag rar-${MATERIALS[d.item].rarity}` },
             `${MATERIALS[d.item].icon} ${MATERIALS[d.item].name} ${Math.round((d.w / totalW) * 100)} %`)))),
 
-        h('div', { class: 'section-title' }, `Trupp (${sel.party.length}/${CONFIG.hunt.maxParty})`),
+        h('div', { class: 'section-title' }, `Trupp (${sel.party.length}/${huntPartyMax(s)})`),
         candidates.length === 0 && h('div', { class: 'card muted' }, 'Niemand ist einsatzbereit.'),
         candidates.map((x) => {
           const chosen = sel.party.includes(x.uid);
@@ -188,8 +197,8 @@ function monsterView(id) {
             })(),
             onClick: () => {
               if (chosen) sel.party = sel.party.filter((u) => u !== x.uid);
-              else if (sel.party.length < CONFIG.hunt.maxParty) sel.party.push(x.uid);
-              else toast(`Höchstens ${CONFIG.hunt.maxParty} Jäger.`);
+              else if (sel.party.length < huntPartyMax(s)) sel.party.push(x.uid);
+              else toast(`Höchstens ${huntPartyMax(s)} Jäger.`);
               refreshTop();
             },
           });

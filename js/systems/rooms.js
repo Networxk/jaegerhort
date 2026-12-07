@@ -5,6 +5,7 @@ import { nextUid, getHunter, roomAt } from '../core/state.js';
 import { canAfford, pay, population, scaleCost, addResource } from './economy.js';
 import { unassignHunter } from './hunters.js';
 import { emit } from '../core/bus.js';
+import { rankPerk } from './rank.js';
 
 export function moduleCount(state, type) {
   return state.rooms.filter((r) => r.type === type).reduce((n, r) => n + r.width, 0);
@@ -114,14 +115,27 @@ export function moveRoom(state, roomUid, floor, slot) {
   return { ok: true, room: merged || room };
 }
 
+// Höchste Ausbaustufe: Räume bis Stufe 3 bekommen über den Jägerrang Stufe 4 und 5 (nicht das Tor).
+export function roomMaxLevel(state, room) {
+  const def = ROOMS[room.type];
+  const base = def.maxLevel || 1;
+  return base >= 3 && def.kind !== 'gate' ? base + rankPerk(state, 'roomLevels') : base;
+}
+
 export function upgradeCost(room) {
-  const c = ROOMS[room.type].upgradeCost?.[room.level - 1];
+  const list = ROOMS[room.type].upgradeCost || [];
+  let c = list[room.level - 1];
+  // Stufe 4/5: letzter Preis × 2,6 je weiterer Stufe, dazu Erz
+  if (!c && list.length) {
+    const last = list[list.length - 1];
+    const f = Math.pow(2.6, room.level - list.length);
+    c = { coins: Math.round((last.coins || 0) * f), ore: Math.round(((last.ore || 60) + 40) * f) };
+  }
   return c ? scaleCost(c, room.width) : null;
 }
 
 export function upgradeStatus(state, room) {
-  const def = ROOMS[room.type];
-  if (room.level >= (def.maxLevel || 1)) return { ok: false, reason: 'Höchste Stufe erreicht', max: true };
+  if (room.level >= roomMaxLevel(state, room)) return { ok: false, reason: 'Höchste Stufe erreicht', max: true };
   const cost = upgradeCost(room);
   if (!cost) return { ok: false, reason: 'Kein Ausbau möglich', max: true };
   if (!canAfford(state, cost)) return { ok: false, reason: 'Zu wenig Ressourcen', cost };

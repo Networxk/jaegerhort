@@ -8,6 +8,7 @@ import { initUI, updateUI, showWelcome, showPendingEvent } from './ui/app.js';
 import { rollDay } from './systems/daily.js';
 import { checkAchievements } from './systems/achievements.js';
 import { checkSeason } from './systems/seasonal.js';
+import { checkRank } from './systems/rank.js';
 import { showLoginModal } from './ui/panels/daily.js';
 
 function loop() {
@@ -26,6 +27,7 @@ function loop() {
   rollDay(s, now); // Mitternacht: neuer Login-Bonus und neue Tagesmissionen
   checkAchievements(s); // neu erreichte Erfolge → Pop-up
   checkSeason(s); // neues Ereignis → Dialog
+  checkRank(s); // Rangaufstieg → Pop-up
   updateUI();
 }
 

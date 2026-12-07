@@ -5,6 +5,7 @@ import { MONSTERS } from '../data/monsters.js';
 import { canAfford, pay } from './economy.js';
 import { emit } from '../core/bus.js';
 import { researchBonus } from './bonuses.js';
+import { rankPerk } from './rank.js';
 
 const U = () => CONFIG.gearUpgrade;
 const boost = (base, plus) => (plus ? Math.max(base + plus, Math.round(base * (1 + U().statPerPlus * plus))) : base);
@@ -23,19 +24,41 @@ function rareFor(id) {
   return monster?.drops.find((d) => MATERIALS[d.item].rarity >= 3)?.item || null;
 }
 
-// Kosten für die nächste Stufe (oder null bei +5). Mit state wirkt die Forschung „Schmiedekunst“.
+// Höchste Stufe: +5, ab Jägerrang 6 bis +10.
+export const maxPlusFor = (state) => U().maxPlus + (state ? rankPerk(state, 'gearPlus') : 0);
+
+// Kosten für die nächste Stufe (oder null am Maximum). Mit state wirkt die Forschung „Schmiedekunst“.
 export function upgradeCost(g, state = null) {
   const target = gearPlus(g) + 1;
-  if (target > U().maxPlus) return null;
+  if (target > maxPlusFor(state)) return null;
   const r = GEAR[g.id].recipe || { cost: { coins: 60, ore: 10 }, mats: {} };
   const share = U().costShare * target * (1 - (state ? researchBonus(state, 'upgradeDiscount') : 0));
   const cost = { coins: Math.round((r.cost.coins || 60) * share), ore: Math.max(5, Math.round((r.cost.ore || 10) * share)) };
   const mats = {};
   for (const [id, n] of Object.entries(r.mats || {})) if (MATERIALS[id].rarity < 3) mats[id] = Math.ceil((n * target) / 2);
+  // Ab +4 ein seltenes Teil, über +5 je Stufe eines mehr (+6: 2 … +10: 6)
   const rare = target >= U().rareFrom ? rareFor(g.id) : null;
-  if (rare) mats[rare] = (mats[rare] || 0) + 1;
-  return { cost, mats, forgeLevel: U().forgeLevel[target - 1], target };
+  if (rare) mats[rare] = (mats[rare] || 0) + 1 + Math.max(0, target - 5);
+  return { cost, mats, forgeLevel: U().forgeLevel[target - 1] ?? 3, target };
 }
+
+// ── Ausrüstungs-Sets: Waffe und Rüstung aus Teilen desselben Monsters ──
+export function gearSet(id) {
+  const mat = Object.keys(GEAR[id]?.recipe?.mats || {}).find((m) => MATERIALS[m].rarity < 3);
+  if (!mat) return null;
+  return Object.keys(MONSTERS).find((mid) => MONSTERS[mid].drops.some((d) => d.item === mat)) || null;
+}
+
+// Aktives Set eines Jägers (Monster-ID) oder null.
+export function activeSet(state, h) {
+  const w = h.weapon && state.inventory.gear.find((g) => g.uid === h.weapon);
+  const a = h.armor && state.inventory.gear.find((g) => g.uid === h.armor);
+  if (!w || !a) return null;
+  const sw = gearSet(w.id);
+  return sw && sw === gearSet(a.id) ? sw : null;
+}
+
+export const setBonus = (state, h, key) => (activeSet(state, h) ? CONFIG.gearSets[key] || 0 : 0);
 
 export const bestForgeLevel = (state) => Math.max(0, ...state.rooms.filter((r) => r.type === 'forge').map((r) => r.level));
 

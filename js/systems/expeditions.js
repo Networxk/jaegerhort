@@ -15,6 +15,11 @@ import { REGIONS } from '../data/regions.js';
 import { regionOfMonster } from './worldmap.js';
 import { addCompanion } from './companions.js';
 import { trophyBonus, trophiesOf } from './trophies.js';
+import { rankPerk } from './rank.js';
+import { activeSet } from './gear.js';
+
+// Trupp-Größe: Grundwert + Jägerrang.
+export const huntPartyMax = (state) => CONFIG.hunt.maxParty + rankPerk(state, 'partySize');
 
 export function isUnlocked(state, monsterId) {
   const m = MONSTERS[monsterId];
@@ -23,12 +28,24 @@ export function isUnlocked(state, monsterId) {
 
 // Veteran: stärkere Version, frei nach CONFIG.veteran.unlockKills Erlegungen.
 export const vetUnlocked = (state, id) => (state.stats.hunts[id] || 0) >= CONFIG.veteran.unlockKills;
+// Meister (★★): Jägerrang 8 und CONFIG.master.unlockVet Veteranen-Erlegungen. veteran = 'master' steht für Meister.
+export const masterUnlocked = (state, id) => rankPerk(state, 'master') > 0 && (state.stats.vetHunts?.[id] || 0) >= CONFIG.master.unlockVet;
+export const masterKills = (state, id) => state.stats.masterHunts?.[id] || 0;
 export const vetKills = (state, id) => state.stats.vetHunts?.[id] || 0;
 
 // Werte eines Monsters, als Veteran entsprechend verstärkt.
 export function monsterStats(id, veteran = false) {
   const m = MONSTERS[id];
   if (!veteran || !m) return m;
+  if (veteran === 'master') {
+    const v = monsterStats(id, true);
+    const X = CONFIG.master;
+    return {
+      ...v, master: true, name: `${m.name} ★★`,
+      hp: Math.round(v.hp * X.hp), atk: Math.round(v.atk * X.atk), def: Math.round(v.def * X.def), huntSec: Math.round(v.huntSec * X.time),
+      coins: v.coins.map((c) => Math.round(c * X.coins)), xp: Math.round(v.xp * X.xp),
+    };
+  }
   const V = CONFIG.veteran;
   return {
     ...m, veteran: true, name: `${m.name} ★`,
@@ -66,7 +83,12 @@ export function fightersFor(state, hunterUids) {
 // Trupp gegen ein bestimmtes Monster: Trophäen der Halle erhöhen den Schaden.
 export function partyFor(state, hunterUids, monsterId) {
   const mult = 1 + trophyBonus(state, monsterId, 'dmg');
-  return fightersFor(state, hunterUids).map((f) => ({ ...f, atk: f.atk * mult }));
+  // Set aus Teilen genau dieses Monsters: zusätzlich mehr Schaden gegen es
+  return fightersFor(state, hunterUids).map((f) => {
+    const h = getHunter(state, f.uid);
+    const vs = h && activeSet(state, h) === monsterId ? CONFIG.gearSets.vsMonster : 0;
+    return { ...f, atk: f.atk * (mult + vs) };
+  });
 }
 
 // Reine Funktion: berechnet einen Kampf. Wird für die Jagd und für die Erfolgsvorschau genutzt.
@@ -127,9 +149,10 @@ export function huntPreview(state, monsterId, hunterUids, potions = 0, veteran =
 
 export function huntStatus(state, monsterId, hunterUids, potions = 0, veteran = false) {
   if (!isUnlocked(state, monsterId)) return { ok: false, reason: 'Noch nicht freigeschaltet' };
+  if (veteran === 'master' && !masterUnlocked(state, monsterId)) return { ok: false, reason: `Meister ab Jägerrang 8 und ${CONFIG.master.unlockVet} Veteranen` };
   if (veteran && !vetUnlocked(state, monsterId)) return { ok: false, reason: `Veteran ab ${CONFIG.veteran.unlockKills} Erlegungen` };
   if (!hunterUids.length) return { ok: false, reason: 'Wähle mindestens einen Jäger' };
-  if (hunterUids.length > CONFIG.hunt.maxParty) return { ok: false, reason: `Höchstens ${CONFIG.hunt.maxParty} Jäger` };
+  if (hunterUids.length > huntPartyMax(state)) return { ok: false, reason: `Höchstens ${huntPartyMax(state)} Jäger` };
   for (const uid of hunterUids) {
     const h = getHunter(state, uid);
     if (!h) return { ok: false, reason: 'Jäger nicht gefunden' };
@@ -145,7 +168,7 @@ export function startHunt(state, monsterId, hunterUids, potions = 0, veteran = f
   if (!status.ok) return status;
   const m = monsterStats(monsterId, veteran);
   const exp = {
-    uid: nextUid(state), monsterId, veteran: !!veteran, party: [...hunterUids], potions,
+    uid: nextUid(state), monsterId, veteran: veteran === 'master' ? 'master' : !!veteran, party: [...hunterUids], potions,
     startedAt: state.time, endsAt: state.time + m.huntSec * 1000, prevRooms: {},
   };
   for (const uid of hunterUids) {
@@ -177,14 +200,15 @@ export function resolveHunt(state, exp, override = null) {
   const report = {
     uid: nextUid(state), monsterId: exp.monsterId, time: exp.endsAt, outcome: result.outcome,
     success: result.success, rounds: result.rounds, party: [], loot: {}, coins: 0, xp: 0,
-    potionsUsed: result.potionsUsed, potionsTaken: exp.potions, log: result.log, seen: false, veteran: !!exp.veteran,
+    potionsUsed: result.potionsUsed, potionsTaken: exp.potions, log: result.log, seen: false, veteran: exp.veteran || false,
   };
   addResource(state, 'potions', exp.potions - result.potionsUsed);
 
   if (result.success) {
     report.coins = Math.round(randInt(m.coins[0], m.coins[1]) * (1 + bonus(state, 'huntCoins') + trophyBonus(state, exp.monsterId, 'coins')));
     addResource(state, 'coins', report.coins);
-    let rolls = CONFIG.hunt.rollsBase + hunters.length + (exp.veteran ? CONFIG.veteran.extraRolls : 0);
+    const isMaster = exp.veteran === 'master';
+    let rolls = CONFIG.hunt.rollsBase + hunters.length + (exp.veteran ? CONFIG.veteran.extraRolls : 0) + (isMaster ? CONFIG.master.extraRolls : 0);
     rolls += bonus(state, 'huntLootRolls') + hunters.reduce((n, h) => n + specBonus(h, 'huntLootRolls'), 0);
     if (Math.random() < bonus(state, 'huntLoot')) rolls += 1;
     rolls += override?.bonusRolls || 0; // Bosskampf: Bonus für gutes Spiel
@@ -196,7 +220,11 @@ export function resolveHunt(state, exp, override = null) {
       report.loot[item] = (report.loot[item] || 0) + 1;
     }
     report.firstKill = !exp.veteran && !(state.stats.hunts[exp.monsterId] > 0);
-    if (exp.veteran) {
+    if (isMaster) {
+      state.stats.masterHunts ||= {};
+      state.stats.masterHunts[exp.monsterId] = (state.stats.masterHunts[exp.monsterId] || 0) + 1;
+      if (Math.random() < CONFIG.master.chestChance * (1 + bonus(state, 'vetChest'))) { report.chest = 'aeltesten'; addChest(state, 'aeltesten', 1); }
+    } else if (exp.veteran) {
       state.stats.vetHunts ||= {};
       state.stats.vetHunts[exp.monsterId] = (state.stats.vetHunts[exp.monsterId] || 0) + 1;
       state.stats.vetHuntsTotal = (state.stats.vetHuntsTotal || 0) + 1;
@@ -257,7 +285,7 @@ export function markReportsSeen(state) {
 export function repeatHuntPlan(state, report) {
   const party = report.party.map((p) => getHunter(state, p.uid)).filter((x) => x && !x.expUid && !x.down).map((x) => x.uid);
   const potions = Math.min(report.potionsTaken ?? 0, Math.floor(state.resources.potions));
-  return { monsterId: report.monsterId, party, potions, veteran: !!report.veteran, missing: report.party.length - party.length };
+  return { monsterId: report.monsterId, party, potions, veteran: report.veteran || false, missing: report.party.length - party.length };
 }
 
 export function repeatHunt(state, report) {

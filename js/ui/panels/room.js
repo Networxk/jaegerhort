@@ -7,7 +7,7 @@ import { GEAR, SLOT_NAMES } from '../../data/items.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { getRoom, getHunter, roomCapacity } from '../../core/state.js';
 import { cycleDuration, cycleOutput, cycleConsumption, collectRoom, trainDuration } from '../../systems/production.js';
-import { upgradeStatus, upgradeRoom, demolishRoom, moveStatus } from '../../systems/rooms.js';
+import { upgradeStatus, upgradeRoom, demolishRoom, moveStatus, roomMaxLevel } from '../../systems/rooms.js';
 import { startMove } from '../village.js';
 import { assignHunter, unassignHunter, statValue, canWork } from '../../systems/hunters.js';
 import { recipeList, craftStatus, craftDuration, startCraft } from '../../systems/crafting.js';
@@ -16,6 +16,8 @@ import { h, btn, costView, amountsView, fmtTime, bar } from '../dom.js';
 import { openSheet, pushView, popView, toast, closeSheet } from '../overlays.js';
 import { hunterRow, gearStatsText, matsView, progressBlock } from './common.js';
 import { researchView } from './research.js';
+import { caravansView } from './caravans.js';
+import { overflowLimit, overflowToday } from '../../systems/economy.js';
 import { trophiesOf, trophyCount, trophyTotal, nextTrophy } from '../../systems/trophies.js';
 
 export function openRoomSheet(uid) {
@@ -39,7 +41,7 @@ function roomView(uid) {
       return h('div', {},
         h('div', { class: 'card' },
           h('div', { class: 'row wrap', style: { marginBottom: '6px' } },
-            h('span', { class: 'tag gold' }, `Stufe ${room.level}/${def.maxLevel}`),
+            h('span', { class: 'tag gold' }, `Stufe ${room.level}/${roomMaxLevel(s, room)}`),
             h('span', { class: 'tag' }, `Größe ${room.width}`),
             def.stat && h('span', { class: 'tag' }, `${STATS[def.stat].icon} ${STATS[def.stat].name}`)),
           h('div', { class: 'muted small' }, def.desc)),
@@ -66,7 +68,9 @@ function kindBlock(s, room) {
       room.blocked && h('div', { class: 'small', style: { color: 'var(--warn)' } }, room.blocked === 'beds'
         ? '🛏️ Alle Betten belegt – es geht weiter, sobald du Quartiere vergrößerst oder ausbaust.'
         : `⚠ Zu wenig ${RESOURCES[room.blocked]?.name}.`),
-      room.ready && btn('🧺 Ernten', () => { collectRoom(s, room); popView(); openRoomSheet(room.uid); }, { cls: 'block' }));
+      room.ready && btn('🧺 Ernten', () => { collectRoom(s, room); popView(); openRoomSheet(room.uid); }, { cls: 'block' }),
+      room.type === 'trade' && h('div', { class: 'small muted', style: { marginTop: '8px' } }, `💰 Ist ein Lager voll, verkauft der Handelsposten den Überschuss automatisch für Münzen – heute ${Math.floor(overflowToday(s).coins)}/${overflowLimit(s)} 🪙 (mehr durch Größe und Ausbau).`),
+      room.type === 'trade' && h('div', { class: 'btn-row' }, btn(`🐫 Karawanen (${s.caravans.length} unterwegs)`, () => pushView(caravansView()), { cls: 'secondary block' })));
   }
   if (def.kind === 'training') {
     return h('div', { class: 'card' },
