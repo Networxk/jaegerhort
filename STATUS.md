@@ -143,6 +143,25 @@ Stand: 2026-12-03
 - Entscheidung: kein echtes 3D (Akku/Leistung, Stilbruch), stattdessen 2,5D-Parallaxe
 - Im Browser (393×852) geprüft: Verschiebungen gestaffelt, Scroll-Parallaxe, Schalter, keine Konsolenfehler. Nicht geprüft: Neigen auf echtem iPhone (Desktop hat keinen Sensor), Flüssigkeit auf dem Gerät
 
+## v0.18 Tiefeneffekt fürs iPhone nachgebessert (2026-12-09)
+- Rückmeldung: Effekt funktioniert auf dem iPhone nicht (Upload war korrekt: online 0.17, alle Dateien am richtigen Ort; in Chrome-Handyemulation lief es)
+- Mögliche Ursachen behoben: Verschiebung zu schwach (16 → 34 px), Neigen nach App-Neustart ohne neue iOS-Erlaubnis (jetzt beim ersten Tipp erneut angefragt), Bewegung hing an verschachtelten CSS-Variablen (jetzt direkt per JS je Ebene)
+- Menü zeigt den Status des Tiefeneffekts, auch wenn iOS „Bewegung reduzieren“ ihn abschaltet
+- Offen: Rückmeldung vom echten iPhone, was genau nicht ging
+
+## v0.19 Tiefe mit Zufall, Abgrund-Ausrüstung, Feuer-Monster (2026-12-09)
+- Rückmeldung: Tiefe zu vorhersehbar, soll sich zum Grinden lohnen (Material für ultimative Ausrüstung); neues Feuer-Monster für reine Feuer-Rüstung; Begleiter verschmelzen; Waffen zerlegen; Erzmine im Late Game zu schwach (Größe 3, Stufe 4 = 59)
+- Erz: Mine 6 → 10 je Modul, Ausbaustufen 4/5 ×3,8/×5,2 (vorher 3,3/4,3; Stufe 3 2,4 → 2,5) → Größe 3 Stufe 4 = 114 (gilt für alle Räume)
+- Tiefe: jede Ebene ausgewürfelt (Kampf 56, Elite 16, Horde 8, Schatz 8, Quelle 7, Falle 5; Wächter alle 5); Monster aus dem Band ±, Stärke ±10–15 %; 6 Elite-Eigenschaften; Funde Abgrundsplitter/Leerenherz/Sternenstahl mit Chancen je Ebene und Art; Schatzkammern ×2,5 Beute und Kisten; seltene Funde bleiben bei Niederlage
+- Abgrundklinge (⚔️ 170) und Abgrundpanzer (🛡️ 118), Set „abgrund“ (+20 % in der Tiefe), Verbessern ab +4 mit Abgrundsplittern
+- Magmawyrm Stufe 12 (Feuer, schwach gegen Eis), Gebiet Glutschlund, Magmaklinge + Magmapanzer (beide Feuer, Set), Auftrag, Porträt, Bosskampf-Muster
+- Begleiter: Sterne (★ bis ★★★) durch Verschmelzen, je Stern +40 % Boni und +5 Höchststufe
+- Zerlegen: 50 % Rezept- und Verbesserungs-Materialien, 30 % Erz
+- 11 neue Erfolge (jetzt 111); 71 Logiktests bestehen (5 Läufe); Version 0.19 (Spielstand bleibt v9)
+- Messung: Endgame-Trupp +10 braucht ca. 20 Abstiege (~1 Woche) für das erste Abgrund-Teil; mit +5 kein Sternenstahl (erst ab Ebene 20)
+- Im Browser geprüft: Abgrund-Schmiede, ausgewürfelte Ebene, Verschmelzen, Zerlegen, Karte; keine Konsolenfehler
+- Offen: Rückmeldung zum Tiefeneffekt auf dem iPhone (Nachricht „handy“ wurde unterbrochen)
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)
