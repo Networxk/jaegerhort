@@ -34,6 +34,7 @@ export const BOSS_MOVES = {
   nachtreisser: ['feint', 'double', 'dot', 'feint', 'single'],
   kristallwurm: ['shield', 'area', 'charge', 'heal', 'single'],
   urherrscher: ['roar', 'charge', 'area', 'double', 'shield', 'feint'],
+  magmawyrm: ['area', 'dot', 'charge', 'shield', 'double', 'heal'],
 };
 const ELEMENT_MOVES = { feuer: ['single', 'area', 'dot'], eis: ['single', 'area', 'roar'], gift: ['single', 'dot', 'heal'], donner: ['double', 'area', 'feint'] };
 export const movesFor = (m, id) => BOSS_MOVES[id] || ELEMENT_MOVES[m.element] || ['single', 'area'];

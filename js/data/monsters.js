@@ -81,4 +81,10 @@ export const MONSTERS = {
     hp: 7200, atk: 165, hits: 2, def: 46, huntSec: 1200, coins: [2000, 3000], xp: 1200, requires: 'kristallwurm',
     drops: [{ item: 'urpanzer', w: 6 }, { item: 'donnerhorn', w: 3 }, { item: 'herrscherherz', w: 1 }],
   },
+  magmawyrm: {
+    name: 'Magmawyrm', title: 'Herr der Lavaströme', icon: '🐍', region: 'Glutschlund', tier: 12, element: 'feuer', weak: 'eis',
+    desc: 'Schwimmt durch flüssiges Gestein wie ein Aal durchs Wasser. Wo er auftaucht, schmilzt der Fels.',
+    hp: 9200, atk: 190, hits: 2, def: 52, huntSec: 1320, coins: [2600, 3800], xp: 1450, requires: 'urherrscher',
+    drops: [{ item: 'magmaschuppe', w: 6 }, { item: 'glutzahn', w: 3 }, { item: 'urflamme', w: 1 }],
+  },
 };

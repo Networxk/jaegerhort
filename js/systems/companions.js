@@ -10,7 +10,9 @@ const C = () => CONFIG.companions;
 
 export const getCompanion = (state, uid) => state.companions.find((c) => c.uid === uid) || null;
 export const companionOf = (state, h) => (h && state.companions ? state.companions.find((c) => c.hunterUid === h.uid) || null : null);
-export const companionFactor = (c) => 1 + C().growthPerLevel * (c.level - 1);
+export const starFactor = (stars = 0) => 1 + C().starBonus * stars;
+export const companionFactor = (c) => (1 + C().growthPerLevel * (c.level - 1)) * starFactor(c.stars || 0);
+export const companionMaxLevel = (c) => C().maxLevel + C().levelsPerStar * (c.stars || 0);
 export const companionXpToNext = (level) => C().xpBase * level;
 
 // Bonus eines Jägers durch seinen Begleiter (0, wenn keiner).
@@ -84,10 +86,10 @@ export function releaseCompanion(state, compUid) {
 // Erfahrung für den Begleiter eines Jägers. Gibt die Zahl der Stufenaufstiege zurück.
 export function companionGainXp(state, h, amount) {
   const c = companionOf(state, h);
-  if (!c || c.level >= C().maxLevel) return 0;
+  if (!c || c.level >= companionMaxLevel(c)) return 0;
   c.xp += amount;
   let ups = 0;
-  while (c.level < C().maxLevel && c.xp >= companionXpToNext(c.level)) {
+  while (c.level < companionMaxLevel(c) && c.xp >= companionXpToNext(c.level)) {
     c.xp -= companionXpToNext(c.level);
     c.level += 1;
     ups += 1;
@@ -106,8 +108,35 @@ const LABELS = {
   rare: (v) => `✨ +${Math.round(v * 100)} % Seltenes (Erkundung)`,
 };
 
+// ── Verschmelzen: zwei gleiche Tiere mit gleich vielen Sternen werden zu einem mit +1 Stern ──
+export function mergeCandidates(state, uid) {
+  const c = getCompanion(state, uid);
+  if (!c || (c.stars || 0) >= C().maxStars) return [];
+  return state.companions.filter((x) => x.uid !== uid && x.id === c.id && (x.stars || 0) === (c.stars || 0));
+}
+
+export function mergeCompanions(state, keepUid, feedUid) {
+  const keep = getCompanion(state, keepUid);
+  const feed = getCompanion(state, feedUid);
+  if (!keep || !feed || keep === feed) return { ok: false, reason: 'Nicht gefunden' };
+  if (keep.id !== feed.id) return { ok: false, reason: 'Nur gleiche Tierarten lassen sich verschmelzen' };
+  if ((keep.stars || 0) !== (feed.stars || 0)) return { ok: false, reason: 'Beide brauchen gleich viele Sterne' };
+  if ((keep.stars || 0) >= C().maxStars) return { ok: false, reason: 'Schon höchste Sternstufe' };
+  for (const x of [keep, feed]) {
+    const owner = state.hunters.find((hh) => hh.uid === x.hunterUid);
+    if (owner?.expUid) return { ok: false, reason: `${x.name} ist mit ${owner.name} unterwegs.` };
+  }
+  keep.stars = (keep.stars || 0) + 1;
+  if (feed.level > keep.level || (feed.level === keep.level && feed.xp > keep.xp)) { keep.level = feed.level; keep.xp = feed.xp; }
+  state.companions = state.companions.filter((x) => x !== feed);
+  state.stats.petMerges = (state.stats.petMerges || 0) + 1;
+  emit('toast', { text: `✨ ${COMPANIONS[keep.id].icon} ${keep.name} ist jetzt ${'★'.repeat(keep.stars)} – deutlich stärker!` });
+  emit('structure');
+  return { ok: true, companion: keep };
+}
+
 // Boni als Textliste, z. B. ["⚔️ +3 Angriff", "🎲 25 % Extrabeute (Jagd)"].
-export function bonusLines(id, level = 1) {
-  const f = 1 + C().growthPerLevel * (level - 1);
+export function bonusLines(id, level = 1, stars = 0) {
+  const f = (1 + C().growthPerLevel * (level - 1)) * starFactor(stars);
   return Object.entries(COMPANIONS[id]?.bonus || {}).map(([k, v]) => LABELS[k]?.(v * f) || k);
 }

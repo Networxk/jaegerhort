@@ -145,6 +145,18 @@ export const REGIONS = {
     ],
     finds: { rare: 6, chest: 2, fight: 6 },
   },
+  glutschlund: {
+    name: 'Glutschlund', icon: '♨️', monster: 'magmawyrm', companions: ['glutdrache'],
+    map: { x: 76, y: 6, color: '#b8401a', deco: ['🔥', '♨️', '🔥'] },
+    desc: 'Ein Schlund aus glühendem Gestein unter der Urzeitkluft. Die Luft flimmert, die Stiefel qualmen.',
+    critters: ['eine Feuerechse', 'ein Schwarm Glutkäfer', 'ein Aschegeier'],
+    sights: [
+      'Lava blubbert neben {n} und spuckt glühende Tropfen in die Luft.',
+      '{n} sieht einen gewaltigen Leib unter der Lavakruste vorbeigleiten.',
+      'Die Hitze lässt die Luft flimmern – {n} kneift die Augen zusammen.',
+    ],
+    finds: { ore: 8, rare: 6, fight: 6, trap: 4 },
+  },
 };
 // Fundarten und ihre Grundgewichte. Logik in systems/explore.js.
 export const EXPLORE_FINDS = {

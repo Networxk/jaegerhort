@@ -8,6 +8,7 @@ import { trophyCount } from './trophies.js';
 import { rankOf } from './rank.js';
 import { activeSet } from './gear.js';
 import { bestiaryTotal } from './bestiary.js';
+import { GEAR } from '../data/items.js';
 
 // Zusätzliche Zähler, die es nur für Erfolge gibt (sonst gelten die Auftragstypen).
 export const ACHIEVEMENT_TYPES = {
@@ -35,6 +36,11 @@ export const ACHIEVEMENT_TYPES = {
   bestiary: (s) => bestiaryTotal(s),
   nightHunts: (s) => s.stats.nightHunts || 0,
   squadRuns: (s) => s.stats.squadRuns || 0,
+  // v0.19
+  petMerges: (s) => s.stats.petMerges || 0,
+  salvaged: (s) => s.stats.salvaged || 0,
+  depthRare: (s) => s.stats.depthRareFinds || 0,
+  ultimate: (s) => s.inventory.gear.filter((g) => GEAR[g.id]?.ultimate).length,
 };
 
 export function achievementProgress(state, a) {

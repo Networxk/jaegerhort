@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   gameTitle: 'Jägerhort',
-  version: '0.17',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
+  version: '0.19',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
   saveKey: 'jaegerhort-save',
   saveVersion: 9,
   autosaveSec: 10,
@@ -27,7 +27,7 @@ export const CONFIG = {
   // Räume
   workersPerModule: 2,
   standardStat: 5,              // bei diesem Wert braucht ein voll besetzter Raum genau cycleSec
-  levelOutput: [1, 1.6, 2.4, 3.3, 4.3],   // Ertrag (und Trainingstempo) je Ausbaustufe (4/5 über den Jägerrang)
+  levelOutput: [1, 1.6, 2.5, 3.8, 5.2],   // Ertrag (und Trainingstempo) je Ausbaustufe (4/5 über den Jägerrang – lohnt sich fürs Late Game)
   roomCostGrowth: 1.35,         // jeder weitere Raum desselben Typs wird teurer
   demolishRefund: 0.5,
 
@@ -193,6 +193,16 @@ export const CONFIG = {
     restHeal: 0.1, retreatHp: 0.2, coinShare: 0.5, matRolls: 2,
     crystals: { base: 1, perFloors: 5, boss: 3 },
     milestones: [5, 10, 15, 20, 25, 30],
+    // Zufall je Ebene (keine Wächter-Ebene): Gewichte der Ebenen-Arten
+    floorTypes: { fight: 56, elite: 16, horde: 8, treasure: 8, spring: 7, trap: 5 },
+    variance: [0.9, 1.15],              // Stärke schwankt je Ebene
+    trapDamage: 0.15, springHeal: 0.35,
+    // Seltene Funde für die Abgrund-Ausrüstung: ab Ebene, Grundchance, Zuwachs je Ebene, Höchstchance, Boni
+    finds: {
+      abgrundsplitter: { from: 5, chance: 0.12, perFloor: 0.012, max: 0.45, elite: 0.25, horde: 0.2, treasure: 0.6, boss: 1 },
+      leerenherz: { from: 15, chance: 0, perFloor: 0, max: 0.6, elite: 0.08, treasure: 0.15, boss: 0.5 },
+      sternenstahl: { from: 20, chance: 0.05, perFloor: 0.004, max: 0.15, elite: 0.15, treasure: 0.2, boss: 0.6 },
+    },
   },
 
   // Erkundungen (Gebiete in data/regions.js)
@@ -222,7 +232,13 @@ export const CONFIG = {
     findWeight: 0.45,           // Gewicht „Jungtier gefunden“ auf Erkundungen
     huntChance: 0.02,           // Chance je erfolgreicher Jagd, dass ein Jungtier mitkommt
     scarcity: 4,                // je mehr Begleiter, desto seltener neue: Chance ÷ (1 + Anzahl/4)
+    maxStars: 3,                // Verschmelzen: zwei gleiche Tiere mit gleich vielen Sternen → ein Tier mit +1 ★
+    starBonus: 0.4,             // je Stern +40 % auf alle Boni
+    levelsPerStar: 5,           // je Stern 5 Stufen mehr möglich
   },
+
+  // Zerlegen von Ausrüstung: Anteil der Rezept- und Verbesserungs-Materialien, die zurückkommen
+  salvage: { mats: 0.5, upgrade: 0.5, ore: 0.3 },
 
   quests: { activeCount: 3 },
 

@@ -28,9 +28,9 @@ function rareFor(id) {
 export const maxPlusFor = (state) => U().maxPlus + (state ? rankPerk(state, 'gearPlus') : 0);
 
 // Kosten für die nächste Stufe (oder null am Maximum). Mit state wirkt die Forschung „Schmiedekunst“.
-export function upgradeCost(g, state = null) {
+export function upgradeCost(g, state = null, { ignoreMax = false } = {}) {
   const target = gearPlus(g) + 1;
-  if (target > maxPlusFor(state)) return null;
+  if (!ignoreMax && target > maxPlusFor(state)) return null;
   const r = GEAR[g.id].recipe || { cost: { coins: 60, ore: 10 }, mats: {} };
   const share = U().costShare * target * (1 - (state ? researchBonus(state, 'upgradeDiscount') : 0));
   const cost = { coins: Math.round((r.cost.coins || 60) * share), ore: Math.max(5, Math.round((r.cost.ore || 10) * share)) };
@@ -40,6 +40,8 @@ export function upgradeCost(g, state = null) {
   // Ab +4 seltene Teile: Zielstufe − 2 (+4: 2, +5: 3 … +10: 8)
   const rare = target >= U().rareFrom ? rareFor(g.id) : null;
   if (rare) mats[rare] = (mats[rare] || 0) + Math.max(1, target - 2);
+  // Abgrund-Ausrüstung: ab +4 Abgrundsplitter statt Monster-Seltenem
+  if (GEAR[g.id].set === 'abgrund' && target >= U().rareFrom) mats.abgrundsplitter = target - 2;
   // Über +5 zusätzlich Tiefenkristalle aus der Grollenden Tiefe
   if (target > 5) mats.tiefenkristall = (target - 5) * G.crystalsPerLevel;
   return { cost, mats, forgeLevel: U().forgeLevel[target - 1] ?? 3, target };
@@ -47,6 +49,7 @@ export function upgradeCost(g, state = null) {
 
 // ── Ausrüstungs-Sets: Waffe und Rüstung aus Teilen desselben Monsters ──
 export function gearSet(id) {
+  if (GEAR[id]?.set) return GEAR[id].set; // feste Sets (z. B. „abgrund“)
   const mat = Object.keys(GEAR[id]?.recipe?.mats || {}).find((m) => MATERIALS[m].rarity < 3);
   if (!mat) return null;
   return Object.keys(MONSTERS).find((mid) => MONSTERS[mid].drops.some((d) => d.item === mat)) || null;
@@ -62,6 +65,45 @@ export function activeSet(state, h) {
 }
 
 export const setBonus = (state, h, key) => (activeSet(state, h) ? CONFIG.gearSets[key] || 0 : 0);
+
+// Anzeige eines Sets: Monster-Set oder festes Set.
+export const SPECIAL_SETS = { abgrund: { name: 'Abgrund', icon: '🕳️', note: '+20 % Schaden in der Grollenden Tiefe' } };
+export function setLabel(set) {
+  if (SPECIAL_SETS[set]) return { name: SPECIAL_SETS[set].name, icon: SPECIAL_SETS[set].icon, vs: SPECIAL_SETS[set].note };
+  const m = MONSTERS[set];
+  return m ? { name: m.name, icon: m.icon, vs: `+${Math.round(CONFIG.gearSets.vsMonster * 100)} % Schaden gegen ${m.name}` } : { name: set, icon: '🧩', vs: '' };
+}
+
+// ── Zerlegen: Ausrüstung in Materialien zurückverwandeln (statt verkaufen) ──
+// Zurück kommt ein Teil der Rezept-Materialien und der Materialien, die ins Verbessern geflossen sind.
+export function salvagePreview(state, g) {
+  const r = GEAR[g.id]?.recipe;
+  const S = CONFIG.salvage;
+  const mats = {};
+  const add = (id, n) => { if (n > 0) mats[id] = (mats[id] || 0) + n; };
+  if (r) for (const [id, n] of Object.entries(r.mats)) add(id, Math.floor(n * S.mats));
+  // Verbesserungen: Materialien aller bisherigen Stufen
+  for (let t = 1; t <= gearPlus(g); t++) {
+    const c = upgradeCost({ id: g.id, plus: t - 1 }, null, { ignoreMax: true });
+    if (c) for (const [id, n] of Object.entries(c.mats)) add(id, Math.floor(n * S.upgrade));
+  }
+  const ore = Math.round((r?.cost.ore || 5) * S.ore * (1 + gearPlus(g) * 0.5));
+  return { mats, ore };
+}
+
+export function salvageGear(state, gearUid) {
+  const g = state.inventory.gear.find((x) => x.uid === gearUid);
+  if (!g) return { ok: false, reason: 'Nicht gefunden' };
+  if (state.hunters.some((h) => h.weapon === gearUid || h.armor === gearUid)) return { ok: false, reason: 'Erst ablegen' };
+  const p = salvagePreview(state, g);
+  state.inventory.gear = state.inventory.gear.filter((x) => x !== g);
+  for (const [id, n] of Object.entries(p.mats)) state.inventory.mats[id] = (state.inventory.mats[id] || 0) + n;
+  state.resources.ore = (state.resources.ore || 0) + p.ore;
+  state.stats.salvaged = (state.stats.salvaged || 0) + 1;
+  emit('structure');
+  emit('toast', { text: `♻️ ${GEAR[g.id].icon} ${gearName(g)} zerlegt: ${Object.entries(p.mats).map(([id, n]) => `${n}× ${MATERIALS[id].icon}`).join(' ')} +${p.ore} Erz` });
+  return { ok: true, ...p };
+}
 
 export const bestForgeLevel = (state) => Math.max(0, ...state.rooms.filter((r) => r.type === 'forge').map((r) => r.level));
 

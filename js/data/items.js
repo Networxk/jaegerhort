@@ -40,6 +40,15 @@ export const MATERIALS = {
   urpanzer:        { name: 'Urpanzer',          icon: '🗿', rarity: 1, value: 130 },
   donnerhorn:      { name: 'Donnerhorn',        icon: '📯', rarity: 2, value: 210 },
   herrscherherz:   { name: 'Herrscherherz',     icon: '💜', rarity: 3, value: 1000 },
+  // Magmawyrm (Glutschlund)
+  magmaschuppe:    { name: 'Magmaschuppe',      icon: '🟠', rarity: 1, value: 150 },
+  glutzahn:        { name: 'Glutzahn',          icon: '🦷', rarity: 2, value: 240 },
+  urflamme:        { name: 'Urflamme',          icon: '🔥', rarity: 3, value: 1200 },
+  // Aus der Grollenden Tiefe (systems/depth.js) – special: von keinem Monster
+  tiefenkristall:  { name: 'Tiefenkristall',    icon: '🔹', rarity: 3, value: 150, special: true },  // Verbessern über +5
+  abgrundsplitter: { name: 'Abgrundsplitter',   icon: '🟣', rarity: 3, value: 400, special: true },  // Abgrund-Ausrüstung
+  leerenherz:      { name: 'Leerenherz',        icon: '🖤', rarity: 3, value: 1500, special: true },
+  sternenstahl:    { name: 'Sternenstahl',      icon: '✴️', rarity: 3, value: 2000, special: true },
 };
 
 export const GEAR = {
@@ -161,6 +170,31 @@ Object.assign(GEAR, {
   },
 });
 
+// Feuer-Set vom Magmawyrm (Glutschlund, Stufe 12)
+Object.assign(GEAR, {
+  magmaklinge: {
+    name: 'Magmaklinge', icon: '🗡️', slot: 'weapon', atk: 140, element: 'feuer', bonus: { STR: 4, DEX: 1 },
+    recipe: { cost: { coins: 11000, ore: 600 }, mats: { magmaschuppe: 7, glutzahn: 3, urflamme: 1 }, craftSec: 1080, forgeLevel: 3 },
+  },
+  magmapanzer: {
+    name: 'Magmapanzer', icon: '🛡️', slot: 'armor', def: 98, element: 'feuer', bonus: { END: 3, STR: 2 },
+    recipe: { cost: { coins: 10500, ore: 580 }, mats: { magmaschuppe: 8, glutzahn: 3 }, craftSec: 1080, forgeLevel: 3 },
+  },
+});
+
+// Ultimative Abgrund-Ausrüstung: nur aus Materialien der Grollenden Tiefe. Eigenes Set „abgrund“
+// (Waffe + Rüstung: Set-Bonus und zusätzlich mehr Schaden in der Tiefe).
+Object.assign(GEAR, {
+  abgrundklinge: {
+    name: 'Abgrundklinge', icon: '⚔️', slot: 'weapon', atk: 170, bonus: { STR: 3, DEX: 3, END: 3 }, set: 'abgrund', ultimate: true,
+    recipe: { cost: { coins: 25000, ore: 1500 }, mats: { tiefenkristall: 40, abgrundsplitter: 12, leerenherz: 3, sternenstahl: 2, herrscherherz: 1 }, craftSec: 1800, forgeLevel: 3 },
+  },
+  abgrundpanzer: {
+    name: 'Abgrundpanzer', icon: '🛡️', slot: 'armor', def: 118, bonus: { END: 4, STR: 2, DEX: 2 }, set: 'abgrund', ultimate: true,
+    recipe: { cost: { coins: 24000, ore: 1500 }, mats: { tiefenkristall: 40, abgrundsplitter: 12, leerenherz: 3, sternenstahl: 2, urflamme: 1 }, craftSec: 1800, forgeLevel: 3 },
+  },
+});
+
 // Längerer Grind: häufige/mittlere Materialien und Schmiedezeit aller Rezepte zentral strecken
 // (CONFIG.gearGrind). Seltene Teile (Seltenheit 3) bleiben bei 1.
 for (const g of Object.values(GEAR)) {
@@ -169,7 +203,5 @@ for (const g of Object.values(GEAR)) {
   g.recipe.craftSec = Math.round(g.recipe.craftSec * CONFIG.gearGrind.craftTime);
 }
 
-// Aus der Grollenden Tiefe (systems/depth.js): für Verbesserungen über +5
-MATERIALS.tiefenkristall = { name: 'Tiefenkristall', icon: '🔹', rarity: 3, value: 150, special: true };
 
 export const SLOT_NAMES ={ weapon: 'Waffe', armor: 'Rüstung' };

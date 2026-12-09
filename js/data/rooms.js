@@ -46,7 +46,7 @@ export const ROOMS = {
   mine: {
     name: 'Erzmine', icon: '⛏️', color: '#5f636b', kind: 'production', stat: 'STR',
     desc: 'Tief im Fels wird Erz geschlagen – für die Schmiede und jeden Ausbau.',
-    produces: { ore: 6 }, cycleSec: 45,
+    produces: { ore: 10 }, cycleSec: 45,
     mergeable: true, buildable: true, maxLevel: 3,
     cost: { coins: 150 }, upgradeCost: [{ coins: 350 }, { coins: 1000 }], unlockPop: 0,
   },
