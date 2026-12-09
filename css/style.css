@@ -93,7 +93,29 @@ h1, h2, h3 { font-family: var(--serif); margin: 0; font-weight: 700; letter-spac
 .surface.sky-dawn { background: linear-gradient(#3b4a7a 0%, #d9837a 60%, #f6c27a 100%); }
 .surface.sky-day { background: linear-gradient(#4a82c4 0%, #8cc0e8 62%, #f1d9a8 100%); }
 .surface.sky-night { background: linear-gradient(#090e24 0%, #1a2550 70%, #352f5c 100%); }
-.surface > svg { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; }
+/* 2,5D: Ebenen (js/ui/parallax.js setzt --px/--py −1…1 und --scroll in px) */
+.surface .lay { position: absolute; top: 0; bottom: 0; left: -10%; width: 120%; pointer-events: none; will-change: transform;
+  transform: translate3d(calc(var(--px, 0) * var(--k) * 16px), calc(var(--scroll, 0) * var(--sy) * 1px + var(--py, 0) * var(--k) * 6px), 0); }
+.surface .lay > svg, .surface .lay-fg > svg { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; }
+.surface .lay-fg { position: absolute; inset: 0; pointer-events: none; }
+.haze { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(to top, var(--haze, rgba(228,154,92,.35)), transparent); transition: background 2s; }
+.haze-far { height: 55%; }
+.haze-mid { height: 32%; opacity: .55; }
+.surface { --haze: rgba(228,154,92,.38); }
+.surface.sky-dawn { --haze: rgba(246,194,122,.4); }
+.surface.sky-day { --haze: rgba(241,217,168,.42); }
+.surface.sky-night { --haze: rgba(53,47,92,.45); }
+.m-far, .m-mid, .m-near, .m-tree, .m-snow { transition: fill 2s; }
+.m-far { fill: #7a6488; } .m-snow { fill: #f6e8ef; opacity: .65; } .m-mid { fill: #5b4560; } .m-ridge { stroke: #4a3550; }
+.m-near { fill: #3e2c36; } .m-tree { fill: #2b2a1e; } .m-ground { fill: #3a2a20; } .m-grass { stroke: #4f5a2a; stroke-width: 1.2; fill: none; }
+.sky-dawn .m-far { fill: #a98aa6; } .sky-dawn .m-mid { fill: #6b4f69; } .sky-dawn .m-near { fill: #46303e; }
+.sky-day .m-far { fill: #93a9c9; } .sky-day .m-snow { fill: #fff; opacity: .85; } .sky-day .m-mid { fill: #607189; } .sky-day .m-ridge { stroke: #4f5f75; }
+.sky-day .m-near { fill: #44523f; } .sky-day .m-tree { fill: #2b3a26; } .sky-day .m-grass { stroke: #6a8a3a; }
+.sky-night .m-far { fill: #2c3462; } .sky-night .m-snow { fill: #a9b4dc; opacity: .45; } .sky-night .m-mid { fill: #20274a; } .sky-night .m-ridge { stroke: #161c38; }
+.sky-night .m-near { fill: #161a33; } .sky-night .m-tree { fill: #0f1226; } .sky-night .m-ground { fill: #241a14; }
+body.no-depth .surface .lay { transform: none; }
+/* Fels hinter den Räumen scrollt langsamer als die Räume → Tiefe */
+#village { background-position: 0 calc(var(--rockY, 0) * 1px); }
 .surface h1 {
   position: absolute; top: 14px; left: 0; right: 0; text-align: center; font-size: 26px; z-index: 2;
   color: #fff3dc; text-shadow: 0 2px 6px rgba(0,0,0,.6);
@@ -513,6 +535,13 @@ textarea { width: 100%; min-height: 90px; border-radius: 10px; border: 1px solid
 .room-art { position: absolute; inset: 0; display: flex; pointer-events: none; border-radius: 8px; overflow: hidden; }
 .room-art svg { flex: 1; min-width: 0; height: 100%; }
 .room-head, .room-workers, .trophy-wall { position: relative; z-index: 1; }
+/* 2,5D-Räume: Decke wirft Schatten, Seitenwände dunkler, vorne eine helle Bodenkante – wie in den Fels gehauen */
+.room::after { content: ''; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; z-index: 0;
+  box-shadow: inset 0 14px 14px -12px rgba(0,0,0,.75), inset 12px 0 12px -12px rgba(0,0,0,.55), inset -12px 0 12px -12px rgba(0,0,0,.55),
+    inset 0 -3px 0 rgba(255,225,170,.14), inset 0 -10px 10px -10px rgba(255,210,150,.18); }
+.room { box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 3px 0 rgba(0,0,0,.5), 0 8px 12px -4px rgba(0,0,0,.45); }
+.room-workers .w .fig svg { filter: drop-shadow(0 3px 2px rgba(0,0,0,.55)); }
+body.no-depth .room::after { box-shadow: none; }
 .room-head { background: linear-gradient(rgba(0,0,0,.35), transparent); border-radius: 8px 8px 0 0; padding-bottom: 3px; }
 .room-art .ra-fire { animation: flicker .28s ease-in-out infinite alternate; transform-box: fill-box; }
 .room-art .ra-glow { animation: glowPulse 2s ease-in-out infinite; }
