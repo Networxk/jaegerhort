@@ -1,6 +1,6 @@
 // Service Worker: macht das Spiel offline spielbar.
 // Strategie "Netz zuerst": Mit Internet gibt es immer die neueste Version, ohne Internet die gespeicherte.
-const CACHE = 'jaegerhort-v16';
+const CACHE = 'jaegerhort-v17';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest'])));

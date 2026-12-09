@@ -1,0 +1,75 @@
+// Zentrale Boni aus Forschung und zeitlich begrenzten Ereignissen. Ohne weitere System-Abhängigkeiten,
+// damit jedes System sie nutzen kann. Schlüssel (Auswahl):
+//   storage, production, trainSpeed, huntCoins, huntLoot (Chance), huntLootRolls (fest), heal,
+//   exploreFinds, petPower, petFind, upgradeDiscount, defense, traderExtra, traderDiscount,
+//   vetChest, vetXp, incidentRate
+import { RESEARCH } from '../data/research.js';
+import { SEASONAL, SEASON_CYCLE, BLOOD_MOON_EVERY } from '../data/seasonal.js';
+import { SPECS } from '../data/specs.js';
+import { DECOR } from '../data/decor.js';
+import { rankProduction } from './rank.js';
+
+export const researchLevel = (state, id) => state.research?.levels?.[id] || 0;
+
+export function researchBonus(state, key) {
+  let sum = 0;
+  for (const [id, def] of Object.entries(RESEARCH)) {
+    const lvl = researchLevel(state, id);
+    if (lvl && def.bonus[key]) sum += def.bonus[key] * lvl;
+  }
+  return sum;
+}
+
+// ── Kalender-Ereignisse ──────────────────────────────────
+const DAY = 864e5;
+export function dayNumber(ms) {
+  const d = new Date(ms);
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY);
+}
+const midnightAfter = (ms, days = 1) => { const d = new Date(ms); d.setHours(24 * days, 0, 0, 0); return d.getTime(); };
+
+export function seasonIdForDay(n) {
+  if (n % BLOOD_MOON_EVERY === 0) return 'blutmond';
+  return SEASON_CYCLE[((n % SEASON_CYCLE.length) + SEASON_CYCLE.length) % SEASON_CYCLE.length];
+}
+
+// Laufendes Ereignis: { id, def, startDay, endsAt } oder null.
+export function currentSeason(state) {
+  const today = dayNumber(state.time);
+  const id = seasonIdForDay(today);
+  if (!id || !SEASONAL[id]) return null;
+  let start = today;
+  while (seasonIdForDay(start - 1) === id) start -= 1;
+  let extra = 1;
+  while (seasonIdForDay(today + extra) === id) extra += 1;
+  return { id, def: SEASONAL[id], startDay: start, endsAt: midnightAfter(state.time, extra) };
+}
+
+// Nächstes Ereignis nach dem laufenden (für die Vorschau).
+export function nextSeason(state) {
+  const today = dayNumber(state.time);
+  const cur = seasonIdForDay(today);
+  for (let i = 1; i < 30; i++) {
+    const id = seasonIdForDay(today + i);
+    if (id && id !== cur && SEASONAL[id]) return { id, def: SEASONAL[id], startsAt: midnightAfter(state.time, i) };
+  }
+  return null;
+}
+
+export function seasonBonus(state, key) {
+  return currentSeason(state)?.def.bonus?.[key] || 0;
+}
+
+// Forschung + Ereignis zusammen (+ Jägerrang und Dekorationen beim Ertrag).
+export const bonus = (state, key) => researchBonus(state, key) + seasonBonus(state, key)
+  + (key === 'production' ? rankProduction(state) + decorBonus(state, 'production') : decorBonus(state, key));
+
+// Dekorationen (data/decor.js): kleine Dauerboni je gekauftem Stück.
+export function decorBonus(state, key) {
+  let sum = 0;
+  for (const id of state.decor || []) sum += DECOR[id]?.bonus?.[key] || 0;
+  return sum;
+}
+
+// ── Spezialisierung eines Jägers ─────────────────────────
+export const specBonus = (h, key) => (h?.spec ? SPECS[h.spec]?.bonus?.[key] || 0 : 0);

@@ -117,6 +117,23 @@ Stand: 2026-12-03
 - Spielstand v8 (Migration 7→8); 53 Logiktests bestehen (7 Läufe); im Browser (393×852) Rang-Banner, Deko, Karawane, Set, Meister-Auswahl geprüft, keine Konsolenfehler; Version 0.15
 - Nicht geprüft: Endgame-Balance (Stufe 9–11 und Meister) auf echtem Spielstand – der Test-Spieler erreicht in 30 Tagen nur Stufe ~7
 
+## v0.16 Spielspaß-Ausbau (2026-12-09)
+- Rückmeldung nach ausgiebigem Spielen: Überfälle gut, aber „Alle heilen“ fehlt; Begleiter kommen zu schnell; Forschung zu stark und zu schnell (alles durch); Bosse zu leicht, mehr Abwechslung; Waffen-Grind zu kurz; Auto-Jagd/Trupps gewünscht; Belagerung mit Wellen; alle kleinen Ideen + Grollende Tiefe
+- Alle heilen: Jäger-Menü und Dorf-Hinweis ab 2 Ohnmächtigen (Ohnmächtige zuerst, „nur Ohnmächtige“, wenn Tränke knapp)
+- Begleiter seltener: Erkundung 0,45 statt 1,1, Jagd 2 % statt 6 %, Kisten/Händler deutlich weniger, Tierkunde und Nebelzeit halbiert; zusätzlich Seltenheit ÷ (1 + Anzahl/4). Erste 1-h-Erkundung ~10–13 % statt ~33 %
+- Forschung: Grundlagen-Zeiten verdreifacht (Werte unverändert, damit bestehende Spielstände nichts verlieren); 11 fortgeschrittene Projekte ab Archiv 3, je 5 Stufen, 2–8 % je Stufe, 8–14 h Grunddauer (×1,5 je Stufe) – neue Boni: Angriff/Schutz im Kampf, Torstärke, Tiefenkristalle, Karawanen-Ertrag, Bosskampf-Schaden
+- Grind: Rezept-Materialien ×1,6, Schmiedezeit ×1,5; Verbessern: Materialien × Zielstufe (vorher ÷2), seltene Teile Zielstufe − 2, Kosten ×1,6; über +5 Tiefenkristalle (3 je Stufe)
+- Trupps: bis 4 gespeichert, „Alle los“, Auto (auch offline, ab 75 % LP, Proviant 6 × Jäger × Monsterstufe); Trupp-Jagden ohne Banner
+- Belagerung: 5 Wellen (2–4 Monster der Stufen top−2…top, letzte Welle mit Veteran), bis 8 Verteidiger + 4 Verstärkung, Tor-LP nach Torstufe, Pause 25 s, Niederlage = 15 % Plünderung, 8 h Abklingzeit, zufällige Horde mit Vorwarnung alle 18–36 h Online-Zeit; nur online
+- Grollende Tiefe: Ebene je 4 Min., Monster nach Ebene (je 2 Ebenen eine Stufe), Wachstum +7 % LP/+4,5 % Angriff je Ebene, Wächter alle 5 (×1,6 LP), Kontrollpunkte, Niederlage −30 % Beute, Rückzug bei Erschöpfung; 9 Wochenregeln; Wochenbelohnungen Ebene 5–30; Schätzung per Probeläufen
+- Bosskampf: Muster je Monster (Doppelschlag, Sturmangriff, Finte, Brüllen, Gift/Brand, Regeneration, Panzer), Boss-LP ×1,25, Treffer ×1,6 (vorher 1,45), Zeit 100 s
+- Kleine Ideen: Nachtjagd (21–5 Uhr), Wandernde Bestie (Alpha, alle 16–30 h für 10 h), Bestiarium (5 Wissensstufen), Raum-Nachbarn (8 Paare, +10 %, max. +20 %), 33 neue Erfolge (jetzt 100), Rangpunkte für Tiefe/Belagerung/Bestie
+- Spielstand v9; 65 Logiktests bestehen (7 Läufe); Version 0.16
+- Messungen: Tiefe ~Ebene 6 (früh) bis ~19–20 (Endgame +8); Belagerung mit Heilen in den Pausen 8–10/10 gewonnen, ohne Eingreifen im Spätspiel schwer; Bosskampf ab Stufe 7: gut gespielt 100 %, schwach gespielt 5–18 % (vorher fast immer Sieg); Wirtschaft: Münzen Tag 30 ~23k statt ~254k (fortgeschrittene Forschung bindet Münzen), Fortschritt unverändert
+- Im Browser (393×852) geprüft: Alle heilen, Trupps (Alle los, Auto), Tiefe (Planung, Schätzung, Abstieg), Belagerung (Wellen live, Ergebnis), Bestie (Banner, Karte, Alpha-Bosskampf mit Mustern), Bestiarium, Forschung, Nachbarn, Neuladen; keine Konsolenfehler
+- Nicht geprüft: Belagerung und Bosskampf auf dem echten iPhone (Tipp-Timing); Langzeit-Balance der Tiefe über Wochen
+- 3D-Hintergrund: nur als Frage beantwortet, nicht gebaut (Vorschlag: 2,5D-Parallaxe statt echtem 3D)
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)
@@ -133,7 +150,7 @@ Stand: 2026-12-03
 - Auf echtem iPhone testen (über WLAN oder GitHub Pages)
 - Balancing über längere Spielzeit prüfen (vor allem Stufe 4–8 und Münzen)
 - Veteranen-Balance auf echtem Spielstand prüfen (Erfolgschance mit Ausrüstung/Begleitern)
-- Nächste Kandidaten: Wochenherausforderungen, Erfolge für Karawanen/Rang/Meister, eigene Ereignis-Monster
+- Nächste Kandidaten: Jäger-Eigenschaften und Legenden, Großprojekte (Dorfwunder), 2,5D-Parallaxe für die Oberfläche
 - Neue Ära (Neustart mit Dauerbonus): zurückgestellt, Nutzer entscheidet später, ob sie überhaupt kommt
 - Töne auf dem iPhone anhören (Lautstärke, Stummschalter)
 - Animationen auf echtem iPhone prüfen (Flüssigkeit, Akku); in der Desktop-Vorschau nur eingeschränkt sichtbar

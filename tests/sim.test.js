@@ -27,7 +27,7 @@ import { REGIONS, EXPLORE_FINDS } from '../js/data/regions.js';
 import { startExploration, recallExploration, explorePreview, exploreStatus } from '../js/systems/explore.js';
 import { canWork, maxHp, attackPower, defensePower, dismissHunter } from '../js/systems/hunters.js';
 import { COMPANIONS } from '../js/data/companions.js';
-import { addCompanion, assignCompanion, companionOf, companionGainXp, releaseCompanion, bonusLines } from '../js/systems/companions.js';
+import { addCompanion, assignCompanion, companionOf, companionGainXp, releaseCompanion, bonusLines, petScarcity } from '../js/systems/companions.js';
 import { applyEffects } from '../js/systems/effects.js';
 import { monsterStats, vetUnlocked, resolveHunt, repeatHuntPlan, repeatHunt } from '../js/systems/expeditions.js';
 import { sellSurplus } from '../js/systems/inventory.js';
@@ -61,6 +61,20 @@ import { roomMaxLevel } from '../js/systems/rooms.js';
 import { maxPlusFor, upgradeCost, gearSet, activeSet, setBonus } from '../js/systems/gear.js';
 import { DECOR } from '../js/data/decor.js';
 import { buyDecor, decorStatus } from '../js/systems/decor.js';
+import { injuredHunters, healAll, hunterStatus } from '../js/systems/hunters.js';
+import { createSquad, sendAllSquads, squadStatus, updateSquad, squadFood } from '../js/systems/squads.js';
+import { siegeStatus, startSiege, tickSiege } from '../js/systems/siege.js';
+import { checkpoints, depthStatus, estimateDepth, startDepth, recallDepth, claimWeekly, floorStats, isBossFloor } from '../js/systems/depth.js';
+import { DEPTH_RULES, DEPTH_ROTATION } from '../js/data/depth.js';
+import { movesFor, MOVE_INFO, stunned } from '../js/systems/bossfight.js';
+import { isNight } from '../js/systems/expeditions.js';
+import { tickAlpha, spawnAlpha, alphaActive } from '../js/systems/alpha.js';
+import { bestiaryLevel, bestiaryBonus, bestiaryNext } from '../js/systems/bestiary.js';
+import { neighborPairs, neighborBonus } from '../js/systems/neighbors.js';
+import { NEIGHBORS } from '../js/data/neighbors.js';
+import { cycleDuration } from '../js/systems/production.js';
+import { RESEARCH } from '../js/data/research.js';
+import { researchMax, researchDuration, researchStatus } from '../js/systems/research.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -180,10 +194,11 @@ test('Schmiede stellt Ausrüstung her', () => {
   const forge = built.room;
   const h = s.hunters.find((x) => !x.roomUid) || s.hunters[0];
   assert.ok(assignHunter(s, h.uid, forge.uid).ok);
-  addMat(s, 'keiler_hauer', 3); addMat(s, 'dorn_borste', 4);
+  for (const [m, n] of Object.entries(GEAR.hauerschwert.recipe.mats)) addMat(s, m, n);
+  assert.ok(GEAR.hauerschwert.recipe.mats.keiler_hauer > 3, 'Rezepte brauchen mehr Material (längerer Grind)');
   const r = startCraft(s, forge, 'hauerschwert');
   assert.ok(r.ok, r.reason);
-  simulate(s, 600);
+  simulate(s, 1200);
   assert.ok(forge.ready?.gear === 'hauerschwert');
   collectAll(s);
   assert.ok(s.inventory.gear.some((g) => g.id === 'hauerschwert'));
@@ -487,7 +502,7 @@ test('Ausrüstung verbessern: Kosten, Schmiede-Stufe, Werte', () => {
   while (s.hunters.length < ROOMS.forge.unlockPop) s.hunters.push(createHunter(s));
   const forge = buildRoom(s, 'forge', 2, 2).room;
   assert.equal(upgradeGear(s, sword.uid).reason, 'Materialien fehlen');
-  addMat(s, 'keiler_hauer', 50); addMat(s, 'dorn_borste', 50);
+  addMat(s, 'keiler_hauer', 200); addMat(s, 'dorn_borste', 200);
   assert.ok(upgradeGear(s, sword.uid).ok);
   assert.ok(upgradeGear(s, sword.uid).ok);
   assert.equal(sword.plus, 2);
@@ -496,7 +511,7 @@ test('Ausrüstung verbessern: Kosten, Schmiede-Stufe, Werte', () => {
   forge.level = 3;
   assert.ok(upgradeGear(s, sword.uid).ok);
   assert.equal(upgradeGear(s, sword.uid).reason, 'Materialien fehlen', '+4 braucht seltenes Material');
-  addMat(s, 'waldjuwel', 2);
+  addMat(s, 'waldjuwel', 5); // +4: 2, +5: 3 seltene Teile
   assert.ok(upgradeGear(s, sword.uid).ok && upgradeGear(s, sword.uid).ok);
   assert.equal(sword.plus, CONFIG.gearUpgrade.maxPlus);
   assert.equal(upgradeGear(s, sword.uid).ok, false, 'nicht über +5');
@@ -661,7 +676,7 @@ test('Begleiter: realistisch häufig auf Erkundungen und Jagden', () => {
     trips += 1; pets += s.companions.length;
   }
   console.log(`    Jungtier nach 1-h-Erkundung: ${Math.round((pets / trips) * 100)} %`);
-  assert.ok(pets / trips > 0.12, 'mindestens jede 8. Stunden-Erkundung');
+  assert.ok(pets / trips < 0.3, 'nicht mehr bei fast jeder Erkundung (v0.16: seltener)');
   const s = createNewGame(0);
   for (const h of s.hunters) { h.level = 20; h.hp = maxHp(s, h); }
   let got = 0;
@@ -671,7 +686,8 @@ test('Begleiter: realistisch häufig auf Erkundungen und Jagden', () => {
     if (rep.pet) got++;
     for (const h of s.hunters) { h.down = false; h.hp = maxHp(s, h); }
   }
-  assert.ok(got > 0, `Jungtiere nach Jagden: ${got} von 150`);
+  assert.ok(got <= 8, `Jungtiere nach Jagden: ${got} von 150 – je mehr man hat, desto seltener`);
+  assert.ok(petScarcity({ companions: new Array(8) }) < petScarcity({ companions: [] }) / 2.5, 'Seltenheit wächst mit der Anzahl');
 });
 
 test('Ereignisse: Kalender, Boni, Ziel und Belohnung', () => {
@@ -968,6 +984,244 @@ test('Endgame und Spielstand v8: Daten stimmig, Migration', () => {
   assert.equal(m.version, CONFIG.saveVersion);
   assert.ok(Array.isArray(m.caravans) && Array.isArray(m.decor) && m.stats.masterHunts);
   simulate(m, 60);
+});
+
+// ── v0.16: Heilen, Trupps, Belagerung, Tiefe, Bosskampf-Muster, Nacht, Bestie, Bestiarium, Nachbarn, Forschung ──
+const strongVillage = (level = 30) => {
+  const s = createNewGame(new Date(2026, 0, 5, 12).getTime());
+  while (s.hunters.length < 12) s.hunters.push(createHunter(s));
+  for (const x of s.hunters) { x.level = level; x.hp = maxHp(s, x); }
+  s.timers.incident = 1e9; s.timers.event = 1e9; s.timers.siege = 1e9;
+  return s;
+};
+
+test('Alle heilen: Ohnmächtige zuerst, Tränke werden verbraucht', () => {
+  const s = strongVillage(10);
+  const [a, b, c] = s.hunters;
+  a.hp = 0; a.down = true; b.hp = 1; c.hp = maxHp(s, c) * 0.5;
+  s.resources.potions = 2;
+  assert.equal(injuredHunters(s)[0], a, 'Ohnmächtige zuerst');
+  const r = healAll(s);
+  assert.equal(r.healed, 2);
+  assert.equal(s.resources.potions, 0);
+  assert.ok(!a.down && a.hp === maxHp(s, a) && b.hp === maxHp(s, b));
+  assert.ok(c.hp < maxHp(s, c), 'ohne Trank bleibt der Dritte verletzt');
+  assert.equal(healAll(s).ok, false);
+  s.resources.potions = 5; c.down = true; c.hp = 0; b.hp = 1;
+  assert.equal(healAll(s, { onlyDown: true }).healed, 1, 'nur Ohnmächtige');
+});
+
+test('Trupps: speichern, alle losschicken, Auto-Jagd auch offline', () => {
+  const s = strongVillage(20);
+  s.resources.food = 300;
+  const uids = s.hunters.slice(0, 2).map((x) => x.uid);
+  const r = createSquad(s, { members: uids, monsterId: 'dornenhauer' });
+  assert.ok(r.ok, r.reason);
+  assert.equal(createSquad(s, { members: uids, monsterId: 'dornenhauer', veteran: 'alpha' }).ok, false, 'Bestie nicht als Ziel');
+  assert.equal(sendAllSquads(s), 1);
+  assert.ok(s.hunters[0].expUid, 'unterwegs');
+  assert.equal(squadStatus(s, r.squad).ok, false);
+  simulate(s, 200);
+  assert.ok(s.reports[0]?.squad === r.squad.uid, 'Bericht gehört zum Trupp');
+  updateSquad(s, r.squad.uid, { auto: true });
+  const runs = s.stats.squadRuns;
+  catchUp(s, s.time + 2 * 3600e3);
+  assert.ok(s.stats.squadRuns - runs >= 3, `Auto-Jagden offline: ${s.stats.squadRuns - runs}`);
+  assert.ok(squadFood(s, r.squad) > 0);
+});
+
+test('Belagerung: starke Verteidigung gewinnt, schwache verliert', () => {
+  const win = strongVillage(40);
+  win.stats.hunts.dornenhauer = 3; win.stats.hunts.schnappechse = 3;
+  assert.ok(siegeStatus(win).ok, siegeStatus(win).reason);
+  assert.ok(startSiege(win).ok);
+  let t = 0;
+  while (win.siege && t < 1200) { tickSiege(win, 1); t += 1; }
+  assert.equal(win.siege, null, 'Belagerung zu Ende');
+  assert.ok(win.siegeReport.win, `gewonnen nach ${t} s`);
+  assert.equal(win.stats.siegesWon, 1);
+  assert.ok(siegeStatus(win).cooldown, 'Abklingzeit');
+  const lose = strongVillage(1);
+  lose.stats.hunts.dornenhauer = 3; lose.stats.hunts.schnappechse = 3;
+  lose.resources.food = 1000; lose.resources.herbs = 100;
+  for (const x of lose.hunters) { x.down = true; x.hp = 0; }
+  startSiege(lose);
+  t = 0;
+  while (lose.siege && t < 3000) { tickSiege(lose, 1); t += 1; }
+  assert.equal(lose.siegeReport.win, false, 'ohne Verteidiger fällt das Tor');
+  assert.ok(lose.siegeReport.plundered.food > 0, 'Vorräte geplündert');
+});
+
+test('Grollende Tiefe: Abstieg offline, Bestmarke, Kristalle, Wochenbelohnung', () => {
+  const s = strongVillage(35);
+  const party = s.hunters.slice(0, 4).map((x) => x.uid);
+  assert.deepEqual(checkpoints(s), [1]);
+  assert.equal(depthStatus(s, party, 0, 6).ok, false, 'Kontrollpunkt noch nicht erreicht');
+  const est = estimateDepth(s, party, 0, 1);
+  assert.ok(est.median >= 1, `Schätzung ${est.median}`);
+  assert.ok(startDepth(s, party, 0, 1).ok);
+  assert.equal(hunterStatus(s, s.hunters[0]).text, 'In der Tiefe');
+  catchUp(s, s.time + 3 * 3600e3);
+  if (s.depth.run) recallDepth(s);
+  const rep = s.depth.lastReport;
+  assert.ok(rep.cleared >= 3, `Ebenen: ${rep.cleared}`);
+  assert.ok(s.depth.best >= 3);
+  assert.ok((s.inventory.mats.tiefenkristall || 0) > 0, 'Tiefenkristalle erhalten');
+  assert.ok(s.hunters.slice(0, 4).every((x) => !x.expUid), 'alle zurück');
+  if (s.depth.best >= 5) {
+    assert.ok(checkpoints(s).includes(6), 'Kontrollpunkt 6');
+    assert.ok(claimWeekly(s, 5).ok);
+    assert.equal(claimWeekly(s, 5).ok, false, 'nur einmal pro Woche');
+  }
+  assert.ok(floorStats(s, 20).hp > floorStats(s, 19).hp && isBossFloor(20), 'Wächter auf Ebene 20');
+  assert.ok(DEPTH_ROTATION.every((id) => DEPTH_RULES[id]));
+});
+
+test('Bosskampf: jedes Monster hat Muster; Panzer, Regeneration, Brüllen, Finte wirken', () => {
+  for (const id of Object.keys(MONSTERS)) assert.ok(movesFor(MONSTERS[id], id).every((k) => MOVE_INFO[k]), id);
+  const s = strongVillage(20);
+  const exp = { monsterId: 'felskoloss', veteran: false, party: s.hunters.slice(0, 3).map((x) => x.uid), potions: 2 };
+  const rng = () => 0.5;
+  const f = createFight(s, exp);
+  assert.ok(f.maxHp > MONSTERS.felskoloss.hp, 'Boss hält im Zweikampf mehr aus');
+  const normal = strike(f, rng);
+  f.strikeReady = 0; f.channel = { type: 'shield', until: f.t + 5 };
+  const blocked = strike(f, rng);
+  assert.ok(blocked < normal * 0.5, 'Panzer schluckt Schaden');
+  f.gauge = 100; f.strikeReady = 0;
+  special(f, rng);
+  assert.equal(f.channel, null, 'Spezial bricht den Panzer');
+  f.channel = { type: 'heal', until: f.t + 4, need: 4, hits: 0, perSec: 10 };
+  for (let i = 0; i < 4; i++) { f.strikeReady = 0; strike(f, rng); }
+  assert.equal(f.channel, null, '4 Treffer unterbrechen die Regeneration');
+  // Brüllen ohne Ausweichen lähmt
+  f.telegraph = null; f.nextAttack = 1e9; f.moves = ['roar'];
+  f.nextAttack = f.t; tickFight(f, 0.01, rng);
+  assert.ok(f.telegraph?.roar);
+  tickFight(f, 3, rng);
+  assert.ok(stunned(f), 'gelähmt');
+  f.strikeReady = 0;
+  assert.equal(strike(f, rng), 0, 'kein Angriff während der Lähmung');
+  // Finte: zu frühes Ausweichen lähmt kurz
+  const g = createFight(s, exp);
+  g.moves = ['feint']; g.nextAttack = 0;
+  tickFight(g, 0.01, rng);
+  assert.ok(g.telegraph?.feint);
+  dodge(g);
+  tickFight(g, 1, rng);
+  assert.ok(stunned(g) && g.telegraph?.name === 'Hinterhalt', 'Finte bestraft frühes Ausweichen');
+});
+
+test('Nachtjagd: stärker, lohnender, im Bericht vermerkt', () => {
+  assert.ok(isNight(new Date(2026, 0, 5, 23).getTime()) && isNight(new Date(2026, 0, 5, 3).getTime()));
+  assert.ok(!isNight(new Date(2026, 0, 5, 12).getTime()));
+  const n = monsterStats('dornenhauer', false, { night: true });
+  assert.ok(n.hp > MONSTERS.dornenhauer.hp && n.coins[1] > MONSTERS.dornenhauer.coins[1]);
+  const s = strongVillage(20);
+  s.time = new Date(2026, 0, 5, 22).getTime();
+  const r = startHunt(s, 'dornenhauer', s.hunters.slice(0, 2).map((x) => x.uid), 0);
+  assert.ok(r.exp.night);
+  const rep = resolveHunt(s, r.exp, winFor(r.exp));
+  assert.ok(rep.night && s.stats.nightHunts === 1);
+});
+
+test('Wandernde Bestie: erscheint, einmal jagbar, zieht weiter', () => {
+  const s = strongVillage(30);
+  tickAlpha(s);
+  assert.equal(alphaActive(s), false, 'ohne erlegte Monster keine Bestie');
+  s.stats.hunts.dornenhauer = 5; s.stats.hunts.schnappechse = 5;
+  spawnAlpha(s, 'schnappechse');
+  assert.ok(alphaActive(s, 'schnappechse'));
+  const m = monsterStats('schnappechse', 'alpha');
+  assert.ok(m.hp > monsterStats('schnappechse', true).hp && m.name.startsWith('Alpha'));
+  const uids = s.hunters.slice(0, 3).map((x) => x.uid);
+  const st = startHunt(s, 'schnappechse', uids, 0, 'alpha');
+  assert.ok(st.ok, st.reason);
+  assert.equal(startHunt(s, 'schnappechse', s.hunters.slice(3, 5).map((x) => x.uid), 0, 'alpha').ok, false, 'nur ein Trupp');
+  const vets = s.stats.vetHuntsTotal;
+  const rep = resolveHunt(s, st.exp, winFor(st.exp));
+  assert.ok(rep.alpha && rep.chest, 'Kiste garantiert');
+  assert.equal(s.stats.alphaKills, 1);
+  assert.equal(s.stats.vetHuntsTotal, vets, 'zählt nicht als Veteran');
+  assert.equal(alphaActive(s), false, 'erlegt');
+  tickAlpha(s);
+  assert.ok(s.alpha.nextAt > s.time, 'nächste Sichtung geplant');
+});
+
+test('Bestiarium: Wissen aus Erlegungen gibt Boni', () => {
+  const s = createNewGame(0);
+  assert.equal(bestiaryLevel(s, 'dornenhauer'), 0);
+  s.stats.hunts.dornenhauer = 15;
+  assert.equal(bestiaryLevel(s, 'dornenhauer'), 3);
+  assert.ok(bestiaryBonus(s, 'dornenhauer', 'xp') > 0);
+  s.stats.hunts.dornenhauer = 1000;
+  assert.equal(bestiaryLevel(s, 'dornenhauer'), CONFIG.bestiary.kills.length);
+  assert.equal(bestiaryNext(s, 'dornenhauer'), null);
+});
+
+test('Raum-Nachbarn: Küche neben Kräutergarten arbeitet schneller', () => {
+  const s = createNewGame(0);
+  s.resources.coins = 9999;
+  const kitchen = s.rooms.find((r) => r.type === 'kitchen');
+  const garden = s.rooms.find((r) => r.type === 'garden');
+  const before = cycleDuration(s, kitchen);
+  const touching = neighborPairs(s, kitchen).length > 0;
+  if (!touching) {
+    // auf einen angrenzenden Platz ziehen
+    const spot = [[kitchen.floor, kitchen.slot + kitchen.width], [kitchen.floor, kitchen.slot - 1], [kitchen.floor + 1, kitchen.slot]].find(([fl, sl]) => canMoveTo(s, garden, fl, sl));
+    assert.ok(spot, 'freier Nachbarplatz');
+    assert.ok(moveRoom(s, garden.uid, spot[0], spot[1]).ok);
+  }
+  assert.ok(neighborBonus(s, kitchen) > 0, 'Bonus aktiv');
+  assert.ok(touching || cycleDuration(s, kitchen) < before, 'schneller');
+  for (const p of NEIGHBORS) for (const t of p.rooms) assert.ok(ROOMS[t], `${p.name}: ${t}`);
+});
+
+test('Forschung: fortgeschritten ab Archiv 3, 5 Stufen, langsamer und schwächer', () => {
+  const adv = Object.entries(RESEARCH).filter(([, r]) => r.tier === 2);
+  assert.ok(adv.length >= 8);
+  for (const [id, r] of adv) {
+    assert.equal(researchMax(id), 5);
+    assert.ok(researchDuration(id, 1) > researchDuration('ackerbau', 3) * 0.5, `${id} dauert lange`);
+    for (const v of Object.values(r.bonus)) assert.ok(v <= 0.1, `${id}: kleine Schritte`);
+  }
+  const s = createNewGame(0);
+  s.resources.coins = 1e6; s.resources.ore = 1e5; s.resources.herbs = 1e5; s.resources.food = 1e5;
+  while (s.hunters.length < ROOMS.archive.unlockPop) s.hunters.push(createHunter(s));
+  const arch = buildRoom(s, 'archive', 2, 2).room;
+  assert.ok(researchStatus(s, 'taktik').reason.includes('Archiv Stufe 3'));
+  arch.level = 3;
+  assert.ok(startResearch(s, 'taktik').ok);
+  s.research.active = null; s.research.levels.taktik = 5;
+  assert.ok(researchStatus(s, 'taktik').max);
+  const h = s.hunters[0];
+  const plain = fightersFor(createNewGame(0), []).length; // nur Aufruf prüfen
+  assert.equal(plain, 0);
+  assert.ok(fightersFor(s, [h.uid])[0].atk > attackPower(s, h), 'Trupptaktik wirkt im Kampf');
+});
+
+test('Grind: Rezepte und Verbessern teurer, +6 braucht Tiefenkristalle', () => {
+  const s = strongVillage(10);
+  s.resources.coins = 1e6; s.resources.ore = 1e5;
+  s.stats.researched = 500; // Jägerrang ≥ 6
+  const g = addGear(s, 'hauerschwert');
+  g.plus = 5;
+  const c = upgradeCost(g, s);
+  assert.equal(c.target, 6);
+  assert.equal(c.mats.tiefenkristall, CONFIG.gearGrind.crystalsPerLevel);
+  assert.equal(c.mats.waldjuwel, 4, '+6 braucht 4 seltene Teile');
+});
+
+test('Spielstand v9 und neue Erfolge', () => {
+  const s = createNewGame(0);
+  const old = JSON.parse(JSON.stringify(s));
+  old.version = 8; delete old.squads; delete old.depth; delete old.alpha; delete old.siege; delete old.siegeLast;
+  const m = migrate(old);
+  assert.equal(m.version, CONFIG.saveVersion);
+  assert.ok(Array.isArray(m.squads) && m.depth && m.depth.best === 0);
+  simulate(m, 30);
+  for (const a of ACHIEVEMENTS) assert.ok(ACHIEVEMENT_TYPES[a.type] || QUEST_TYPES[a.type], `Erfolg ${a.id}: Typ ${a.type}`);
+  checkAchievements(m);
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);
