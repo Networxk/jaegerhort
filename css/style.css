@@ -93,9 +93,8 @@ h1, h2, h3 { font-family: var(--serif); margin: 0; font-weight: 700; letter-spac
 .surface.sky-dawn { background: linear-gradient(#3b4a7a 0%, #d9837a 60%, #f6c27a 100%); }
 .surface.sky-day { background: linear-gradient(#4a82c4 0%, #8cc0e8 62%, #f1d9a8 100%); }
 .surface.sky-night { background: linear-gradient(#090e24 0%, #1a2550 70%, #352f5c 100%); }
-/* 2,5D: Ebenen (js/ui/parallax.js setzt --px/--py −1…1 und --scroll in px) */
-.surface .lay { position: absolute; top: 0; bottom: 0; left: -10%; width: 120%; pointer-events: none; will-change: transform;
-  transform: translate3d(calc(var(--px, 0) * var(--k) * 16px), calc(var(--scroll, 0) * var(--sy) * 1px + var(--py, 0) * var(--k) * 6px), 0); }
+/* 2,5D: Ebenen – js/ui/parallax.js setzt die Verschiebung direkt (style.transform) */
+.surface .lay { position: absolute; top: 0; bottom: 0; left: -10%; width: 120%; pointer-events: none; will-change: transform; transform: translate3d(0, 0, 0); }
 .surface .lay > svg, .surface .lay-fg > svg { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; }
 .surface .lay-fg { position: absolute; inset: 0; pointer-events: none; }
 .haze { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(to top, var(--haze, rgba(228,154,92,.35)), transparent); transition: background 2s; }
@@ -113,9 +112,6 @@ h1, h2, h3 { font-family: var(--serif); margin: 0; font-weight: 700; letter-spac
 .sky-day .m-near { fill: #44523f; } .sky-day .m-tree { fill: #2b3a26; } .sky-day .m-grass { stroke: #6a8a3a; }
 .sky-night .m-far { fill: #2c3462; } .sky-night .m-snow { fill: #a9b4dc; opacity: .45; } .sky-night .m-mid { fill: #20274a; } .sky-night .m-ridge { stroke: #161c38; }
 .sky-night .m-near { fill: #161a33; } .sky-night .m-tree { fill: #0f1226; } .sky-night .m-ground { fill: #241a14; }
-body.no-depth .surface .lay { transform: none; }
-/* Fels hinter den Räumen scrollt langsamer als die Räume → Tiefe */
-#village { background-position: 0 calc(var(--rockY, 0) * 1px); }
 .surface h1 {
   position: absolute; top: 14px; left: 0; right: 0; text-align: center; font-size: 26px; z-index: 2;
   color: #fff3dc; text-shadow: 0 2px 6px rgba(0,0,0,.6);
@@ -938,3 +934,16 @@ body.no-motion .cloud, body.no-motion .birds, body.no-motion .walkers { display:
 .boss-member.dot { box-shadow: inset 0 0 0 2px #7cd36a; background: rgba(90,180,70,.15); }
 .boss-btn.atk.stunned { filter: grayscale(1) brightness(.6); }
 .boss-float.blocked { color: #9fb4ff; }
+
+/* ── v0.19: Tiefe-Funde, Abgrund, Begleiter-Sterne, Zerlegen ── */
+.tag.rare-find { background: linear-gradient(#5a2a8a, #2e1450); color: #f0d8ff; box-shadow: inset 0 0 0 1px rgba(220,170,255,.5); }
+.tag.ultimate-tag { background: linear-gradient(90deg, #3a1a5a, #6a2a8a, #3a1a5a); color: #ffe7ff; animation: pillPulse 2s infinite; }
+.abyss-card { background: linear-gradient(135deg, #22123a, #120a20); box-shadow: inset 0 0 0 1px rgba(180,120,255,.45); }
+.abyss-recipe.good-text { font-weight: 700; }
+.pet-stars { color: #ffd36a; font-size: 12px; letter-spacing: -1px; text-shadow: 0 0 6px rgba(255,200,80,.6); }
+.pet-stars.big { font-size: 16px; }
+.pet-hero.stars-1 { box-shadow: inset 0 0 0 1px rgba(255,210,100,.45); }
+.pet-hero.stars-2 { box-shadow: inset 0 0 0 2px rgba(255,210,100,.6), 0 0 14px rgba(255,200,80,.25); }
+.pet-hero.stars-3 { box-shadow: inset 0 0 0 2px rgba(255,220,120,.85), 0 0 20px rgba(255,200,80,.45); }
+.merge-card { background: linear-gradient(135deg, #3a2a10, #22180a); box-shadow: inset 0 0 0 1px rgba(255,210,100,.35); }
+.salvage-card { background: linear-gradient(135deg, #1f2a30, #141c20); }
