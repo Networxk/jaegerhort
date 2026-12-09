@@ -15,6 +15,8 @@ import { COMPANIONS } from '../data/companions.js';
 import { h, costView, amountsView, flyText } from './dom.js';
 import { toast, openSheet } from './overlays.js';
 import { DECOR } from '../data/decor.js';
+import { neighborBonus } from '../systems/neighbors.js';
+import { initParallax } from './parallax.js';
 import { rankOf } from '../systems/rank.js';
 import { rankView } from './panels/rank.js';
 import { decorView } from './panels/decor.js';
@@ -58,17 +60,31 @@ function stopMove() {
 const prevRooms = new Map(); // Stand der letzten Darstellung: erkennt neue Räume, Ausbauten, neue Arbeiter
 let firstRender = true;
 
-const MOUNTAINS_SVG = `
-<svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  <path d="M0 112 L40 72 L70 96 L112 50 L150 92 L190 62 L232 102 L270 66 L312 99 L352 58 L400 96 V150 H0Z" fill="#5b4560" opacity=".75"/>
-  <path d="M0 126 L30 106 L62 118 L96 92 L132 121 L170 101 L210 124 L250 104 L290 122 L332 98 L370 118 L400 108 V150 H0Z" fill="#3e2c36"/>
-  <g fill="#2b2a1e">
-    <path d="M18 140 l8 -22 l8 22z"/><path d="M34 140 l6 -16 l6 16z"/><path d="M350 140 l8 -24 l8 24z"/>
-    <path d="M368 140 l6 -15 l6 15z"/><path d="M226 140 l7 -18 l7 18z"/>
-  </g>
-  <path d="M0 138 H400 V150 H0Z" fill="#3a2a20"/>
+// 2,5D-Oberfläche: Ebenen von fern nach nah (js/ui/parallax.js verschiebt sie unterschiedlich stark).
+// Hintere Ebenen sind 120 % breit (viewBox 480), damit beim Verschieben keine Ränder sichtbar werden;
+// der Vordergrund (Boden, Torbogen) steht fest – an ihm hängen Fackeln, Dekoration und Läufer.
+const svg = (body, vb = '0 0 480 150') => `<svg viewBox="${vb}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}</svg>`;
+const PINE = (x, y, w, hgt) => `<path d="M${x} ${y} l${w / 2} -${hgt} l${w / 2} ${hgt}z"/>`;
+const LAYER_FAR = svg(`
+  <path class="m-far" d="M0 100 L30 72 L55 86 L92 44 L122 72 L152 58 L186 30 L222 64 L252 52 L286 78 L322 38 L356 68 L392 48 L432 74 L480 54 V150 H0Z"/>
+  <g class="m-snow">
+    <path d="M83 53 L92 44 L101 53 L96 50 L92 55 L88 50Z"/><path d="M175 41 L186 30 L197 41 L191 38 L186 44 L181 38Z"/>
+    <path d="M312 48 L322 38 L332 48 L327 45 L322 50 L317 45Z"/><path d="M384 56 L392 48 L400 56 L396 54 L392 58 L388 54Z"/>
+  </g>`);
+const LAYER_MID = svg(`
+  <path class="m-mid" d="M0 98 L40 112 L80 72 L110 96 L152 50 L190 92 L230 62 L272 102 L310 66 L352 99 L392 58 L440 96 L480 80 V150 H0Z"/>
+  <path class="m-ridge" d="M152 50 L162 64 L150 78 M310 66 L318 80 M392 58 L384 74" fill="none" stroke-width="2"/>`);
+const LAYER_NEAR = svg(`
+  <path class="m-near" d="M0 120 L40 126 L70 106 L102 118 L136 92 L172 121 L210 101 L250 124 L290 104 L330 122 L372 98 L410 118 L440 108 L480 120 V150 H0Z"/>
+  <g class="m-tree">
+    ${PINE(58, 140, 16, 22)}${PINE(74, 140, 12, 16)}${PINE(120, 128, 10, 13)}${PINE(131, 128, 8, 10)}${PINE(266, 140, 14, 18)}
+    ${PINE(300, 126, 9, 12)}${PINE(390, 140, 16, 24)}${PINE(408, 140, 12, 15)}${PINE(440, 134, 10, 14)}${PINE(8, 136, 12, 16)}
+  </g>`);
+const LAYER_FG = svg(`
+  <path class="m-ground" d="M0 138 Q100 134 200 138 T400 137 V150 H0Z"/>
+  <g class="m-grass"><path d="M90 138 l2 -5 l2 5 M96 138 l1 -4 l2 4 M180 137 l2 -5 l2 5 M300 137 l2 -6 l2 6 M306 137 l1 -4 l2 4"/></g>
   <path d="M8 138 h30 v-14 a15 15 0 0 1 30 0 v14" fill="none" stroke="#6d4c41" stroke-width="5"/>
-</svg>`;
+  <path d="M8 138 h30 v-14 a15 15 0 0 1 30 0 v14" fill="none" stroke="#8a6248" stroke-width="1.5" opacity=".6"/>`, '0 0 400 150');
 
 const BIRDS_SVG = `<svg viewBox="0 0 44 16" width="44" height="16" aria-hidden="true">
   <path class="wing" d="M2 9 q5 -6 10 0 q5 -6 10 0" fill="none" stroke="#2a1d25" stroke-width="1.6" stroke-linecap="round"/>
@@ -101,17 +117,28 @@ function buildSurface() {
   sky.decorKey = '';
   const birds = h('div', { class: 'birds' });
   birds.innerHTML = BIRDS_SVG;
+  // --k: wie stark die Ebene seitlich mitwandert, --sy: wie stark sie beim Scrollen zurückbleibt
+  const layer = (cls, k, sy, html, ...kids) => {
+    const el = h('div', { class: `lay ${cls}`, style: { '--k': k, '--sy': sy } }, ...kids);
+    if (html) el.insertAdjacentHTML('beforeend', html);
+    return el;
+  };
   sky.el = h('div', { class: 'surface' },
-    h('div', { class: 'stars' }),
-    h('div', { class: 'sun' }),
-    h('div', { class: 'cloud c1' }), h('div', { class: 'cloud c2' }), h('div', { class: 'cloud c3' }),
-    birds);
-  sky.el.insertAdjacentHTML('beforeend', MOUNTAINS_SVG);
+    layer('lay-sky', 1, 0.55, null,
+      h('div', { class: 'stars' }), h('div', { class: 'sun' }),
+      h('div', { class: 'cloud c1' }), h('div', { class: 'cloud c2' }), h('div', { class: 'cloud c3' }), birds),
+    layer('lay-far', 0.8, 0.42, LAYER_FAR),
+    h('div', { class: 'haze haze-far' }),
+    layer('lay-mid', 0.55, 0.3, LAYER_MID),
+    h('div', { class: 'haze haze-mid' }),
+    layer('lay-near', 0.3, 0.16, LAYER_NEAR));
+  sky.el.insertAdjacentHTML('beforeend', `<div class="lay-fg">${LAYER_FG}</div>`);
   sky.el.append(
     h('span', { class: 'torch t1' }, '🔥'), h('span', { class: 'torch t2' }, '🔥'),
     h('h1', {}, CONFIG.gameTitle), h('div', { class: 'sub' }, 'Jägerdorf am Rand der Wildnis'),
     sky.decor, sky.walkers, sky.cart, sky.away, sky.season, sky.rank);
   sky.phase = null;
+  initParallax(sky.el, document.getElementById('village'));
 }
 
 function updateSurface() {
@@ -245,7 +272,7 @@ function renderRoom(room) {
   const bubble = h('div', { class: 'bubble hidden', role: 'button', 'aria-label': 'Ernten' });
   const note = h('div', { class: 'room-note' }, roomNote(room, workers));
   const el = h('button', {
-    class: `room ${inc ? 'incident' : ''} ${isNew ? 'room-new' : ''} ${grown ? 'room-up' : ''} ${moving === room.uid ? 'moving' : ''}`,
+    class: `room ${inc || (room.type === 'gate' && s.siege?.phase === 'fight') ? 'incident' : ''} ${isNew ? 'room-new' : ''} ${grown ? 'room-up' : ''} ${moving === room.uid ? 'moving' : ''}`,
     style: { '--c': def.color, gridColumn: `${room.slot + 2} / span ${room.width}` },
     dataset: { uid: room.uid, kind: room.type },
     onClick: (e) => {
@@ -260,10 +287,12 @@ function renderRoom(room) {
   h('div', { class: 'room-head' },
     h('span', {}, def.icon),
     h('span', { class: 'nm' }, def.name),
+    neighborBonus(s, room) > 0 && h('span', { class: 'nb', title: 'Nachbar-Bonus' }, '🤝'),
     h('span', { class: 'lv' }, '★'.repeat(room.level))),
   def.kind === 'hall' ? trophyWall(s) : h('div', { class: 'room-workers' }, avatars),
   note,
   inc && h('div', { class: 'monster' }, MONSTERS[inc.monsterId].icon),
+  room.type === 'gate' && s.siege?.phase === 'fight' && h('div', { class: 'monster siege-foes-mini' }, s.siege.enemies.filter((e) => e.hp > 0).map((e) => e.icon).join('')),
   ['production', 'crafting'].includes(def.kind) && h('div', { class: 'room-bar', dataset: { roomProgress: room.uid } }, h('i')),
   inc && h('div', { class: 'room-bar', 'data-inc-hp': '', style: { bottom: '14px' } }, h('i', { style: { background: 'var(--bad)' } })),
   grown && h('span', { class: 'sparkle' }, '✨'),

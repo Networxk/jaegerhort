@@ -7,6 +7,7 @@ import { h, btn, fmtDuration } from '../dom.js';
 import { openSheet, closeSheet, toast, pushView, refreshSheet } from '../overlays.js';
 import { settings, setSetting } from '../settings.js';
 import { play } from '../sound.js';
+import { enableTilt, disableTilt, refreshParallax } from '../parallax.js';
 import { statsView } from './stats.js';
 import { researchView } from './research.js';
 import { rankView } from './rank.js';
@@ -36,7 +37,13 @@ export function openMenuSheet() {
         h('div', { class: 'card' },
           h('h3', {}, 'Einstellungen'),
           toggle('🔊 Ton', 'Soundeffekte (folgt dem Stummschalter des iPhones)', 'sound', () => { if (settings.sound) setTimeout(() => play('claim'), 50); }),
-          toggle('✨ Animationen', 'Aus: ruhigeres Bild, schont den Akku', 'motion')),
+          toggle('✨ Animationen', 'Aus: ruhigeres Bild, schont den Akku', 'motion', refreshParallax),
+          toggle('🌄 Tiefeneffekt', 'Berge und Fels bewegen sich beim Scrollen und Wischen in Ebenen (2,5D)', 'depth', refreshParallax),
+          toggle('📱 Neigen bewegt das Bild', 'Das Dorfbild folgt der Neigung des iPhones', 'tilt', async () => {
+            if (!settings.tilt) { disableTilt(); return; }
+            const r = await enableTilt(true);
+            if (!r.ok) { setSetting('tilt', false); refreshSheet(); toast(r.reason, 'warn'); }
+          })),
         h('button', { class: 'list-item', onClick: () => pushView(rankView()) },
           h('div', { class: 'avatar' }, '🎖️'), h('div', { class: 'grow' }, h('b', {}, `Jägerrang ${rankOf(s)}`), h('div', { class: 'small muted' }, 'Fortschritt und Freischaltungen')), h('span', { class: 'muted' }, '›')),
         h('button', { class: 'list-item', onClick: () => pushView(caravansView()) },
