@@ -16,7 +16,8 @@ export function rankPoints(state) {
     + (s.explorations || 0) * P.exploration + (s.bossWins || 0) * P.bossWin + (s.built || 0) * P.built
     + (s.upgrades || 0) * P.upgrade + (s.researched || 0) * P.researched + (s.crafted || 0) * P.crafted
     + (s.gearUpgrades || 0) * P.gearUpgrade + (s.incidentsWon || 0) * P.incident + (s.traderBought || 0) * P.trader
-    + (s.caravans || 0) * P.caravan + trophyCount(state) * P.trophy + (state.achievements?.claimed?.length || 0) * P.achievement,
+    + (s.caravans || 0) * P.caravan + trophyCount(state) * P.trophy + (state.achievements?.claimed?.length || 0) * P.achievement
+    + (s.depthFloors || 0) * P.depthFloor + (s.siegeWaves || 0) * P.siegeWave + (s.siegesWon || 0) * P.siegeWon + (s.alphaKills || 0) * P.alpha,
   );
 }
 

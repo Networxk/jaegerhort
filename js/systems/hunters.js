@@ -167,9 +167,9 @@ export function autoAssign(state) {
 
 export function hunterStatus(state, h) {
   if (h.expUid) {
-    return state.explorations?.some((e) => e.uid === h.expUid)
-      ? { key: 'exploring', text: 'Auf Erkundung' }
-      : { key: 'hunting', text: 'Auf der Jagd' };
+    if (state.explorations?.some((e) => e.uid === h.expUid)) return { key: 'exploring', text: 'Auf Erkundung' };
+    if (state.depth?.run?.uid === h.expUid) return { key: 'hunting', text: 'In der Tiefe' };
+    return { key: 'hunting', text: 'Auf der Jagd' };
   }
   if (h.down) return { key: 'down', text: 'Ohnmächtig' };
   if (h.roomUid) {
@@ -191,6 +191,27 @@ export function healWithPotion(state, hunterUid) {
   h.down = false;
   emit('structure');
   return { ok: true };
+}
+
+// Verletzte, die im Dorf sind (nicht unterwegs), Ohnmächtige zuerst, dann die Schwächsten.
+export function injuredHunters(state) {
+  return state.hunters.filter((h) => !h.expUid && h.hp < maxHp(state, h) - 0.5)
+    .sort((a, b) => (b.down - a.down) || a.hp / maxHp(state, a) - b.hp / maxHp(state, b));
+}
+
+// Alle (oder nur Ohnmächtige) mit je einem Heiltrank heilen, solange Tränke reichen.
+export function healAll(state, { onlyDown = false } = {}) {
+  let healed = 0;
+  for (const h of injuredHunters(state)) {
+    if (onlyDown && !h.down) continue;
+    if (state.resources.potions < 1) break;
+    state.resources.potions -= 1;
+    h.hp = maxHp(state, h);
+    h.down = false;
+    healed += 1;
+  }
+  if (healed) emit('structure');
+  return { ok: healed > 0, healed, reason: healed ? '' : (state.resources.potions < 1 ? 'Keine Heiltränke' : 'Niemand ist verletzt') };
 }
 
 export function tickHunters(state, dt) {

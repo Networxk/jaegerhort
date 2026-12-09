@@ -153,12 +153,13 @@ export function portraitSvg(id, { veteran = false } = {}) {
   if (!body) return null;
   const [a, b] = BACK[id] || ['#6a5a4a', '#2a1e14'];
   const master = veteran === 'master';
-  return `<svg class="portrait ${veteran ? 'vet' : ''} ${master ? 'master' : ''}" viewBox="0 0 200 200" aria-label="${MONSTERS[id]?.name || ''}">
+  const alpha = veteran === 'alpha';
+  return `<svg class="portrait ${veteran ? 'vet' : ''} ${master ? 'master' : ''} ${alpha ? 'alpha' : ''}" viewBox="0 0 200 200" aria-label="${MONSTERS[id]?.name || ''}">
     <defs><radialGradient id="pb-${id}" cx=".5" cy=".42" r=".65"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs>
     <rect width="200" height="200" rx="28" fill="url(#pb-${id})"/>
     <ellipse cx="100" cy="184" rx="80" ry="10" fill="#000" opacity=".25"/>
     ${body}
-    ${veteran ? `<rect width="200" height="200" rx="28" fill="none" stroke="${master ? '#ffcf5a' : '#c88aff'}" stroke-width="${master ? 8 : 6}" opacity=".9"/>` : ''}
+    ${veteran ? `<rect width="200" height="200" rx="28" fill="none" stroke="${alpha ? '#ff7a4a' : master ? '#ffcf5a' : '#c88aff'}" stroke-width="${master ? 8 : 6}" opacity=".9"/>` : ''}
   </svg>`;
 }
 

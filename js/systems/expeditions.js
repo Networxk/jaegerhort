@@ -13,10 +13,12 @@ import { weaponElement, armorElement, elementMult, armorMult } from './elements.
 import { bonus, specBonus } from './bonuses.js';
 import { REGIONS } from '../data/regions.js';
 import { regionOfMonster } from './worldmap.js';
-import { addCompanion } from './companions.js';
+import { addCompanion, petScarcity } from './companions.js';
 import { trophyBonus, trophiesOf } from './trophies.js';
 import { rankPerk } from './rank.js';
 import { activeSet } from './gear.js';
+import { bestiaryBonus } from './bestiary.js';
+import { alphaActive } from './alpha.js';
 
 // Trupp-Größe: Grundwert + Jägerrang.
 export const huntPartyMax = (state) => CONFIG.hunt.maxParty + rankPerk(state, 'partySize');
@@ -33,12 +35,44 @@ export const masterUnlocked = (state, id) => rankPerk(state, 'master') > 0 && (s
 export const masterKills = (state, id) => state.stats.masterHunts?.[id] || 0;
 export const vetKills = (state, id) => state.stats.vetHunts?.[id] || 0;
 
-// Werte eines Monsters, als Veteran entsprechend verstärkt.
-export function monsterStats(id, veteran = false) {
+// Nachtjagd: zwischen CONFIG.night.from und .to Uhr (Ortszeit des Geräts)
+export function isNight(ms) {
+  const hr = new Date(ms).getHours();
+  const N = CONFIG.night;
+  return N.from > N.to ? hr >= N.from || hr < N.to : hr >= N.from && hr < N.to;
+}
+
+function nightify(m) {
+  const N = CONFIG.night;
+  return {
+    ...m, night: true, name: `🌙 ${m.name}`,
+    hp: Math.round(m.hp * N.hp), atk: Math.round(m.atk * N.atk),
+    coins: m.coins.map((c) => Math.round(c * N.coins)), xp: Math.round(m.xp * N.xp),
+    drops: m.drops.map((d) => (MATERIALS[d.item]?.rarity >= 3 ? { ...d, w: d.w * N.rareWeight } : d)),
+  };
+}
+
+// Werte eines Monsters: Varianten veteran = false | true (★) | 'master' (★★) | 'alpha' (Wandernde Bestie),
+// nachts zusätzlich verstärkt.
+export function monsterStats(id, veteran = false, { night = false } = {}) {
+  const base = variantStats(id, veteran);
+  return night && base ? nightify(base) : base;
+}
+
+function variantStats(id, veteran) {
   const m = MONSTERS[id];
   if (!veteran || !m) return m;
+  if (veteran === 'alpha') {
+    const v = variantStats(id, true);
+    const X = CONFIG.alpha;
+    return {
+      ...v, alpha: true, name: `Alpha-${m.name}`,
+      hp: Math.round(v.hp * X.hp), atk: Math.round(v.atk * X.atk), def: Math.round(v.def * X.def), huntSec: Math.round(v.huntSec * X.time),
+      coins: v.coins.map((c) => Math.round(c * X.coins)), xp: Math.round(v.xp * X.xp),
+    };
+  }
   if (veteran === 'master') {
-    const v = monsterStats(id, true);
+    const v = variantStats(id, true);
     const X = CONFIG.master;
     return {
       ...v, master: true, name: `${m.name} ★★`,
@@ -73,9 +107,10 @@ export function fightersFor(state, hunterUids) {
   // Trupp-weite Effekte: Anführer (+Angriff für alle), Kräuterkundiger (stärkere Tränke für alle)
   const aura = 1 + Math.max(0, ...hunters.map((h) => specBonus(h, 'partyAtk')));
   const heal = bonus(state, 'heal') + Math.max(0, ...hunters.map((h) => specBonus(h, 'heal')));
+  const atkR = 1 + bonus(state, 'huntAtk'); const defR = 1 + bonus(state, 'huntDef'); // Forschung Trupptaktik / Panzerkunde
   return hunters.map((h) => ({
     uid: h.uid, name: h.name, hp: h.hp, maxHp: maxHp(state, h),
-    atk: attackPower(state, h) * aura, def: defensePower(state, h), mf: moraleFactor(h), faints: 0,
+    atk: attackPower(state, h) * aura * atkR, def: defensePower(state, h) * defR, mf: moraleFactor(h), faints: 0,
     wElem: weaponElement(state, h), aElem: armorElement(state, h), heal,
   }));
 }
@@ -143,14 +178,20 @@ export function huntPreview(state, monsterId, hunterUids, potions = 0, veteran =
   const fighters = partyFor(state, hunterUids, monsterId);
   const runs = CONFIG.hunt.previewRuns;
   let wins = 0;
-  for (let i = 0; i < runs; i++) if (simulateCombat(fighters, monsterStats(monsterId, veteran), potions).success) wins += 1;
+  const m = monsterStats(monsterId, veteran, { night: isNight(state.time) });
+  for (let i = 0; i < runs; i++) if (simulateCombat(fighters, m, potions).success) wins += 1;
   return wins / runs;
 }
 
 export function huntStatus(state, monsterId, hunterUids, potions = 0, veteran = false) {
   if (!isUnlocked(state, monsterId)) return { ok: false, reason: 'Noch nicht freigeschaltet' };
-  if (veteran === 'master' && !masterUnlocked(state, monsterId)) return { ok: false, reason: `Meister ab Jägerrang 8 und ${CONFIG.master.unlockVet} Veteranen` };
-  if (veteran && !vetUnlocked(state, monsterId)) return { ok: false, reason: `Veteran ab ${CONFIG.veteran.unlockKills} Erlegungen` };
+  if (veteran === 'alpha') {
+    if (!alphaActive(state, monsterId)) return { ok: false, reason: 'Die Bestie ist weitergezogen' };
+    if (state.expeditions.some((e) => e.veteran === 'alpha')) return { ok: false, reason: 'Ein Trupp jagt sie schon' };
+  } else {
+    if (veteran === 'master' && !masterUnlocked(state, monsterId)) return { ok: false, reason: `Meister ab Jägerrang 8 und ${CONFIG.master.unlockVet} Veteranen` };
+    if (veteran && !vetUnlocked(state, monsterId)) return { ok: false, reason: `Veteran ab ${CONFIG.veteran.unlockKills} Erlegungen` };
+  }
   if (!hunterUids.length) return { ok: false, reason: 'Wähle mindestens einen Jäger' };
   if (hunterUids.length > huntPartyMax(state)) return { ok: false, reason: `Höchstens ${huntPartyMax(state)} Jäger` };
   for (const uid of hunterUids) {
@@ -163,13 +204,14 @@ export function huntStatus(state, monsterId, hunterUids, potions = 0, veteran = 
   return { ok: true };
 }
 
-export function startHunt(state, monsterId, hunterUids, potions = 0, veteran = false) {
+export function startHunt(state, monsterId, hunterUids, potions = 0, veteran = false, { silent = false, squad = null } = {}) {
   const status = huntStatus(state, monsterId, hunterUids, potions, veteran);
   if (!status.ok) return status;
-  const m = monsterStats(monsterId, veteran);
+  const night = isNight(state.time);
+  const m = monsterStats(monsterId, veteran, { night });
   const exp = {
-    uid: nextUid(state), monsterId, veteran: veteran === 'master' ? 'master' : !!veteran, party: [...hunterUids], potions,
-    startedAt: state.time, endsAt: state.time + m.huntSec * 1000, prevRooms: {},
+    uid: nextUid(state), monsterId, veteran: veteran === 'master' || veteran === 'alpha' ? veteran : !!veteran, party: [...hunterUids], potions,
+    startedAt: state.time, endsAt: state.time + m.huntSec * 1000, prevRooms: {}, night, squad,
   };
   for (const uid of hunterUids) {
     const h = getHunter(state, uid);
@@ -182,7 +224,7 @@ export function startHunt(state, monsterId, hunterUids, potions = 0, veteran = f
   state.expeditions.push(exp);
   emit('depart', { avatars: hunterUids.map((uid) => getHunter(state, uid)).filter(Boolean).map((x) => withPet(state, x)) });
   emit('structure');
-  emit('toast', { text: `🏹 Die Jagd auf ${m.name} beginnt!` });
+  if (!silent) emit('toast', { text: `🏹 Die Jagd auf ${m.name} beginnt!${night ? ' 🌙 Nachtjagd!' : ''}` });
   return { ok: true, exp };
 }
 
@@ -192,7 +234,8 @@ export function tickExpeditions(state) {
 
 // override: Ergebnis eines selbst gesteuerten Bosskampfs (systems/bossfight.js) statt der Berechnung.
 export function resolveHunt(state, exp, override = null) {
-  const m = monsterStats(exp.monsterId, exp.veteran);
+  const m = monsterStats(exp.monsterId, exp.veteran, { night: !!exp.night });
+  const lore = (key) => bestiaryBonus(state, exp.monsterId, key); // Bestiarium: Wissen über dieses Monster
   const hunters = exp.party.map((uid) => getHunter(state, uid)).filter(Boolean);
   const result = override || simulateCombat(partyFor(state, hunters.map((h) => h.uid), exp.monsterId), m, exp.potions, Math.random, true);
   const trophiesBefore = trophiesOf(state, exp.monsterId).length;
@@ -201,6 +244,7 @@ export function resolveHunt(state, exp, override = null) {
     uid: nextUid(state), monsterId: exp.monsterId, time: exp.endsAt, outcome: result.outcome,
     success: result.success, rounds: result.rounds, party: [], loot: {}, coins: 0, xp: 0,
     potionsUsed: result.potionsUsed, potionsTaken: exp.potions, log: result.log, seen: false, veteran: exp.veteran || false,
+    night: !!exp.night, squad: exp.squad || null,
   };
   addResource(state, 'potions', exp.potions - result.potionsUsed);
 
@@ -208,9 +252,11 @@ export function resolveHunt(state, exp, override = null) {
     report.coins = Math.round(randInt(m.coins[0], m.coins[1]) * (1 + bonus(state, 'huntCoins') + trophyBonus(state, exp.monsterId, 'coins')));
     addResource(state, 'coins', report.coins);
     const isMaster = exp.veteran === 'master';
-    let rolls = CONFIG.hunt.rollsBase + hunters.length + (exp.veteran ? CONFIG.veteran.extraRolls : 0) + (isMaster ? CONFIG.master.extraRolls : 0);
+    const isAlpha = exp.veteran === 'alpha';
+    let rolls = CONFIG.hunt.rollsBase + hunters.length + (exp.veteran ? CONFIG.veteran.extraRolls : 0) + (isMaster ? CONFIG.master.extraRolls : 0)
+      + (isAlpha ? CONFIG.alpha.extraRolls : 0);
     rolls += bonus(state, 'huntLootRolls') + hunters.reduce((n, h) => n + specBonus(h, 'huntLootRolls'), 0);
-    if (Math.random() < bonus(state, 'huntLoot')) rolls += 1;
+    if (Math.random() < bonus(state, 'huntLoot') + lore('loot')) rolls += 1;
     rolls += override?.bonusRolls || 0; // Bosskampf: Bonus für gutes Spiel
     if (override?.bonusChest) { report.bossChest = override.bonusChest; addChest(state, override.bonusChest, 1); }
     for (const h of hunters) if (Math.random() < companionBonus(state, h, 'loot')) { rolls += 1; report.petLoot = (report.petLoot || 0) + 1; }
@@ -220,7 +266,13 @@ export function resolveHunt(state, exp, override = null) {
       report.loot[item] = (report.loot[item] || 0) + 1;
     }
     report.firstKill = !exp.veteran && !(state.stats.hunts[exp.monsterId] > 0);
-    if (isMaster) {
+    if (isAlpha) {
+      state.stats.alphaKills = (state.stats.alphaKills || 0) + 1;
+      if (state.alpha) state.alpha.done = true;
+      report.chest = m.tier >= 5 ? 'aeltesten' : 'jagd';
+      addChest(state, report.chest, 1);
+      report.alpha = true;
+    } else if (isMaster) {
       state.stats.masterHunts ||= {};
       state.stats.masterHunts[exp.monsterId] = (state.stats.masterHunts[exp.monsterId] || 0) + 1;
       if (Math.random() < CONFIG.master.chestChance * (1 + bonus(state, 'vetChest'))) { report.chest = 'aeltesten'; addChest(state, 'aeltesten', 1); }
@@ -235,13 +287,14 @@ export function resolveHunt(state, exp, override = null) {
     }
     // Manchmal folgt ein Jungtier aus dem Gebiet dem Trupp nach Hause.
     const pets = REGIONS[regionOfMonster(exp.monsterId)]?.companions || [];
-    if (pets.length && Math.random() < CONFIG.companions.huntChance * (1 + bonus(state, 'petFind'))) {
+    if (pets.length && Math.random() < CONFIG.companions.huntChance * (1 + bonus(state, 'petFind')) * petScarcity(state)) {
       report.pet = pets[Math.floor(Math.random() * pets.length)];
       addCompanion(state, report.pet);
     }
     state.stats.hunts[exp.monsterId] = (state.stats.hunts[exp.monsterId] || 0) + 1;
     state.stats.huntsTotal += 1;
-    report.xp = Math.round(m.xp * (exp.veteran ? 1 + bonus(state, 'vetXp') : 1));
+    report.xp = Math.round(m.xp * (exp.veteran ? 1 + bonus(state, 'vetXp') : 1) * (1 + lore('xp')));
+    if (exp.night) state.stats.nightHunts = (state.stats.nightHunts || 0) + 1;
   } else {
     report.xp = Math.round(m.xp * 0.25);
   }

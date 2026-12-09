@@ -13,6 +13,7 @@ import { addChest, rewardScale } from './chests.js';
 import { addCompanion, randomCompanionId } from './companions.js';
 import { isUnlocked, maxDefeatedTier } from './expeditions.js';
 import { rankPerk } from './rank.js';
+import { bonus } from './bonuses.js';
 import { emit } from '../core/bus.js';
 
 export const caravanSlots = (state) => CONFIG.caravans.slots + rankPerk(state, 'caravanSlots');
@@ -42,7 +43,7 @@ export function sendCaravan(state, id) {
 }
 
 function deliver(state, c) {
-  const scale = rewardScale(state);
+  const scale = rewardScale(state) * (1 + bonus(state, 'caravanReward'));
   const open = Object.keys(MONSTERS).filter((id) => isUnlocked(state, id));
   const lines = [];
   for (const r of c.rewards) {
@@ -51,7 +52,7 @@ function deliver(state, c) {
       case 'potions': { const n = addResource(state, 'potions', r.n); lines.push(`+${n || r.n} 🧪`); break; }
       case 'chest': addChest(state, r.id, r.n); lines.push(`${r.n}× ${CHESTS[r.id].icon} ${CHESTS[r.id].name}`); break;
       case 'mats': {
-        const n = randInt(r.min, r.max);
+        const n = Math.round(randInt(r.min, r.max) * (1 + bonus(state, 'caravanReward')));
         for (let i = 0; i < n; i++) {
           const drops = MONSTERS[pick(open)].drops.filter((d) => MATERIALS[d.item].rarity < 3);
           addMat(state, pick(drops).item, 1);

@@ -5,6 +5,9 @@ import { QUEST_TYPES } from './quests.js';
 import { applyEffects } from './effects.js';
 import { emit } from '../core/bus.js';
 import { trophyCount } from './trophies.js';
+import { rankOf } from './rank.js';
+import { activeSet } from './gear.js';
+import { bestiaryTotal } from './bestiary.js';
 
 // Zusätzliche Zähler, die es nur für Erfolge gibt (sonst gelten die Auftragstypen).
 export const ACHIEVEMENT_TYPES = {
@@ -20,6 +23,18 @@ export const ACHIEVEMENT_TYPES = {
   trophies: (s) => trophyCount(s),
   bossWins: (s) => s.stats.bossWins || 0,
   specs: (s) => s.hunters.filter((h) => h.spec).length,
+  // v0.16
+  caravans: (s) => s.stats.caravans || 0,
+  rank: (s) => rankOf(s),
+  masterHunts: (s) => Object.values(s.stats.masterHunts || {}).reduce((a, b) => a + b, 0),
+  decor: (s) => (s.decor || []).length,
+  sets: (s) => s.hunters.filter((h) => activeSet(s, h)).length,
+  depthBest: (s) => s.depth?.best || 0,
+  siegesWon: (s) => s.stats.siegesWon || 0,
+  alphaKills: (s) => s.stats.alphaKills || 0,
+  bestiary: (s) => bestiaryTotal(s),
+  nightHunts: (s) => s.stats.nightHunts || 0,
+  squadRuns: (s) => s.stats.squadRuns || 0,
 };
 
 export function achievementProgress(state, a) {

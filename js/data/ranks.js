@@ -20,4 +20,5 @@ export const RANK_PERKS = [
 export const RANK_POINTS = {
   hunt: 10, vetHunt: 20, masterHunt: 40, exploration: 15, bossWin: 40, built: 5, upgrade: 8,
   researched: 25, crafted: 6, gearUpgrade: 6, incident: 15, trader: 3, caravan: 20, trophy: 30, achievement: 10,
+  depthFloor: 6, siegeWave: 10, siegeWon: 40, alpha: 60,
 };

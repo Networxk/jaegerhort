@@ -39,6 +39,7 @@ export function fmtTime(sec) {
   const hh = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;
+  if (hh >= 48) return `${Math.floor(hh / 24)} T ${hh % 24} h`; // lange Fristen (z. B. Wochenregel)
   return hh ? `${hh}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 

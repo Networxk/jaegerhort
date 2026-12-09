@@ -36,6 +36,11 @@ import { openHuntSheet } from './panels/hunt.js';
 import { openInventorySheet } from './panels/inventory.js';
 import { openQuestsSheet } from './panels/quests.js';
 import { openMenuSheet } from './panels/menu.js';
+import { siegeAlert, showSiegeEnd } from './panels/siege.js';
+import { healAll } from '../systems/hunters.js';
+import { showDepthReport } from './panels/depth.js';
+import { alphaActive } from '../systems/alpha.js';
+import { weeklyClaimable } from '../systems/depth.js';
 
 // Neuer Tab in der Navigation = Eintrag hier + Button in index.html.
 const TABS = {
@@ -110,8 +115,11 @@ export function initUI() {
   }));
   on('report', (r) => {
     const m = MONSTERS[r.monsterId];
+    if (r.squad) return; // Trupp-Jagden melden sich nur kurz (Toast), sonst gäbe es ständig Banner
     if (!r.success) { banner({ icon: '💫', title: 'Jagd gescheitert', sub: `${m.name} war zu stark`, kind: 'info', ms: 1800 }); return; }
-    banner(r.veteran === 'master'
+    banner(r.alpha
+      ? { icon: m.icon, title: 'Wandernde Bestie erlegt!', sub: `Alpha-${m.name} bezwungen – mit Kiste!`, kind: 'victory', ms: 3200 }
+      : r.veteran === 'master'
       ? { icon: m.icon, title: '★★ Meister erlegt!', sub: `${m.name} bezwungen${r.chest ? ' – mit Ältestenkiste!' : ''}`, kind: 'victory', ms: 3000 }
       : r.veteran
       ? { icon: m.icon, title: '★ Veteran erlegt!', sub: `${m.name} besiegt${r.chest ? ' – mit Kiste!' : ''}`, kind: 'gold', ms: 2800 }
@@ -142,6 +150,36 @@ export function initUI() {
     banner({ icon: a.icon, title: 'Erfolg erreicht!', sub: `${a.title} – Belohnung unter 📜 Aufträge → Erfolge`, kind: 'gold', ms: 2600 });
     updateBadges();
   });
+  on('siege', ({ phase, warn, wave, waves }) => {
+    if (isMuted()) return;
+    if (phase === 'warn') {
+      banner({ icon: '🏯', title: warn ? 'Späher melden eine Horde!' : 'Die Horde rückt an!', sub: warn ? 'Belagerung in Kürze – bereite das Tor vor' : 'Gleich beginnt die erste Welle', kind: 'danger', ms: 3000 });
+      play('alarm');
+    } else if (phase === 'wave') {
+      banner({ icon: '⚔️', title: `Welle ${wave}/${waves}!`, sub: wave === waves ? 'Die letzte Welle – angeführt von einem Veteranen' : 'Haltet das Tor!', kind: 'danger', ms: 2000 });
+      flash('flash-red');
+      bump(document.getElementById('village'), 'quake');
+      play('alarmShort');
+    } else if (phase === 'break') {
+      banner({ icon: '🛡️', title: `Welle ${wave} abgewehrt!`, sub: 'Kurze Atempause – jetzt heilen!', kind: 'victory', ms: 2000 });
+      play('success');
+    }
+  });
+  on('siegeEnd', (r) => {
+    showSiegeEnd(r);
+    if (r.win) { confetti(); play('achievement'); } else play('fail');
+  });
+  on('alpha', ({ monsterId }) => {
+    if (isMuted()) return;
+    const m = MONSTERS[monsterId];
+    banner({ icon: m.icon, title: 'Eine Wandernde Bestie!', sub: `Alpha-${m.name} wurde gesichtet – nur für kurze Zeit (🏹 Jagd)`, kind: 'gold', ms: 3200 });
+    play('alarmShort');
+  });
+  on('depthBoss', ({ floor, name }) => {
+    if (isMuted()) return;
+    banner({ icon: '👑', title: `Ebene ${floor} bezwungen!`, sub: `${name} liegt am Boden`, kind: 'gold', ms: 2200 });
+  });
+  on('depthReport', (r) => { if (!isMuted()) showDepthReport(r); });
   on('rankUp', ({ rank, perks }) => {
     banner({ icon: '🎖️', title: `Jägerrang ${rank}!`, sub: perks.length ? perks.map((p) => `${p.icon} ${p.text}`).join(' · ') : `+1 % Ertrag für das ganze Dorf`, kind: 'victory', ms: 3200 });
     play('levelup');
@@ -188,7 +226,7 @@ function updateBadges() {
     if (n > (lastBadge[tab] ?? n)) bump(badge, 'pop');
     lastBadge[tab] = n;
   };
-  set('hunt', unseenReports(s) + unseenExploreReports(s));
+  set('hunt', unseenReports(s) + unseenExploreReports(s) + (alphaActive(s) ? 1 : 0) + weeklyClaimable(s));
   set('hunters', openSpecCount(s));
   set('quests', claimableCount(s) + claimableDailyCount(s) + claimableAchievements(s) + seasonClaimable(s));
   set('inventory', totalChests(s));
@@ -210,6 +248,16 @@ function renderAlerts() {
         h('div', { class: 'small' }, defs ? `${defs} Jäger kämpfen` : 'Niemand wehrt sich – Vorräte werden geplündert!'),
         bar(inc.hp / inc.maxHp, '', { 'data-inc-hp': '' })),
       h('button', { class: 'btn danger small', onClick: (e) => { e.stopPropagation(); if (!sendHelpers(s)) toast('Niemand verfügbar.', 'warn'); } }, '⚔️ Hilfe')));
+  }
+  const siege = siegeAlert(s);
+  if (siege) parts.push(siege);
+  // Viele Ohnmächtige (z. B. nach einem Überfall): direkt alle heilen
+  const down = s.hunters.filter((x) => x.down && !x.expUid).length;
+  if (down >= 2) {
+    const potions = Math.floor(s.resources.potions);
+    parts.push(h('div', { class: 'alert heal' }, h('span', { class: 'big' }, '💫'),
+      h('div', { class: 'grow small' }, h('b', {}, `${down} Jäger ohnmächtig`), h('div', {}, potions ? `${potions} Tränke im Lager` : 'Keine Tränke – sie erholen sich langsam.')),
+      potions > 0 && h('button', { class: 'btn small', onClick: () => { const r = healAll(s); toast(r.ok ? `🧪 ${r.healed} Jäger geheilt.` : r.reason, r.ok ? '' : 'warn'); } }, '🧪 Alle heilen')));
   }
   if (s.hungry) {
     parts.push(h('div', { class: 'alert hunger' }, h('span', { class: 'big' }, '🍖'),
@@ -246,6 +294,8 @@ export function showWelcome(summary) {
       summary.newReports.length > 0 && h('p', { class: 'small' }, `${summary.newReports.length} Jagd(en) beendet – Berichte unter 🏹 Jagd.`),
       summary.newExplorations?.length > 0 && h('p', { class: 'small' }, `🧭 ${summary.newExplorations.length} Erkundung(en) heimgekehrt – Tagebuch unter 🏹 Jagd → Erkunden.`),
       summary.caravansBack > 0 && h('p', { class: 'small' }, `🐫 ${summary.caravansBack} Karawane(n) zurück – Ware liegt im Lager.`),
+      summary.squadRuns > 0 && h('p', { class: 'small' }, `🚩 Deine Auto-Trupps sind ${summary.squadRuns}-mal losgezogen.`),
+      summary.depthReport && h('p', { class: 'small' }, `🕳️ Der Tiefen-Trupp ist zurück: ${summary.depthReport.cleared} Ebenen, +${summary.depthReport.crystals} 🔹 (🏹 Jagd → Tiefe).`),
       summary.overflowCoins > 0 && h('p', { class: 'small' }, `💰 Lager waren voll: Der Handelsposten hat den Überschuss verkauft (+${summary.overflowCoins} 🪙).`),
       h('p', { class: 'small muted' }, 'Volle Räume warten darauf, geerntet zu werden.')),
     actions: [{ label: 'Weiter' }],

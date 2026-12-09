@@ -3,9 +3,9 @@
 
 export const CONFIG = {
   gameTitle: 'Jägerhort',
-  version: '0.15',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
+  version: '0.16',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
   saveKey: 'jaegerhort-save',
-  saveVersion: 8,
+  saveVersion: 9,
   autosaveSec: 10,
   offlineMaxHours: 8,     // so viel Abwesenheit wird maximal nachgerechnet
   offlineStepSec: 5,      // Schrittweite der Nachberechnung
@@ -69,7 +69,8 @@ export const CONFIG = {
 
   // Selbst gesteuerter Bosskampf (erstes Erlegen und Veteranen)
   boss: {
-    timeLimit: 90,          // Sekunden, dann entkommt das Monster
+    timeLimit: 100,         // Sekunden, dann entkommt das Monster
+    hpFactor: 1.25,         // Boss hält im Zweikampf mehr aus als in der automatischen Jagd
     strikeCooldown: 0.75,   // Sekunden zwischen Angriffen
     strikeShare: 0.12,      // Schaden je Tipp: Anteil einer automatischen Kampfrunde
     special: 4,             // Spezialangriff = 4 Schläge, Element zählt doppelt
@@ -78,7 +79,7 @@ export const CONFIG = {
     enragedFactor: 0.7,     // unter 40 % Leben greift es schneller an
     warning: 1.25,          // Vorwarnzeit (s)
     dodgeWindow: 0.95,      // so kurz vor dem Treffer zählt „Ausweichen“
-    hitFactor: 1.45,        // Monsterschaden je Treffer (× Angriff)
+    hitFactor: 1.6,         // Monsterschaden je Treffer (× Angriff)
     potionCooldown: 2,
   },
 
@@ -107,9 +108,13 @@ export const CONFIG = {
     maxPlus: 5,
     statPerPlus: 0.15,                // +15 % Angriff bzw. Schutz je Stufe (mindestens +1)
     forgeLevel: [1, 1, 2, 2, 3],      // nötige Schmiede-Stufe für +1 … +5
-    costShare: 0.5,                   // Münzen/Erz je Stufe: Anteil der Herstellkosten × Zielstufe
+    costShare: 0.8,                   // Münzen/Erz je Stufe: Anteil der Herstellkosten × Zielstufe
     rareFrom: 4,                      // ab +4 zusätzlich 1 seltenes Material
   },
+
+  // Längerer Grind für Ausrüstung: Rezept-Materialien und Schmiedezeit (data/items.js),
+  // Verbessern: Materialien × Zielstufe, seltene Teile ab +4 (Zielstufe − 2), ab +6 Tiefenkristalle
+  gearGrind: { recipeMats: 1.6, craftTime: 1.5, upgradeMatsPerLevel: 1, crystalsPerLevel: 3 },
 
   // Ausrüstungs-Sets: Waffe + Rüstung aus Teilen desselben Monsters
   gearSets: { atk: 0.12, def: 0.12, vsMonster: 0.15 },
@@ -159,6 +164,37 @@ export const CONFIG = {
     extraRolls: 3, chestChance: 0.6,
   },
 
+  // Nachtjagd: Jagden, die zwischen from und to Uhr beginnen, sind härter und lohnender
+  night: { from: 21, to: 5, hp: 1.15, atk: 1.15, coins: 1.3, xp: 1.2, rareWeight: 2 },
+
+  // Wandernde Bestie (systems/alpha.js): ein Alpha-Monster taucht für einige Stunden auf der Karte auf
+  alpha: {
+    gapHours: [16, 30], stayHours: 10, minTier: 2,
+    hp: 1.5, atk: 1.2, def: 1.15, time: 1.2, coins: 2, xp: 1.6, extraRolls: 4,
+  },
+
+  // Bestiarium: Wissen je Monster aus Erlegungen; je Stufe Bonus auf EP und Extrabeute gegen dieses Monster
+  bestiary: { kills: [1, 5, 15, 40, 100], xp: 0.04, loot: 0.04 },
+
+  // Trupps (systems/squads.js): gespeicherte Jagdtrupps, optional automatisch
+  squads: { max: 4, autoMinHp: 0.75, foodPerHunter: 6 },  // Auto-Jagd: alle ≥ 75 % LP; Proviant je Jäger × Monsterstufe
+
+  // Belagerung (systems/siege.js): mehrere Wellen am Jagdtor
+  siege: {
+    waves: 5, breakSec: 25, warnSec: 90, cooldownHours: 8, randomGapHours: [18, 36], minPop: 10,
+    maxDefenders: 8, gateHp: [400, 800, 1300], gateDps: 1.2,
+    hpFactor: 0.55, dmgFactor: 0.35, waveGrowth: 0.12, plunder: 0.15,
+  },
+
+  // Grollende Tiefe (systems/depth.js): endlose Ebenen, alle 5 ein Wächter, Wochenregel
+  depth: {
+    floorSec: 240, bossEvery: 5, checkpointEvery: 5,
+    hpGrowth: 0.07, atkGrowth: 0.045, defGrowth: 0.03, bossHp: 1.6, bossAtk: 1.2,
+    restHeal: 0.1, retreatHp: 0.2, coinShare: 0.5, matRolls: 2,
+    crystals: { base: 1, perFloors: 5, boss: 3 },
+    milestones: [5, 10, 15, 20, 25, 30],
+  },
+
   // Erkundungen (Gebiete in data/regions.js)
   explore: {
     maxParty: 2,
@@ -183,8 +219,9 @@ export const CONFIG = {
     xpBase: 30,                 // Erfahrung bis zur nächsten Stufe = xpBase × Stufe
     xpPerHunt: 15,              // je erfolgreicher Jagd (gescheitert: die Hälfte)
     xpPerExploreHour: 20,       // je Stunde Erkundung
-    findWeight: 1.1,            // Gewicht „Jungtier gefunden“ auf Erkundungen (≈ jede 3.–4. Stunden-Erkundung)
-    huntChance: 0.06,           // Chance je erfolgreicher Jagd, dass ein Jungtier mitkommt
+    findWeight: 0.45,           // Gewicht „Jungtier gefunden“ auf Erkundungen
+    huntChance: 0.02,           // Chance je erfolgreicher Jagd, dass ein Jungtier mitkommt
+    scarcity: 4,                // je mehr Begleiter, desto seltener neue: Chance ÷ (1 + Anzahl/4)
   },
 
   quests: { activeCount: 3 },

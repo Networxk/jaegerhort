@@ -20,6 +20,11 @@ import { unseenExploreReports } from '../../systems/explore.js';
 import { withPet } from '../../systems/companions.js';
 import { ELEMENTS } from '../../data/elements.js';
 import { weaponElement, armorElement, elementMult, matchup } from '../../systems/elements.js';
+import { isNight } from '../../systems/expeditions.js';
+import { alphaActive } from '../../systems/alpha.js';
+import { createSquad, deleteSquad, updateSquad, sendSquad, sendAllSquads, squadStatus, readySquads, squadFood } from '../../systems/squads.js';
+import { depthTab } from './depth.js';
+import { weeklyClaimable } from '../../systems/depth.js';
 
 const el = (id) => (id ? `${ELEMENTS[id].icon} ${ELEMENTS[id].name}` : '');
 const effAtk = (s, x, m) => attackPower(s, x) * elementMult(weaponElement(s, x), m);
@@ -40,18 +45,23 @@ export function openHuntSheet(startTab) {
   if (startTab) tab = startTab;
   openSheet({
     id: 'hunt',
-    title: () => ({ map: '🗺️ Weltkarte', hunt: '🏹 Jagd', explore: '🧭 Erkundungen' })[tab],
+    title: () => ({ map: '🗺️ Weltkarte', hunt: '🏹 Jagd', explore: '🧭 Erkundungen', depth: '🕳️ Grollende Tiefe' })[tab],
     render: () => {
       const s = game.state;
       const count = (n) => (n ? h('i', { class: 'seg-badge' }, n) : null);
-      const seg = h('div', { class: 'seg' },
+      const seg = h('div', { class: 'seg seg4' },
         h('button', { class: tab === 'map' ? 'active' : '', onClick: () => { tab = 'map'; refreshSheet(); } }, '🗺️ Karte'),
-        h('button', { class: tab === 'hunt' ? 'active' : '', onClick: () => { tab = 'hunt'; refreshSheet(); } }, '🏹 Jagen ', count(unseenReports(s))),
+        h('button', { class: tab === 'hunt' ? 'active' : '', onClick: () => { tab = 'hunt'; refreshSheet(); } }, '🏹 Jagd ', count(unseenReports(s) + (alphaActive(s) ? 1 : 0))),
         h('button', { class: tab === 'explore' ? 'active' : '', onClick: () => { tab = 'explore'; refreshSheet(); } },
-          `🧭 Erkunden ${s.explorations.length ? `(${s.explorations.length}) ` : ''}`, count(unseenExploreReports(s))));
+          `🧭 Erkund. ${s.explorations.length ? `(${s.explorations.length}) ` : ''}`, count(unseenExploreReports(s))),
+        h('button', { class: tab === 'depth' ? 'active' : '', onClick: () => { tab = 'depth'; refreshSheet(); } },
+          `🕳️ Tiefe ${s.depth?.run ? `(${s.depth.run.floor}) ` : ''}`, count(weeklyClaimable(s))));
       if (tab === 'explore') return h('div', {}, seg, exploreTab(s));
       if (tab === 'map') return h('div', {}, seg, mapTab(s));
+      if (tab === 'depth') return h('div', {}, seg, depthTab(s));
       return h('div', {}, seg,
+        alphaCard(s),
+        squadsBlock(s),
         s.expeditions.length > 0 && h('div', { class: 'section-title' }, 'Unterwegs'),
         s.expeditions.map((exp) => {
           const m = monsterStats(exp.monsterId, exp.veteran);
@@ -93,9 +103,57 @@ export function openHuntSheet(startTab) {
 }
 
 // Von außen (Weltkarte): Jagdplanung für ein Monster öffnen.
-export function monsterPlanView(id) {
+export function monsterPlanView(id, veteran = null) {
   if (sel.monsterId !== id) { sel.monsterId = id; sel.party = []; sel.potions = 0; sel.veteran = false; }
+  if (veteran) sel.veteran = veteran;
   return monsterView(id);
+}
+
+// Wandernde Bestie: Karte oben im Jagd-Reiter, solange sie da ist.
+function alphaCard(s) {
+  if (!alphaActive(s)) return null;
+  const id = s.alpha.monsterId;
+  const m = monsterStats(id, 'alpha');
+  const hunting = s.expeditions.some((e) => e.veteran === 'alpha');
+  return h('div', { class: 'card alpha-card' },
+    h('div', { class: 'row' },
+      h('span', { class: 'big-icon' }, m.icon),
+      h('div', { class: 'grow' }, h('b', {}, `🐾 ${m.name} gesichtet!`),
+        h('div', { class: 'small' }, `Wandernde Bestie · ❤️ ${m.hp} · ⚔️ ${m.atk} · viel Beute und eine Kiste`)),
+      h('div', { class: 'center small' }, h('div', { class: 'muted' }, 'zieht weiter in'), h('b', { dataset: { countdown: s.alpha.endsAt } }, ''))),
+    h('div', { class: 'btn-row' }, btn(hunting ? '🏹 Ein Trupp jagt sie gerade' : '🏹 Jagd planen', () => pushView(monsterPlanView(id, 'alpha')), { disabled: hunting })));
+}
+
+// Trupps: gespeicherte Jagdtrupps, einzeln, alle zusammen oder automatisch losschicken.
+function squadsBlock(s) {
+  const list = s.squads || [];
+  const ready = readySquads(s);
+  return h('div', {},
+    h('div', { class: 'row', style: { margin: '6px 2px' } },
+      h('span', { class: 'section-title grow', style: { margin: 0 } }, `🚩 Trupps (${list.length}/${CONFIG.squads.max})`),
+      list.length > 0 && btn(`🚀 Alle los (${ready})`, () => { if (!sendAllSquads(s)) toast('Kein Trupp ist bereit.', 'warn'); }, { cls: 'small', disabled: !ready })),
+    list.length === 0 && h('div', { class: 'card small muted' }, 'Stelle in der Jagdplanung einen Trupp zusammen und tippe „💾 Als Trupp speichern“. Dann schickst du ihn mit einem Tipp los – oder er zieht mit „Auto“ von selbst immer wieder los, sobald alle erholt sind (auch wenn die App zu ist).'),
+    list.map((sq) => {
+      const m = MONSTERS[sq.monsterId];
+      const st = squadStatus(s, sq, { auto: sq.auto });
+      const members = sq.members.map((uid) => getHunter(s, uid)).filter(Boolean);
+      const label = sq.veteran === 'master' ? ' ★★' : sq.veteran ? ' ★' : '';
+      return h('div', { class: `card squad-card ${sq.auto ? 'auto' : ''}` },
+        h('div', { class: 'row' },
+          h('span', { class: 'big-icon', style: { fontSize: '26px' } }, m.icon),
+          h('div', { class: 'grow' },
+            h('b', {}, `${sq.name} → ${m.name}${label}`),
+            h('div', { class: 'small' }, members.map((x) => x.avatar).join(' ') || '—', h('span', { class: 'muted' }, ` · 🧪 ${sq.potions}${sq.auto ? ` · 🍖 ${squadFood(s, sq)}/Jagd` : ''}`)),
+            h('div', { class: `small ${st.ok ? 'good-text' : 'muted'}` }, st.ok ? 'Bereit' : st.reason)),
+          h('div', { class: 'center' },
+            h('div', { class: 'tiny muted' }, 'Auto'),
+            h('button', { class: `switch ${sq.auto ? 'on' : ''}`, 'aria-label': 'Automatisch', onClick: () => updateSquad(s, sq.uid, { auto: !sq.auto }) }))),
+        h('div', { class: 'btn-row' },
+          btn('🏹 Los', () => { const r = sendSquad(s, sq.uid); if (!r.ok) toast(r.reason, 'warn'); }, { cls: 'small', disabled: !squadStatus(s, sq).ok }),
+          btn('🧪−', () => updateSquad(s, sq.uid, { potions: Math.max(0, sq.potions - 1) }), { cls: 'secondary small' }),
+          btn('🧪+', () => updateSquad(s, sq.uid, { potions: sq.potions + 1 }), { cls: 'secondary small' }),
+          btn('🗑️', () => { if (confirm(`${sq.name} auflösen?`)) deleteSquad(s, sq.uid); }, { cls: 'secondary small' })));
+    }));
 }
 
 function monsterView(id) {
@@ -105,9 +163,11 @@ function monsterView(id) {
     render: () => {
       const s = game.state;
       if (!isUnlocked(s, id)) return null;
-      if (sel.veteran && !vetUnlocked(s, id)) sel.veteran = false;
+      if (sel.veteran === 'alpha' && !alphaActive(s, id)) sel.veteran = false;
+      if (sel.veteran && sel.veteran !== 'alpha' && !vetUnlocked(s, id)) sel.veteran = false;
       if (sel.veteran === 'master' && !masterUnlocked(s, id)) sel.veteran = true;
-      const m = monsterStats(id, sel.veteran);
+      const night = isNight(s.time);
+      const m = monsterStats(id, sel.veteran, { night });
       const kills = s.stats.hunts[id] || 0;
       sel.party = sel.party.filter((uid) => { const x = getHunter(s, uid); return x && canWork(x); });
       sel.potions = Math.min(sel.potions, Math.floor(s.resources.potions));
@@ -133,7 +193,9 @@ function monsterView(id) {
               if (!masterUnlocked(s, id)) { toast(`★★ Meister ab Jägerrang 8 und ${CONFIG.master.unlockVet} Veteranen (${Math.min(vetKills(s, id), CONFIG.master.unlockVet)}/${CONFIG.master.unlockVet})`); return; }
               sel.veteran = 'master'; refreshTop();
             },
-          }, masterUnlocked(s, id) ? '★★ Meister' : '🔒 ★★')),
+          }, masterUnlocked(s, id) ? '★★ Meister' : '🔒 ★★'),
+          alphaActive(s, id) && h('button', { class: `vet-btn alpha-btn ${sel.veteran === 'alpha' ? 'active' : ''}`, onClick: () => { sel.veteran = 'alpha'; refreshTop(); } }, '🐾 Alpha')),
+        night && h('div', { class: 'night-note small' }, `🌙 Nachtjagd: Monster +${Math.round((CONFIG.night.hp - 1) * 100)} % stärker, dafür +${Math.round((CONFIG.night.coins - 1) * 100)} % Münzen, mehr EP und doppelt so oft Seltenes.`),
         // Startleiste oben (bleibt beim Scrollen durch lange Jägerlisten sichtbar)
         h('div', { class: `card launch ${sel.veteran ? 'vet-card' : ''}` },
           h('div', { class: 'row' },
@@ -148,10 +210,14 @@ function monsterView(id) {
               h('button', { onClick: () => { sel.potions = Math.max(0, sel.potions - 1); refreshTop(); } }, '−'),
               h('span', { class: 'v' }, sel.potions),
               h('button', { onClick: () => { sel.potions = Math.min(Math.floor(s.resources.potions), sel.potions + 1); refreshTop(); } }, '+'))),
-          h('div', { class: 'btn-row' }, btn(status.ok ? (sel.veteran === 'master' ? '★★ Meisterjagd starten' : sel.veteran ? '★ Veteranenjagd starten' : '🏹 Jagd starten') : status.reason, () => {
+          h('div', { class: 'btn-row' }, btn(status.ok ? (sel.veteran === 'alpha' ? '🐾 Bestie jagen' : sel.veteran === 'master' ? '★★ Meisterjagd starten' : sel.veteran ? '★ Veteranenjagd starten' : '🏹 Jagd starten') : status.reason, () => {
             const r = startHunt(s, id, sel.party, sel.potions, sel.veteran);
             if (r.ok) { sel.party = []; sel.potions = 0; popView(); } else toast(r.reason, 'warn');
-          }, { disabled: !status.ok })),
+          }, { disabled: !status.ok }),
+          sel.party.length > 0 && sel.veteran !== 'alpha' && btn('💾 Als Trupp', () => {
+            const r = createSquad(s, { members: sel.party, monsterId: id, veteran: sel.veteran, potions: sel.potions });
+            toast(r.ok ? `🚩 ${r.squad.name} gespeichert – unter 🏹 Jagd losschicken oder auf Auto stellen.` : r.reason, r.ok ? '' : 'warn');
+          }, { cls: 'secondary' })),
           bossEligible(s, id, sel.veteran) && h('div', { class: 'btn-row' }, btn('⚔️ Selbst kämpfen (Bosskampf)', () => {
             const r = startHunt(s, id, sel.party, sel.potions, sel.veteran);
             if (!r.ok) { toast(r.reason, 'warn'); return; }
@@ -228,6 +294,9 @@ function reportView(uid) {
           r.bossChest && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, `${CHESTS[r.bossChest].icon} Bonus-Kiste für den perfekten Kampf!`),
           r.trophy && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, `🏆 Neue Trophäe: ${CONFIG.trophies.tiers.find((t) => t.id === r.trophy)?.name}`),
           r.pet && h('div', { class: 'tag good', style: { marginTop: '6px' } }, '🐾 Ein Jungtier ist dem Trupp gefolgt!'),
+          r.night && h('div', { class: 'tag', style: { marginTop: '6px' } }, '🌙 Nachtjagd'),
+          r.alpha && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, '🐾 Wandernde Bestie erlegt!'),
+          r.squad && h('div', { class: 'tag', style: { marginTop: '6px' } }, '🚩 Trupp-Jagd'),
           h('div', { class: 'small muted' }, `${r.rounds} Runden · ${r.potionsUsed} Tränke verbraucht`),
           r.firstKill && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, 'Erstes Mal erlegt – neues Monster freigeschaltet!')),
         r.success && h('div', { class: 'card' }, h('b', {}, 'Beute'),

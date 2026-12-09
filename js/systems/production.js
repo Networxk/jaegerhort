@@ -8,6 +8,7 @@ import { workPower, moraleFactor, addXp, recruitHunter } from './hunters.js';
 import { tickCraft, collectCraft } from './crafting.js';
 import { emit } from '../core/bus.js';
 import { bonus } from './bonuses.js';
+import { neighborBonus } from './neighbors.js';
 
 export function roomWorkPower(state, room) {
   const stat = ROOMS[room.type].stat;
@@ -21,7 +22,7 @@ export const standardPower = (room) => CONFIG.standardStat * roomCapacity(room);
 export function cycleDuration(state, room) {
   const power = roomWorkPower(state, room);
   if (power <= 0) return Infinity;
-  return ROOMS[room.type].cycleSec * standardPower(room) / power;
+  return ROOMS[room.type].cycleSec * standardPower(room) / power / (1 + neighborBonus(state, room));
 }
 
 export function cycleOutput(room) {
@@ -45,7 +46,7 @@ export function cycleRemaining(state, room) {
 // Jeder Punkt dauert länger: Grundzeit × aktueller Wert ^ trainCurve (Wert 5 → 6 ≈ 1 h auf Stufe 1).
 export function trainDuration(state, room, h) {
   const def = ROOMS[room.type];
-  const speed = (CONFIG.levelOutput[room.level - 1] ?? 1) * (1 + bonus(state, 'trainSpeed'));
+  const speed = (CONFIG.levelOutput[room.level - 1] ?? 1) * (1 + bonus(state, 'trainSpeed')) * (1 + neighborBonus(state, room));
   return def.trainSec * Math.pow(Math.max(1, h.stats[def.stat]), CONFIG.trainCurve) / speed / moraleFactor(h);
 }
 

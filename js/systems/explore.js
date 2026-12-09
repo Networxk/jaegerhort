@@ -17,7 +17,7 @@ import { bonus, specBonus } from './bonuses.js';
 import { rankPerk } from './rank.js';
 import { emit } from '../core/bus.js';
 import { COMPANIONS } from '../data/companions.js';
-import { partyBonus, companionBonus, companionGainXp, withPet, addCompanion } from './companions.js';
+import { partyBonus, companionBonus, companionGainXp, withPet, addCompanion, petScarcity } from './companions.js';
 
 const E = () => CONFIG.explore;
 
@@ -174,7 +174,7 @@ function rollFind(state, exp, t) {
   weights.rare *= (1 + best('INT') * 0.1) * (1 + partyBonus(state, hunters, 'rare'));
   // Höchstens ein Jungtier pro Erkundung
   weights.companion = region.companions?.length && !exp.loot.companions?.length
-    ? CONFIG.companions.findWeight * (1 + bonus(state, 'petFind')) : 0;
+    ? CONFIG.companions.findWeight * (1 + bonus(state, 'petFind')) * petScarcity(state) : 0;
   const kind = weightedPick(Object.entries(weights).map(([k, w]) => ({ k, w }))).k;
   const n = pick(hunters).name;
   const scale = (1 + 0.6 * (tier - 1)) * (1 + 0.5 * (hunters.length - 1)) * (1 + (best('DEX') - 5) * 0.05)

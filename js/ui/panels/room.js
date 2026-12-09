@@ -18,6 +18,10 @@ import { hunterRow, gearStatsText, matsView, progressBlock } from './common.js';
 import { researchView } from './research.js';
 import { caravansView } from './caravans.js';
 import { overflowLimit, overflowToday } from '../../systems/economy.js';
+import { siegeView, siegeStartCard } from './siege.js';
+import { gateMaxHp } from '../../systems/siege.js';
+import { NEIGHBORS } from '../../data/neighbors.js';
+import { neighborPairs, neighborBonus } from '../../systems/neighbors.js';
 import { trophiesOf, trophyCount, trophyTotal, nextTrophy } from '../../systems/trophies.js';
 
 export function openRoomSheet(uid) {
@@ -46,6 +50,7 @@ function roomView(uid) {
             def.stat && h('span', { class: 'tag' }, `${STATS[def.stat].icon} ${STATS[def.stat].name}`)),
           h('div', { class: 'muted small' }, def.desc)),
         kindBlock(s, room),
+        neighborBlock(s, room),
         workersBlock(s, room),
         actionsBlock(s, room));
     },
@@ -91,9 +96,28 @@ function kindBlock(s, room) {
       inc && h('div', { style: { marginTop: '8px' } },
         h('b', {}, `${MONSTERS[inc.monsterId].icon} ${MONSTERS[inc.monsterId].name} greift an!`),
         h('div', { class: 'small muted' }, `${defenders(s).length} Verteidiger im Kampf`),
-        btn('⚔️ Verstärkung schicken', () => { if (!sendHelpers(s)) toast('Niemand verfügbar', 'warn'); }, { cls: 'block danger' })));
+        btn('⚔️ Verstärkung schicken', () => { if (!sendHelpers(s)) toast('Niemand verfügbar', 'warn'); }, { cls: 'block danger' })),
+      h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Torstärke bei Belagerungen: ${gateMaxHp(s)} (höhere Torstufe = stärker).`),
+      s.siege
+        ? h('div', { class: 'btn-row' }, btn('🏯 Belagerung ansehen', () => pushView(siegeView()), { cls: 'danger block' }))
+        : siegeStartCard(s));
   }
   return null;
+}
+
+// Nachbarschafts-Boni (data/neighbors.js): passende Räume nebeneinander oder übereinander.
+function neighborBlock(s, room) {
+  const pairs = neighborPairs(s, room);
+  const options = NEIGHBORS.filter((p) => p.rooms.includes(room.type));
+  if (!options.length) return null;
+  return h('div', { class: 'card neighbor-card' },
+    h('div', { class: 'row' }, h('b', { class: 'grow' }, '🤝 Nachbarn'), pairs.length > 0 && h('span', { class: 'tag good' }, `+${Math.round(neighborBonus(s, room) * 100)} % Tempo`)),
+    options.map((p) => {
+      const other = p.rooms.find((t) => t !== room.type) || room.type;
+      const active = pairs.some((x) => x.pair === p);
+      return h('div', { class: `small ${active ? 'good-text' : 'muted'}` }, `${active ? '✓' : '○'} ${p.icon} ${p.name}: neben ${ROOMS[other].icon} ${ROOMS[other].name} +${Math.round(p.bonus * 100)} %`);
+    }),
+    h('div', { class: 'tiny muted', style: { marginTop: '4px' } }, 'Gilt für Räume Wand an Wand oder direkt darüber/darunter. Mit ↔️ Verschieben lässt sich das Dorf umbauen.'));
 }
 
 // Trophäenhalle: alle Monster mit Trophäen, Boni und der nächsten Trophäe.

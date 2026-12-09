@@ -19,6 +19,9 @@ export function companionBonus(state, h, key) {
   return c ? (COMPANIONS[c.id]?.bonus?.[key] || 0) * companionFactor(c) * (1 + researchBonus(state, 'petPower')) : 0;
 }
 
+// Je mehr Begleiter man schon hat, desto seltener schließt sich ein neues Jungtier an.
+export const petScarcity = (state) => 1 / (1 + (state.companions?.length || 0) / C().scarcity);
+
 // Für Trupps: der beste Begleiter-Bonus zählt (z. B. Funde auf Erkundung).
 export const partyBonus = (state, hunters, key) => Math.max(0, ...hunters.map((h) => companionBonus(state, h, key)));
 

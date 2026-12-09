@@ -29,7 +29,7 @@ export const SEASONAL = {
   nebelzeit: {
     name: 'Nebelzeit', icon: '🌫️',
     desc: 'Dichter Nebel lockt Seltenes hervor: Erkundungen finden 50 % mehr, Jungtiere zeigen sich dreimal so oft.',
-    bonus: { exploreFinds: 0.5, petFind: 2 },
+    bonus: { exploreFinds: 0.5, petFind: 1 },
     goal: { type: 'explore', amount: 2, text: 'Schließe 2 Erkundungen ab.', reward: { chests: { jagd: 1 }, resources: { herbs: 100 } } },
   },
   blutmond: {

@@ -125,7 +125,7 @@ function winIncident(state, defs) {
 }
 
 export function maybeStartIncident(state, dt) {
-  if (state.incident) return;
+  if (state.incident || state.siege) return;
   if (population(state) < CONFIG.incidents.minPop) return;
   state.timers.incident -= dt * (1 + bonus(state, 'incidentRate')); // Blutmond: häufiger
   if (state.timers.incident > 0) return;

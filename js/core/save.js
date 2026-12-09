@@ -48,6 +48,15 @@ const MIGRATIONS = {
     data.stats.masterHunts ||= {};
     data.rankSeen ??= null;
   },
+  // v8 → v9: Trupps, Belagerung, Wandernde Bestie, Grollende Tiefe
+  8: (data) => {
+    data.squads ||= [];
+    data.siege ??= null;
+    data.siegeLast ??= 0;
+    data.siegeReport ??= null;
+    data.alpha ??= null;
+    data.depth ||= { best: 0, run: null, week: null, lastReport: null, runs: 0 };
+  },
 };
 
 export function migrate(data) {

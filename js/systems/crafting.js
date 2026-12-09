@@ -7,6 +7,7 @@ import { canAfford, pay } from './economy.js';
 import { hasMats, removeMats, addGear } from './inventory.js';
 import { workPower, addXp } from './hunters.js';
 import { emit } from '../core/bus.js';
+import { neighborBonus } from './neighbors.js';
 
 export function recipeList() {
   return Object.entries(GEAR).filter(([, g]) => g.recipe).map(([id, g]) => ({ id, ...g }));
@@ -20,7 +21,7 @@ export function craftPower(state, room) {
 export function craftDuration(state, room, gearId) {
   const power = craftPower(state, room);
   if (power <= 0) return Infinity;
-  return GEAR[gearId].recipe.craftSec * CONFIG.standardStat * roomCapacity(room) / power;
+  return GEAR[gearId].recipe.craftSec * CONFIG.standardStat * roomCapacity(room) / power / (1 + neighborBonus(state, room));
 }
 
 export function craftStatus(state, room, gearId) {

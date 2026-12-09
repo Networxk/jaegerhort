@@ -6,6 +6,7 @@ import { ELEMENTS } from '../../data/elements.js';
 import { getHunter } from '../../core/state.js';
 import { regionUnlocked } from '../../systems/explore.js';
 import { vetUnlocked } from '../../systems/expeditions.js';
+import { alphaActive } from '../../systems/alpha.js';
 import { withPet } from '../../systems/companions.js';
 import {
   regionOrder, regionOfMonster, routePoints, pointAlong, huntTravel, exploreTravel, VILLAGE_POS,
@@ -125,7 +126,8 @@ function node(s, id, frontierId) {
     kills > 0 && ` · 🏆${kills}`,
     vetUnlocked(s, r.monster) && ' · ★',
     m.weak && ` · ${ELEMENTS[m.weak].icon}`),
-  id === frontierId && h('div', { class: 'node-new' }, 'Neu!'));
+  id === frontierId && h('div', { class: 'node-new' }, 'Neu!'),
+  alphaActive(s, r.monster) && h('div', { class: 'node-alpha' }, '🐾 Alpha!'));
 }
 
 export function mapTab(s) {
@@ -173,7 +175,8 @@ export function areaView(id) {
           (m.weak || m.element) && h('div', { class: 'row wrap small elem-row', style: { marginTop: '6px' } },
             m.weak && h('span', { class: 'tag elem-weak' }, `Schwach gegen ${ELEMENTS[m.weak].icon} ${ELEMENTS[m.weak].name}`),
             m.element && h('span', { class: 'tag elem-resist' }, `widersteht ${ELEMENTS[m.element].icon}`)),
-          h('div', { class: 'btn-row' }, btn(`🏹 ${m.name} jagen`, () => pushView(monsterPlanView(r.monster))))),
+          h('div', { class: 'btn-row' }, btn(`🏹 ${m.name} jagen`, () => pushView(monsterPlanView(r.monster))),
+            alphaActive(s, r.monster) && btn('🐾 Alpha jagen', () => pushView(monsterPlanView(r.monster, 'alpha')), { cls: 'alpha-start' }))),
         h('div', { class: 'card' },
           h('div', { class: 'row' },
             h('span', { class: 'big-icon' }, '🧭'),

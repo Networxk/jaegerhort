@@ -21,7 +21,7 @@ export const CHESTS = {
       { kind: 'resource', res: 'potions', w: 2, min: 1, max: 2 },
       { kind: 'mats', w: 4, min: 1, max: 3 },
       { kind: 'recruit', w: 0.5 },
-      { kind: 'companion', w: 0.35 },
+      { kind: 'companion', w: 0.12 },
     ],
   },
   aeltesten: {
@@ -36,7 +36,7 @@ export const CHESTS = {
       { kind: 'rareMat', w: 1.5 },
       { kind: 'gear', w: 1 },
       { kind: 'recruit', w: 1 },
-      { kind: 'companion', w: 1.2 },
+      { kind: 'companion', w: 0.4 },
     ],
   },
 };

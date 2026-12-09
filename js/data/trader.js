@@ -36,7 +36,7 @@ export const OFFER_POOL = [
   { kind: 'chest', chest: 'aeltesten', w: 1.3, max: 1, minTier: 3, qty: [1, 1], price: 1800 },
   { kind: 'potions', w: 1.2, max: 1, qty: [4, 6], price: 45 },
   { kind: 'resource', res: 'ore', w: 0.7, max: 1, qty: [60, 100], price: 3 },
-  { kind: 'companion', w: 1.6, max: 1, qty: [1, 1], price: 2200 },
+  { kind: 'companion', w: 0.7, max: 1, qty: [1, 1], price: 3500 },
   { kind: 'gear', w: 1.5, max: 1, qty: [1, 1], price: 2.5 },
   { kind: 'swapRare', w: 2, max: 1, qty: [1, 1], pay: 10 },
   { kind: 'swapMats', w: 1.2, max: 1, qty: [3, 5], pay: 2 },

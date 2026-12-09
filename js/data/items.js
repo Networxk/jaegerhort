@@ -3,6 +3,7 @@
 // Material:  name, icon, rarity (1 häufig – 3 selten), value (Verkaufswert in Münzen)
 // Ausrüstung: name, icon, slot ('weapon' | 'armor'), atk / def, bonus (Wert-Boni), element (data/elements.js),
 //             recipe: { cost (Ressourcen), mats (Materialien), craftSec, forgeLevel }
+import { CONFIG } from '../config.js';
 
 export const MATERIALS = {
   dorn_borste:     { name: 'Dornenborste',      icon: '🌵', rarity: 1, value: 8 },
@@ -159,5 +160,16 @@ Object.assign(GEAR, {
     recipe: { cost: { coins: 8800, ore: 480 }, mats: { urpanzer: 8, donnerhorn: 2 }, craftSec: 960, forgeLevel: 3 },
   },
 });
+
+// Längerer Grind: häufige/mittlere Materialien und Schmiedezeit aller Rezepte zentral strecken
+// (CONFIG.gearGrind). Seltene Teile (Seltenheit 3) bleiben bei 1.
+for (const g of Object.values(GEAR)) {
+  if (!g.recipe) continue;
+  for (const [m, n] of Object.entries(g.recipe.mats)) if (MATERIALS[m].rarity < 3) g.recipe.mats[m] = Math.ceil(n * CONFIG.gearGrind.recipeMats);
+  g.recipe.craftSec = Math.round(g.recipe.craftSec * CONFIG.gearGrind.craftTime);
+}
+
+// Aus der Grollenden Tiefe (systems/depth.js): für Verbesserungen über +5
+MATERIALS.tiefenkristall = { name: 'Tiefenkristall', icon: '🔹', rarity: 3, value: 150, special: true };
 
 export const SLOT_NAMES ={ weapon: 'Waffe', armor: 'Rüstung' };

@@ -64,7 +64,7 @@ export function gearView(uid) {
           `Set-Bonus: Waffe und Rüstung aus ${MONSTERS[set].name}-Teilen zusammen tragen → +${Math.round(CONFIG.gearSets.atk * 100)} % Angriff, +${Math.round(CONFIG.gearSets.def * 100)} % Schutz und +${Math.round(CONFIG.gearSets.vsMonster * 100)} % Schaden gegen ${MONSTERS[set].name}.`),
 
         h('div', { class: 'small muted', style: { margin: '6px 2px 0' } },
-          `Jede Stufe bringt +${Math.round(CONFIG.gearUpgrade.statPerPlus * 100)} % ${isWeapon ? 'Angriff' : 'Schutz'}. Ab +${CONFIG.gearUpgrade.rareFrom} braucht es ein seltenes Material.`),
+          `Jede Stufe bringt +${Math.round(CONFIG.gearUpgrade.statPerPlus * 100)} % ${isWeapon ? 'Angriff' : 'Schutz'}. Ab +${CONFIG.gearUpgrade.rareFrom} braucht es seltene Materialien, über +5 zusätzlich 🔹 Tiefenkristalle aus der Grollenden Tiefe.`),
 
         !owner && h('div', { class: 'btn-row', style: { marginTop: '14px' } }, btn(`Verkaufen (${gearValue(g.id, plus)} 🪙)`, () => {
           if (!confirm(`${gearName(g)} für ${gearValue(g.id, plus)} Münzen verkaufen?`)) return;

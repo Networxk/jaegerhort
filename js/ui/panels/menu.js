@@ -13,6 +13,9 @@ import { rankView } from './rank.js';
 import { caravansView } from './caravans.js';
 import { decorView } from './decor.js';
 import { rankOf } from '../../systems/rank.js';
+import { bestiaryView } from './bestiary.js';
+import { bestiaryTotal } from '../../systems/bestiary.js';
+import { siegeView } from './siege.js';
 
 function toggle(label, sub, key, onChange) {
   return h('div', { class: 'toggle-row' },
@@ -38,6 +41,10 @@ export function openMenuSheet() {
           h('div', { class: 'avatar' }, '🎖️'), h('div', { class: 'grow' }, h('b', {}, `Jägerrang ${rankOf(s)}`), h('div', { class: 'small muted' }, 'Fortschritt und Freischaltungen')), h('span', { class: 'muted' }, '›')),
         h('button', { class: 'list-item', onClick: () => pushView(caravansView()) },
           h('div', { class: 'avatar' }, '🐫'), h('div', { class: 'grow' }, h('b', {}, 'Karawanen'), h('div', { class: 'small muted' }, s.rooms.some((r) => r.type === 'trade') ? `${s.caravans.length} unterwegs` : 'Braucht einen Handelsposten')), h('span', { class: 'muted' }, '›')),
+        h('button', { class: 'list-item', onClick: () => pushView(bestiaryView()) },
+          h('div', { class: 'avatar' }, '📖'), h('div', { class: 'grow' }, h('b', {}, 'Bestiarium'), h('div', { class: 'small muted' }, `Wissen über Monster · ${bestiaryTotal(s)}/${Object.keys(MONSTERS).length * 5}`)), h('span', { class: 'muted' }, '›')),
+        h('button', { class: 'list-item', onClick: () => pushView(siegeView()) },
+          h('div', { class: 'avatar' }, '🏯'), h('div', { class: 'grow' }, h('b', {}, 'Belagerung'), h('div', { class: 'small muted' }, s.siege ? 'Läuft gerade!' : `Wellen am Jagdtor · ${s.stats.siegesWon || 0} überstanden`)), h('span', { class: 'muted' }, '›')),
         h('button', { class: 'list-item', onClick: () => pushView(decorView()) },
           h('div', { class: 'avatar' }, '🎨'), h('div', { class: 'grow' }, h('b', {}, 'Dorf schmücken'), h('div', { class: 'small muted' }, `${(s.decor || []).length} Dekorationen aufgestellt`)), h('span', { class: 'muted' }, '›')),
         h('button', { class: 'list-item', onClick: () => pushView(researchView()) },

@@ -35,10 +35,13 @@ export function upgradeCost(g, state = null) {
   const share = U().costShare * target * (1 - (state ? researchBonus(state, 'upgradeDiscount') : 0));
   const cost = { coins: Math.round((r.cost.coins || 60) * share), ore: Math.max(5, Math.round((r.cost.ore || 10) * share)) };
   const mats = {};
-  for (const [id, n] of Object.entries(r.mats || {})) if (MATERIALS[id].rarity < 3) mats[id] = Math.ceil((n * target) / 2);
-  // Ab +4 ein seltenes Teil, über +5 je Stufe eines mehr (+6: 2 … +10: 6)
+  const G = CONFIG.gearGrind;
+  for (const [id, n] of Object.entries(r.mats || {})) if (MATERIALS[id].rarity < 3) mats[id] = Math.ceil(n * target * G.upgradeMatsPerLevel);
+  // Ab +4 seltene Teile: Zielstufe − 2 (+4: 2, +5: 3 … +10: 8)
   const rare = target >= U().rareFrom ? rareFor(g.id) : null;
-  if (rare) mats[rare] = (mats[rare] || 0) + 1 + Math.max(0, target - 5);
+  if (rare) mats[rare] = (mats[rare] || 0) + Math.max(1, target - 2);
+  // Über +5 zusätzlich Tiefenkristalle aus der Grollenden Tiefe
+  if (target > 5) mats.tiefenkristall = (target - 5) * G.crystalsPerLevel;
   return { cost, mats, forgeLevel: U().forgeLevel[target - 1] ?? 3, target };
 }
 

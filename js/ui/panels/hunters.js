@@ -7,7 +7,7 @@ import { ROOMS } from '../../data/rooms.js';
 import { getHunter, roomCapacity } from '../../core/state.js';
 import {
   maxHp, statValue, gearBonus, attackPower, defensePower, xpToNext, hunterStatus,
-  autoAssign, assignHunter, unassignHunter, healWithPotion, dismissHunter, canWork, bestStat,
+  autoAssign, assignHunter, unassignHunter, healWithPotion, dismissHunter, canWork, bestStat, injuredHunters, healAll,
 } from '../../systems/hunters.js';
 import { equip, unequip, equippedBy } from '../../systems/inventory.js';
 import { population, populationCap } from '../../systems/economy.js';
@@ -60,6 +60,7 @@ export function openHuntersSheet() {
             toast(n ? `${n} Jäger zugewiesen.` : 'Kein freier Platz in Produktionsräumen.');
           }, { cls: 'secondary', disabled: !idle }),
           btn(`🐾 Begleiter (${s.companions.length})`, () => pushView(companionsView()), { cls: 'secondary' })),
+        healAllButton(s),
         h('div', { class: 'small muted', style: { margin: '0 2px 4px' } }, 'Sortieren nach'),
         chips,
         list.map((x) => hunterRow(s, x, {
@@ -69,6 +70,27 @@ export function openHuntersSheet() {
         })));
     },
   });
+}
+
+// „Alle heilen“: je Verletztem ein Trank, Ohnmächtige zuerst. Auch im Dorf-Hinweis (ui/app.js) genutzt.
+export function healAllButton(s, { compact = false } = {}) {
+  const injured = injuredHunters(s);
+  if (!injured.length) return null;
+  const down = injured.filter((x) => x.down).length;
+  const potions = Math.floor(s.resources.potions);
+  const n = Math.min(injured.length, potions);
+  return h('div', { class: `card heal-all ${compact ? 'compact' : ''}` },
+    h('div', { class: 'row' },
+      h('div', { class: 'grow small' }, h('b', {}, `🩹 ${injured.length} verletzt${down ? `, ${down} ohnmächtig` : ''}`),
+        h('div', { class: 'muted' }, potions ? `Je Jäger 1 Trank (Vorrat ${potions}) – Ohnmächtige zuerst.` : 'Keine Heiltränke im Lager – das Lazarett braut welche.')),
+      btn(`🧪 Alle heilen (${n})`, (e) => {
+        const r = healAll(s);
+        if (!r.ok) { toast(r.reason, 'warn'); return; }
+        confetti(e.clientX, e.clientY, 14);
+        toast(`🧪 ${r.healed} Jäger geheilt.`);
+      }, { disabled: !n, cls: 'small' })),
+    down > 0 && potions > 0 && injured.length > potions && h('div', { class: 'btn-row' },
+      btn(`Nur Ohnmächtige (${Math.min(down, potions)})`, () => { const r = healAll(s, { onlyDown: true }); if (r.ok) toast(`🧪 ${r.healed} wieder auf den Beinen.`); }, { cls: 'secondary small' })));
 }
 
 // Set-Bonus: Waffe und Rüstung aus Teilen desselben Monsters.

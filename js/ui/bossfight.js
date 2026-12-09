@@ -4,7 +4,7 @@ import { CONFIG } from '../config.js';
 import { MONSTERS } from '../data/monsters.js';
 import { ELEMENTS } from '../data/elements.js';
 import { getHunter } from '../core/state.js';
-import { createFight, tickFight, strike, special, dodge, drinkPotion, finishBossFight, fightResult } from '../systems/bossfight.js';
+import { createFight, tickFight, strike, special, dodge, drinkPotion, finishBossFight, fightResult, MOVE_INFO, stunned } from '../systems/bossfight.js';
 import { h, fmtTime } from './dom.js';
 import { portraitEl } from './portraits.js';
 import { figureEl } from './figures.js';
@@ -41,9 +41,10 @@ export function openBossFight(expUid) {
   const result = h('div', { class: 'boss-result hidden' });
   const weak = m.weak ? ` · schwach gegen ${ELEMENTS[m.weak].icon}` : '';
 
-  const root = h('div', { id: 'boss', class: exp.veteran ? 'vet' : '' },
+  const root = h('div', { id: 'boss', class: `${exp.veteran ? 'vet' : ''} ${exp.veteran === 'alpha' ? 'alpha' : ''} ${exp.night ? 'night' : ''}` },
     h('div', { class: 'boss-top' },
-      h('div', { class: 'grow' }, h('div', { class: 'boss-name' }, `${exp.veteran === 'master' ? '★★ ' : exp.veteran ? '★ ' : ''}${m.name}`), h('div', { class: 'small muted' }, `Stufe ${m.tier}${weak}`)),
+      h('div', { class: 'grow' }, h('div', { class: 'boss-name' }, f.m.name), h('div', { class: 'small muted' }, `Stufe ${m.tier}${weak}`),
+        h('div', { class: 'boss-moves small' }, [...new Set(f.moves)].map((k) => h('span', { title: MOVE_INFO[k] }, MOVE_INFO[k].split(' ')[0])))),
       h('div', { class: 'center small' }, h('div', { class: 'muted' }, 'Zeit'), timer),
       h('button', { class: 'boss-quit', onClick: () => quit() }, '✕')),
     h('div', { class: 'boss-stage' }, portrait, floats, tele),
@@ -51,7 +52,7 @@ export function openBossFight(expUid) {
     h('div', { class: 'boss-party' }, partyEls.map((x) => x.el)),
     h('div', { class: 'boss-gauge-row small' }, h('span', {}, '💥'), gauge),
     h('div', { class: 'boss-controls' }, btnAtk, btnDodge, btnPotion, btnSpecial),
-    h('div', { class: 'boss-hint small muted' }, 'Tippe „Angriff“. Kündigt das Monster einen Angriff an, tippe „Ausweichen“, sobald der Balken grün wird.'),
+    h('div', { class: 'boss-hint small muted' }, 'Tippe „Angriff“. Kündigt das Monster einen Angriff an, tippe „Ausweichen“, sobald der Balken grün wird. Vorsicht vor Finten!'),
     result);
   document.body.append(root);
   setTimeout(() => root.classList.add('in'), 20); // Einblenden (Zeitgeber statt rAF: läuft auch gedrosselt)
@@ -83,7 +84,14 @@ export function openBossFight(expUid) {
 
   function handle(ev) {
     switch (ev.type) {
-      case 'hit': floatText(`−${Math.round(ev.dmg)}`, 'dmg'); bump(portrait, 'hit'); break;
+      case 'hit': floatText(`${ev.shield ? '🛡️ ' : ''}−${Math.round(ev.dmg)}`, ev.shield ? 'dmg blocked' : 'dmg'); bump(portrait, 'hit'); break;
+      case 'feint': floatText('🎭 Finte!', 'warn'); break;
+      case 'stunned': floatText('📢 Gelähmt!', 'warn', 30); bump(root, 'shake'); break;
+      case 'stunHit': floatText('Gelähmt …', 'warn', 30); break;
+      case 'dot': floatText(ev.text, 'warn', 30); break;
+      case 'channel': play('alarmShort'); bump(portrait, 'windup'); break;
+      case 'interrupt': floatText('✋ Unterbrochen!', 'ok'); play('whoosh'); break;
+      case 'shieldBreak': floatText('💥 Panzer gebrochen!', 'ok'); flash('flash-gold'); break;
       case 'special': floatText(`💥 −${Math.round(ev.dmg)}`, 'dmg big'); bump(portrait, 'hit-big'); flash('flash-gold'); break;
       case 'telegraph': play('alarmShort'); bump(portrait, 'windup'); break;
       case 'dodged': floatText('Ausgewichen!', 'ok'); play('whoosh'); break;
@@ -107,6 +115,7 @@ export function openBossFight(expUid) {
     gauge.firstChild.style.width = `${f.gauge}%`;
     btnSpecial.classList.toggle('ready', f.gauge >= 100);
     btnAtk.classList.toggle('cooling', f.t < f.strikeReady);
+    btnAtk.classList.toggle('stunned', stunned(f));
     btnPotion.lastChild.textContent = `Trank (${f.potions - f.potionsUsed})`;
     btnPotion.disabled = f.potions - f.potionsUsed <= 0;
     for (const x of partyEls) {
@@ -114,18 +123,29 @@ export function openBossFight(expUid) {
       x.bar.firstChild.style.width = `${Math.max(0, p.hp / p.maxHp) * 100}%`;
       x.bar.classList.toggle('low', p.hp / p.maxHp < 0.35);
       x.el.classList.toggle('down', p.hp <= 0);
+      x.el.classList.toggle('dot', !!p.dot);
     }
     const tg = f.telegraph;
-    tele.classList.toggle('hidden', !tg);
+    const ch = f.channel;
+    tele.classList.toggle('hidden', !tg && !ch);
+    tele.classList.toggle('channel', !tg && !!ch);
     if (tg) {
       const left = tg.hitAt - f.t;
-      const inWindow = left <= CONFIG.boss.dodgeWindow;
-      tele.firstChild.textContent = `⚠️ ${tg.name}${tg.area ? ' (trifft alle)' : ''}`;
-      tele.lastChild.firstChild.style.width = `${(left / CONFIG.boss.warning) * 100}%`;
-      tele.classList.toggle('now', inWindow && !tg.tried);
+      const inWindow = left <= tg.window;
+      const extra = tg.area ? ' (trifft alle)' : tg.kind === 'charge' ? ' (doppelter Schaden!)' : tg.roar ? ' (lähmt)' : tg.dot ? ' (Gift/Brand)' : '';
+      tele.firstChild.textContent = `⚠️ ${tg.name}${extra}`;
+      tele.lastChild.firstChild.style.width = `${Math.max(0, left / tg.warn) * 100}%`;
+      tele.classList.toggle('now', inWindow && !tg.tried && !tg.feint);
       tele.classList.toggle('done', tg.tried);
-      btnDodge.classList.toggle('now', inWindow && !tg.tried);
-    } else btnDodge.classList.remove('now');
+      btnDodge.classList.toggle('now', inWindow && !tg.tried && !tg.feint);
+    } else {
+      btnDodge.classList.remove('now');
+      if (ch) {
+        tele.classList.remove('now', 'done');
+        tele.firstChild.textContent = ch.type === 'heal' ? `💚 Regeneriert sich – noch ${ch.need - ch.hits} Treffer zum Unterbrechen!` : '🛡️ Panzer – der Spezialangriff bricht ihn!';
+        tele.lastChild.firstChild.style.width = `${Math.max(0, (ch.until - f.t) / 4.5) * 100}%`;
+      }
+    }
   }
 
   function showResult() {
