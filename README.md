@@ -103,6 +103,8 @@ Hinweis: Safari und die Home-Bildschirm-App speichern getrennt. Zum Umziehen gib
 - **Raum-Nachbarn:** Passende Räume Wand an Wand oder übereinander arbeiten +10 % schneller (z. B. Garküche + Kräutergarten, Mine + Schmiede, Quartiere + Taverne). 🤝 am Raum, Details in der Raumansicht.
 - **Bosskampf-Muster:** Jedes Monster hat eigene Angriffe – Doppelschlag, Sturmangriff (lange Warnung, doppelter Schaden), Finte (nicht zu früh ausweichen!), Brüllen (lähmt), Gift/Brand (Trank reinigt), Regeneration (schnell zuschlagen) und Panzer (Spezial bricht ihn).
 
+**2,5D-Tiefeneffekt:** Die Oberfläche besteht aus Ebenen (Himmel, verschneite Gipfel im Dunst, Bergkette, bewaldete Hügel, Vordergrund mit Tor). Beim Scrollen bleiben die hinteren Ebenen zurück, beim Wischen über den Himmel (bzw. mit der Maus) wandern sie unterschiedlich weit mit, und der Fels hinter den Räumen läuft langsamer als die Räume. Räume wirken durch Schatten wie in den Fels gehauen. Im ⚙️ Menü: „Tiefeneffekt“ an/aus und „Neigen bewegt das Bild“ (fragt einmal nach Zugriff auf die Bewegungssensoren). Bei „Animationen aus“ steht alles still.
+
 Das Dorf ist animiert: Der Himmel folgt der echten Tageszeit, Jäger werkeln in ihren Räumen, Erträge fliegen in die Leiste, Trupps laufen sichtbar durchs Tor. Große Pop-ups melden Überfälle, verteidigte Angriffe und erfolgreiche Jagden. Mit der iOS-Einstellung „Bewegung reduzieren“ werden die Animationen abgeschaltet.
 
 ## Erweitern
@@ -175,7 +177,8 @@ js/ui/portraits.js            Monster-Porträts als SVG (neues Monster ohne Port
 js/ui/roomart.js              Rauminnenräume als SVG, je Modul eine Szene (neuer Raum ohne Szene → Emoji)
 js/ui/figures.js              Jäger als SVG-Figuren (Aussehen aus Avatar, Ausrüstung, Kennung)
 js/ui/bossfight.js            Bosskampf-Bildschirm (Logik: js/systems/bossfight.js, Werte: CONFIG.boss)
-js/ui/settings.js             Geräte-Einstellungen (Ton, Animationen)
+js/ui/settings.js             Geräte-Einstellungen (Ton, Animationen, Tiefeneffekt, Neigen)
+js/ui/parallax.js             2,5D-Tiefeneffekt der Oberfläche (Ebenen-Grafik in js/ui/village.js)
 tests/sim.test.js             Logiktests
 tools/balance.js              Balancing-Simulation (Test-Spieler über 30 Tage): node tools/balance.js
 tools/make-icons.js           erzeugt die App-Icons

@@ -134,6 +134,15 @@ Stand: 2026-12-03
 - Nicht geprüft: Belagerung und Bosskampf auf dem echten iPhone (Tipp-Timing); Langzeit-Balance der Tiefe über Wochen
 - 3D-Hintergrund: nur als Frage beantwortet, nicht gebaut (Vorschlag: 2,5D-Parallaxe statt echtem 3D)
 
+## v0.17 2,5D-Tiefeneffekt (2026-12-09)
+- Upload-Problem v0.16 gelöst: Inhalt von js/ war im Repo-Hauptverzeichnis gelandet (Web-Upload > 100 Dateien gesplittet) → Nutzer hat js/ in zwei Teilen innerhalb des Ordners neu hochgeladen; Reste im Hauptverzeichnis sind harmlos
+- Oberfläche in Ebenen: Himmel (Sonne, Sterne, Wolken, Vögel), ferne Gipfel mit Schnee + Dunst, Bergkette, Hügel mit Wald, fester Vordergrund (Boden, Torbogen, Fackeln, Deko, Läufer); Farben je Tageszeit
+- Bewegung (js/ui/parallax.js, nur CSS-Variablen): Scrollen (Ebenen bleiben 16–55 px zurück), Wischen/Maus (bis 16 px seitlich, federt zurück), optional Neigen (DeviceOrientation, iOS-Erlaubnis per Tipp im Menü); Fels hinter den Räumen läuft mit 65 %
+- Räume: Deckenschatten, dunkle Seitenwände, helle Bodenkante, Figuren mit Schatten
+- Einstellungen: „Tiefeneffekt“ (Standard an), „Neigen bewegt das Bild“ (Standard aus); „Animationen aus“ schaltet alles ab
+- Entscheidung: kein echtes 3D (Akku/Leistung, Stilbruch), stattdessen 2,5D-Parallaxe
+- Im Browser (393×852) geprüft: Verschiebungen gestaffelt, Scroll-Parallaxe, Schalter, keine Konsolenfehler. Nicht geprüft: Neigen auf echtem iPhone (Desktop hat keinen Sensor), Flüssigkeit auf dem Gerät
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)
