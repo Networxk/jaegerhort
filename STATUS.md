@@ -162,6 +162,13 @@ Stand: 2026-12-03
 - Im Browser geprüft: Abgrund-Schmiede, ausgewürfelte Ebene, Verschmelzen, Zerlegen, Karte; keine Konsolenfehler
 - Offen: Rückmeldung zum Tiefeneffekt auf dem iPhone (Nachricht „handy“ wurde unterbrochen)
 
+## v0.20 Bestien-Ausrüstung (2026-12-09)
+- Tiefeneffekt auf dem iPhone bestätigt (funktioniert seit v0.18)
+- Ultimative Alpha-Ausrüstung: Bestienfänger (⚔️ 215, alle Werte +2–4) und Bestienhaut (🛡️ 150), je 8 Alpha-Klauen, 2 Bestienherzen, 2 Sternenstahl, 2 Leerenherzen, 30 Tiefenkristalle; Set „alpha“ zusätzlich +20 % Angriff/Schutz; Verbessern ab +4 mit Alpha-Klauen, ab +8 zusätzlich ein Bestienherz
+- Wandernde Bestie lässt fallen: 1 Alpha-Klaue (ab Monsterstufe 9: 2), Bestienherz 20 % (ab Stufe 9: 30 %, Wertung S im Bosskampf +15 %)
+- Aufwand: mindestens ~8 Bestien je Teil (Bestien kommen alle 16–30 h) → etwa 1–2 Wochen pro Teil, plus Tiefe ab Ebene 20
+- 72 Logiktests bestehen (3 Läufe); im Browser Jagd-Reiter, Bestien-Schmiede und Ausrüstungsansicht geprüft; Version 0.20
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)

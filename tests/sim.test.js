@@ -75,6 +75,10 @@ import { NEIGHBORS } from '../js/data/neighbors.js';
 import { cycleDuration } from '../js/systems/production.js';
 import { RESEARCH } from '../js/data/research.js';
 import { researchMax, researchDuration, researchStatus } from '../js/systems/research.js';
+import { makeFloor, floorFoe } from '../js/systems/depth.js';
+import { salvagePreview, salvageGear } from '../js/systems/gear.js';
+import { mergeCompanions, mergeCandidates, companionBonus, companionMaxLevel } from '../js/systems/companions.js';
+import { cycleOutput } from '../js/systems/production.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -1222,6 +1226,129 @@ test('Spielstand v9 und neue Erfolge', () => {
   simulate(m, 30);
   for (const a of ACHIEVEMENTS) assert.ok(ACHIEVEMENT_TYPES[a.type] || QUEST_TYPES[a.type], `Erfolg ${a.id}: Typ ${a.type}`);
   checkAchievements(m);
+});
+
+// ── v0.19: Zufalls-Tiefe, Abgrund-Ausrüstung, Magmawyrm, Verschmelzen, Zerlegen, Erz ──
+test('Tiefe: Ebenen werden ausgewürfelt (Arten, Elite, Monster)', () => {
+  const s = strongVillage(30);
+  const types = new Set(); const monsters = new Set(); let elites = 0;
+  for (let i = 0; i < 400; i++) {
+    const fl = makeFloor(s, 6 + (i % 13));
+    types.add(fl.type); monsters.add(fl.monsterId);
+    if (fl.type === 'elite') { elites++; assert.ok(fl.affixes.length >= 1); }
+    const foe = floorFoe(s, fl);
+    if (['treasure', 'spring', 'trap'].includes(fl.type)) assert.equal(foe, null);
+    else assert.ok(foe.hp > 0 && foe.atk > 0 && foe.drops?.length, fl.type);
+  }
+  for (const t of ['fight', 'elite', 'horde', 'treasure', 'spring', 'trap']) assert.ok(types.has(t), `Art ${t} kommt vor`);
+  assert.ok(monsters.size >= 4, `verschiedene Monster: ${monsters.size}`);
+  assert.equal(makeFloor(s, 10).type, 'boss', 'Wächter auf jeder 5. Ebene');
+  assert.ok(elites > 20);
+});
+
+test('Tiefe: tiefe Läufe bringen seltene Funde für die Abgrund-Ausrüstung', () => {
+  const s = strongVillage(50);
+  for (const x of s.hunters) { for (const k of Object.keys(x.stats)) x.stats[k] = 10; x.hp = maxHp(s, x); }
+  for (const x of s.hunters.slice(0, 4)) { const w = addGear(s, 'urzeitaxt'); w.plus = 10; const a = addGear(s, 'herrscherruestung'); a.plus = 10; equip(s, x.uid, w.uid); equip(s, x.uid, a.uid); x.hp = maxHp(s, x); }
+  s.depth.best = 15;
+  const st = startDepth(s, s.hunters.slice(0, 4).map((x) => x.uid), 0, 16);
+  assert.ok(st.ok, st.reason);
+  catchUp(s, s.time + 8 * 3600e3);
+  if (s.depth.run) recallDepth(s);
+  const rep = s.depth.lastReport;
+  const rare = (s.inventory.mats.abgrundsplitter || 0) + (s.inventory.mats.leerenherz || 0) + (s.inventory.mats.sternenstahl || 0);
+  assert.ok(rep.cleared >= 1, `Ebenen ${rep.cleared}`);
+  if (rep.cleared >= 5) assert.ok(rare > 0, `seltene Funde nach ${rep.cleared} Ebenen: ${rare}`);
+  for (const id of ['abgrundklinge', 'abgrundpanzer']) {
+    assert.ok(GEAR[id].ultimate && gearSet(id) === 'abgrund');
+    for (const m of Object.keys(GEAR[id].recipe.mats)) assert.ok(MATERIALS[m], `${id}: ${m}`);
+    assert.ok(GEAR[id].recipe.mats.abgrundsplitter >= 10, 'Rezept wird nicht vom Grind-Faktor verändert, braucht aber viel');
+  }
+  assert.ok(GEAR.abgrundklinge.atk > GEAR.urzeitaxt.atk && GEAR.abgrundpanzer.def > GEAR.herrscherruestung.def, 'stärkste Ausrüstung');
+  const g = addGear(s, 'abgrundklinge'); g.plus = 3;
+  assert.equal(upgradeCost(g, s).mats.abgrundsplitter, 2, 'Abgrund-Verbessern braucht Splitter');
+});
+
+test('Magmawyrm: Feuer-Monster mit vollem Feuer-Set', () => {
+  const m = MONSTERS.magmawyrm;
+  assert.equal(m.element, 'feuer');
+  assert.ok(m.tier > MONSTERS.urherrscher.tier && regionOfMonster('magmawyrm'));
+  assert.equal(GEAR.magmaklinge.element, 'feuer');
+  assert.equal(GEAR.magmapanzer.element, 'feuer');
+  assert.equal(gearSet('magmaklinge'), 'magmawyrm');
+  assert.equal(gearSet('magmapanzer'), 'magmawyrm', 'vollständiges Set');
+  assert.ok(QUESTS.some((q) => q.target === 'magmawyrm') && movesFor(m, 'magmawyrm').length >= 4);
+  for (const d of m.drops) assert.ok(MATERIALS[d.item]);
+});
+
+test('Begleiter verschmelzen: Sterne machen stärker', () => {
+  const s = createNewGame(0);
+  const a = addCompanion(s, 'jagdhund'); const b = addCompanion(s, 'jagdhund'); const c = addCompanion(s, 'eule');
+  a.level = 4; b.level = 9;
+  const h = s.hunters[0];
+  assignCompanion(s, a.uid, h);
+  const atk0 = companionBonus(s, h, 'atk');
+  assert.equal(mergeCompanions(s, a.uid, c.uid).ok, false, 'nur gleiche Art');
+  assert.deepEqual(mergeCandidates(s, a.uid).map((x) => x.uid), [b.uid]);
+  assert.ok(mergeCompanions(s, a.uid, b.uid).ok);
+  assert.equal(a.stars, 1);
+  assert.equal(a.level, 9, 'höhere Stufe bleibt');
+  assert.ok(!s.companions.includes(b), 'zweites Tier geht auf');
+  assert.ok(companionBonus(s, h, 'atk') > atk0 * 1.5, 'deutlich stärker');
+  assert.equal(companionMaxLevel(a), CONFIG.companions.maxLevel + CONFIG.companions.levelsPerStar);
+  const d = addCompanion(s, 'jagdhund');
+  assert.equal(mergeCompanions(s, a.uid, d.uid).ok, false, 'gleich viele Sterne nötig');
+});
+
+test('Zerlegen: Materialien aus Rezept und Verbesserungen zurück', () => {
+  const s = createNewGame(0);
+  const g = addGear(s, 'hauerschwert'); g.plus = 3;
+  const p = salvagePreview(s, g);
+  const recipe = GEAR.hauerschwert.recipe.mats.keiler_hauer;
+  assert.ok(p.mats.keiler_hauer > Math.floor(recipe * 0.5), 'mehr als nur das Rezept (Verbesserungen zählen mit)');
+  const ore = s.resources.ore;
+  assert.ok(salvageGear(s, g.uid).ok);
+  assert.ok(!s.inventory.gear.includes(g));
+  assert.equal(s.inventory.mats.keiler_hauer, p.mats.keiler_hauer);
+  assert.ok(s.resources.ore > ore);
+  const w = addGear(s, 'hauerschwert'); equip(s, s.hunters[0].uid, w.uid);
+  assert.equal(salvageGear(s, w.uid).ok, false, 'angelegte Teile nicht');
+});
+
+test('Erzmine: Late-Game-Ertrag deutlich höher', () => {
+  const room = { type: 'mine', width: 3, level: 4 };
+  assert.ok(cycleOutput(room).ore >= 100, `Größe 3, Stufe 4: ${cycleOutput(room).ore} Erz`);
+  assert.ok(cycleOutput({ type: 'mine', width: 3, level: 5 }).ore > cycleOutput(room).ore);
+});
+
+test('Bestien-Ausrüstung: stärkste im Spiel, Teile nur von der Wandernden Bestie', () => {
+  const others = Object.entries(GEAR).filter(([, g]) => g.set !== 'alpha');
+  assert.ok(GEAR.alphaklinge.atk > Math.max(...others.map(([, g]) => g.atk || 0)) * 1.2, 'deutlich stärkste Waffe');
+  assert.ok(GEAR.alphapanzer.def > Math.max(...others.map(([, g]) => g.def || 0)) * 1.2, 'deutlich stärkste Rüstung');
+  assert.equal(gearSet('alphaklinge'), 'alpha');
+  for (const m of Object.keys(GEAR.alphaklinge.recipe.mats)) assert.ok(MATERIALS[m], m);
+  assert.ok(!Object.values(MONSTERS).some((m) => m.drops.some((d) => ['alphaklaue', 'bestienherz'].includes(d.item))), 'kein normales Monster lässt sie fallen');
+  // Beute der Bestie
+  const s = strongVillage(30);
+  s.stats.hunts.dornenhauer = 5; s.stats.hunts.schnappechse = 5;
+  let hearts = 0; let claws = 0;
+  for (let i = 0; i < 60; i++) {
+    spawnAlpha(s, 'schnappechse');
+    for (const x of s.hunters) { x.hp = maxHp(s, x); x.down = false; }
+    const st = startHunt(s, 'schnappechse', s.hunters.slice(0, 3).map((x) => x.uid), 0, 'alpha');
+    const rep = resolveHunt(s, st.exp, winFor(st.exp));
+    claws += rep.loot.alphaklaue || 0; hearts += rep.loot.bestienherz || 0;
+  }
+  assert.equal(claws, 60 * CONFIG.alpha.claws);
+  assert.ok(hearts > 2 && hearts < 30, `Bestienherzen aus 60 Bestien: ${hearts}`);
+  // Set-Bonus größer als bei normalen Sets
+  const h = s.hunters[0];
+  const w = addGear(s, 'alphaklinge'); const a = addGear(s, 'alphapanzer');
+  equip(s, h.uid, w.uid); equip(s, h.uid, a.uid);
+  assert.ok(setBonus(s, h, 'atk') > CONFIG.gearSets.atk, 'Bestien-Set gibt extra Angriff');
+  const g = addGear(s, 'alphaklinge'); g.plus = 7;
+  const c = upgradeCost(g, s);
+  assert.ok(c.mats.alphaklaue >= 3 && c.mats.bestienherz === 1, '+8 braucht Klauen und ein Herz');
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);
