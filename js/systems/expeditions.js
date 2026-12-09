@@ -272,6 +272,16 @@ export function resolveHunt(state, exp, override = null) {
       report.chest = m.tier >= 5 ? 'aeltesten' : 'jagd';
       addChest(state, report.chest, 1);
       report.alpha = true;
+      // Teile für die ultimative Alpha-Ausrüstung
+      const A = CONFIG.alpha;
+      const high = m.tier >= A.highTier;
+      const claws = high ? A.clawsHighTier : A.claws;
+      addMat(state, 'alphaklaue', claws);
+      report.loot.alphaklaue = (report.loot.alphaklaue || 0) + claws;
+      if (Math.random() < (high ? A.heartChanceHigh : A.heartChance) + (override?.grade === 'S' ? A.heartBossS : 0)) {
+        addMat(state, 'bestienherz', 1);
+        report.loot.bestienherz = 1;
+      }
     } else if (isMaster) {
       state.stats.masterHunts ||= {};
       state.stats.masterHunts[exp.monsterId] = (state.stats.masterHunts[exp.monsterId] || 0) + 1;

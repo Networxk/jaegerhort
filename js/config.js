@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   gameTitle: 'Jägerhort',
-  version: '0.19',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
+  version: '0.20',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
   saveKey: 'jaegerhort-save',
   saveVersion: 9,
   autosaveSec: 10,
@@ -171,6 +171,9 @@ export const CONFIG = {
   alpha: {
     gapHours: [16, 30], stayHours: 10, minTier: 2,
     hp: 1.5, atk: 1.2, def: 1.15, time: 1.2, coins: 2, xp: 1.6, extraRolls: 4,
+    // Beute für die ultimative Alpha-Ausrüstung: je Erlegung Alpha-Klauen, mit Glück ein Bestienherz
+    claws: 1, clawsHighTier: 2, highTier: 9,          // ab Monsterstufe 9 zwei Klauen
+    heartChance: 0.2, heartChanceHigh: 0.3, heartBossS: 0.15, // Bestienherz; Wertung S im Bosskampf erhöht die Chance
   },
 
   // Bestiarium: Wissen je Monster aus Erlegungen; je Stufe Bonus auf EP und Extrabeute gegen dieses Monster

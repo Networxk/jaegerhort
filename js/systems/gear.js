@@ -42,6 +42,8 @@ export function upgradeCost(g, state = null, { ignoreMax = false } = {}) {
   if (rare) mats[rare] = (mats[rare] || 0) + Math.max(1, target - 2);
   // Abgrund-Ausrüstung: ab +4 Abgrundsplitter statt Monster-Seltenem
   if (GEAR[g.id].set === 'abgrund' && target >= U().rareFrom) mats.abgrundsplitter = target - 2;
+  // Alpha-Ausrüstung: ab +4 Alpha-Klauen, ab +8 zusätzlich ein Bestienherz
+  if (GEAR[g.id].set === 'alpha' && target >= U().rareFrom) { mats.alphaklaue = Math.ceil((target - 2) / 2); if (target >= 8) mats.bestienherz = 1; }
   // Über +5 zusätzlich Tiefenkristalle aus der Grollenden Tiefe
   if (target > 5) mats.tiefenkristall = (target - 5) * G.crystalsPerLevel;
   return { cost, mats, forgeLevel: U().forgeLevel[target - 1] ?? 3, target };
@@ -64,10 +66,16 @@ export function activeSet(state, h) {
   return sw && sw === gearSet(a.id) ? sw : null;
 }
 
-export const setBonus = (state, h, key) => (activeSet(state, h) ? CONFIG.gearSets[key] || 0 : 0);
+export function setBonus(state, h, key) {
+  const set = activeSet(state, h);
+  return set ? (CONFIG.gearSets[key] || 0) + (SPECIAL_SETS[set]?.extra?.[key] || 0) : 0;
+}
 
-// Anzeige eines Sets: Monster-Set oder festes Set.
-export const SPECIAL_SETS = { abgrund: { name: 'Abgrund', icon: '🕳️', note: '+20 % Schaden in der Grollenden Tiefe' } };
+// Anzeige eines Sets: Monster-Set oder festes Set. extra = zusätzliche Set-Boni.
+export const SPECIAL_SETS = {
+  abgrund: { name: 'Abgrund', icon: '🕳️', note: '+20 % Schaden in der Grollenden Tiefe' },
+  alpha: { name: 'Bestien', icon: '🐾', note: 'zusätzlich +20 % Angriff und Schutz', extra: { atk: 0.2, def: 0.2 } },
+};
 export function setLabel(set) {
   if (SPECIAL_SETS[set]) return { name: SPECIAL_SETS[set].name, icon: SPECIAL_SETS[set].icon, vs: SPECIAL_SETS[set].note };
   const m = MONSTERS[set];

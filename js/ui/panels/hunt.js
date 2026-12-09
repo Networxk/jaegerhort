@@ -2,7 +2,7 @@
 import { game } from '../../game.js';
 import { CONFIG } from '../../config.js';
 import { MONSTERS } from '../../data/monsters.js';
-import { MATERIALS } from '../../data/items.js';
+import { MATERIALS, GEAR } from '../../data/items.js';
 import { CHESTS } from '../../data/chests.js';
 import { getHunter } from '../../core/state.js';
 import { monsterList, isUnlocked, huntPreview, huntStatus, startHunt, monsterStats, vetUnlocked, vetKills, repeatHuntPlan, repeatHunt, huntPartyMax, masterUnlocked } from '../../systems/expeditions.js';
@@ -111,17 +111,41 @@ export function monsterPlanView(id, veteran = null) {
 
 // Wandernde Bestie: Karte oben im Jagd-Reiter, solange sie da ist.
 function alphaCard(s) {
-  if (!alphaActive(s)) return null;
+  const forge = beastForge(s);
+  if (!alphaActive(s)) return forge;
   const id = s.alpha.monsterId;
   const m = monsterStats(id, 'alpha');
   const hunting = s.expeditions.some((e) => e.veteran === 'alpha');
-  return h('div', { class: 'card alpha-card' },
-    h('div', { class: 'row' },
-      h('span', { class: 'big-icon' }, m.icon),
-      h('div', { class: 'grow' }, h('b', {}, `🐾 ${m.name} gesichtet!`),
-        h('div', { class: 'small' }, `Wandernde Bestie · ❤️ ${m.hp} · ⚔️ ${m.atk} · viel Beute und eine Kiste`)),
-      h('div', { class: 'center small' }, h('div', { class: 'muted' }, 'zieht weiter in'), h('b', { dataset: { countdown: s.alpha.endsAt } }, ''))),
-    h('div', { class: 'btn-row' }, btn(hunting ? '🏹 Ein Trupp jagt sie gerade' : '🏹 Jagd planen', () => pushView(monsterPlanView(id, 'alpha')), { disabled: hunting })));
+  const A = CONFIG.alpha;
+  const high = m.tier >= A.highTier;
+  return h('div', {},
+    h('div', { class: 'card alpha-card' },
+      h('div', { class: 'row' },
+        h('span', { class: 'big-icon' }, m.icon),
+        h('div', { class: 'grow' }, h('b', {}, `🐾 ${m.name} gesichtet!`),
+          h('div', { class: 'small' }, `Wandernde Bestie · ❤️ ${m.hp} · ⚔️ ${m.atk} · viel Beute und eine Kiste`)),
+        h('div', { class: 'center small' }, h('div', { class: 'muted' }, 'zieht weiter in'), h('b', { dataset: { countdown: s.alpha.endsAt } }, ''))),
+      h('div', { class: 'small', style: { marginTop: '6px' } },
+        `Beute: ${high ? A.clawsHighTier : A.claws}× 🐾 Alpha-Klaue, ${Math.round((high ? A.heartChanceHigh : A.heartChance) * 100)} % Chance auf ❤️‍🔥 Bestienherz (+${Math.round(A.heartBossS * 100)} % bei Wertung S im Bosskampf)`),
+      h('div', { class: 'btn-row' }, btn(hunting ? '🏹 Ein Trupp jagt sie gerade' : '🏹 Jagd planen', () => pushView(monsterPlanView(id, 'alpha')), { disabled: hunting }))),
+    forge);
+}
+
+// Fortschritt zur ultimativen Bestien-Ausrüstung (nur sichtbar, wenn man schon Bestien gesehen/erlegt hat)
+function beastForge(s) {
+  const have = (id) => s.inventory.mats[id] || 0;
+  if (!alphaActive(s) && !(s.stats.alphaKills > 0) && !have('alphaklaue')) return null;
+  return h('div', { class: 'card beast-forge' },
+    h('b', {}, '✦ Bestien-Schmiede – die stärkste Ausrüstung'),
+    h('div', { class: 'small muted' }, `Wandernde Bestien erscheinen nur etwa einmal am Tag. Aus ihren Klauen und Herzen – plus Funden der Grollenden Tiefe – entstehen Bestienfänger (⚔️ ${GEAR.alphaklinge.atk}) und Bestienhaut (🛡️ ${GEAR.alphapanzer.def}). Zusammen getragen: Bestien-Set mit zusätzlich +20 % Angriff und Schutz.`),
+    ['alphaklinge', 'alphapanzer'].map((gid) => {
+      const r = GEAR[gid].recipe.mats;
+      const ok = Object.entries(r).every(([mid, n]) => have(mid) >= n);
+      return h('div', { class: `small ${ok ? 'good-text' : ''}`, style: { marginTop: '4px' } },
+        `${GEAR[gid].icon} ${GEAR[gid].name}: `, Object.entries(r).map(([mid, n]) => `${MATERIALS[mid].icon} ${Math.min(have(mid), n)}/${n}`).join(' · '),
+        ok ? ' → in der Schmiede herstellbar!' : '');
+    }),
+    h('div', { class: 'tiny muted', style: { marginTop: '4px' } }, `Bisher ${s.stats.alphaKills || 0} Bestien erlegt.`));
 }
 
 // Trupps: gespeicherte Jagdtrupps, einzeln, alle zusammen oder automatisch losschicken.

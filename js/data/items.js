@@ -49,6 +49,9 @@ export const MATERIALS = {
   abgrundsplitter: { name: 'Abgrundsplitter',   icon: '🟣', rarity: 3, value: 400, special: true },  // Abgrund-Ausrüstung
   leerenherz:      { name: 'Leerenherz',        icon: '🖤', rarity: 3, value: 1500, special: true },
   sternenstahl:    { name: 'Sternenstahl',      icon: '✴️', rarity: 3, value: 2000, special: true },
+  // Von der Wandernden Bestie (Alpha) – nur dort zu bekommen
+  alphaklaue:      { name: 'Alpha-Klaue',       icon: '🐾', rarity: 3, value: 2500, special: true },
+  bestienherz:     { name: 'Bestienherz',       icon: '❤️‍🔥', rarity: 3, value: 6000, special: true },
 };
 
 export const GEAR = {
@@ -192,6 +195,19 @@ Object.assign(GEAR, {
   abgrundpanzer: {
     name: 'Abgrundpanzer', icon: '🛡️', slot: 'armor', def: 118, bonus: { END: 4, STR: 2, DEX: 2 }, set: 'abgrund', ultimate: true,
     recipe: { cost: { coins: 24000, ore: 1500 }, mats: { tiefenkristall: 40, abgrundsplitter: 12, leerenherz: 3, sternenstahl: 2, urflamme: 1 }, craftSec: 1800, forgeLevel: 3 },
+  },
+});
+
+// Ultimative Alpha-Ausrüstung: die stärkste im Spiel. Braucht Teile vieler Wandernder Bestien
+// (erscheinen nur etwa einmal am Tag) und Funde aus der Grollenden Tiefe. Eigenes Set „alpha“.
+Object.assign(GEAR, {
+  alphaklinge: {
+    name: 'Bestienfänger', icon: '🗡️', slot: 'weapon', atk: 215, bonus: { STR: 4, DEX: 4, END: 4, INT: 2, CHA: 2 }, set: 'alpha', ultimate: true,
+    recipe: { cost: { coins: 40000, ore: 2500 }, mats: { alphaklaue: 8, bestienherz: 2, sternenstahl: 2, leerenherz: 2, tiefenkristall: 30 }, craftSec: 2700, forgeLevel: 3 },
+  },
+  alphapanzer: {
+    name: 'Bestienhaut', icon: '🛡️', slot: 'armor', def: 150, bonus: { END: 5, STR: 3, DEX: 3, INT: 2, CHA: 2 }, set: 'alpha', ultimate: true,
+    recipe: { cost: { coins: 38000, ore: 2500 }, mats: { alphaklaue: 8, bestienherz: 2, sternenstahl: 2, leerenherz: 2, tiefenkristall: 30 }, craftSec: 2700, forgeLevel: 3 },
   },
 });
 
