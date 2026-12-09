@@ -1,9 +1,9 @@
 // Ausrüstungsteil im Detail: Werte, Verbessern (+1 … +5), Verkaufen.
 import { game } from '../../game.js';
 import { CONFIG } from '../../config.js';
-import { GEAR, SLOT_NAMES } from '../../data/items.js';
+import { GEAR, SLOT_NAMES, MATERIALS } from '../../data/items.js';
 import { equippedBy, gearValue, sellGear } from '../../systems/inventory.js';
-import { upgradeCost, upgradeGearStatus, upgradeGear, gearAtk, gearDef, gearName, gearPlus, bestForgeLevel, maxPlusFor, gearSet } from '../../systems/gear.js';
+import { upgradeCost, upgradeGearStatus, upgradeGear, gearAtk, gearDef, gearName, gearPlus, bestForgeLevel, maxPlusFor, gearSet, setLabel, salvagePreview, salvageGear } from '../../systems/gear.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { h, btn, costView } from '../dom.js';
 import { popView, toast } from '../overlays.js';
@@ -37,7 +37,8 @@ export function gearView(uid) {
           icon,
           h('div', { class: `gear-stars ${maxPlusFor(s) > 5 ? 'ten' : ''}` }, stars(plus, maxPlusFor(s))),
           h('div', { class: 'center small muted' }, `${SLOT_NAMES[def.slot]} · ${gearStatsText(g)}`),
-          set && h('div', { class: 'center', style: { marginTop: '6px' } }, h('span', { class: 'tag set-tag' }, `${MONSTERS[set].icon} ${MONSTERS[set].name}-Set`)),
+          set && h('div', { class: 'center', style: { marginTop: '6px' } }, h('span', { class: 'tag set-tag' }, `${setLabel(set).icon} ${setLabel(set).name}-Set`)),
+          def.ultimate && h('div', { class: 'center', style: { marginTop: '4px' } }, h('span', { class: 'tag ultimate-tag' }, '✦ Ultimative Ausrüstung')),
           owner && h('div', { class: 'center', style: { marginTop: '6px' } }, h('span', { class: 'tag good' }, `getragen von ${owner.avatar} ${owner.name}`))),
 
         h('div', { class: 'section-title' }, '🔨 Verbessern'),
@@ -61,16 +62,30 @@ export function gearView(uid) {
             }, { disabled: !status.ok })))
           : h('div', { class: 'card center' }, maxPlusFor(s) < 10 ? `✨ +${maxPlusFor(s)} erreicht – ab Jägerrang 6 geht es bis +10.` : '✨ Höchste Stufe erreicht – ein Meisterstück!'),
         set && h('div', { class: 'small muted', style: { margin: '6px 2px 0' } },
-          `Set-Bonus: Waffe und Rüstung aus ${MONSTERS[set].name}-Teilen zusammen tragen → +${Math.round(CONFIG.gearSets.atk * 100)} % Angriff, +${Math.round(CONFIG.gearSets.def * 100)} % Schutz und +${Math.round(CONFIG.gearSets.vsMonster * 100)} % Schaden gegen ${MONSTERS[set].name}.`),
+          `Set-Bonus: Waffe und Rüstung des ${setLabel(set).name}-Sets zusammen tragen → +${Math.round(CONFIG.gearSets.atk * 100)} % Angriff, +${Math.round(CONFIG.gearSets.def * 100)} % Schutz und ${setLabel(set).vs}.`),
 
         h('div', { class: 'small muted', style: { margin: '6px 2px 0' } },
           `Jede Stufe bringt +${Math.round(CONFIG.gearUpgrade.statPerPlus * 100)} % ${isWeapon ? 'Angriff' : 'Schutz'}. Ab +${CONFIG.gearUpgrade.rareFrom} braucht es seltene Materialien, über +5 zusätzlich 🔹 Tiefenkristalle aus der Grollenden Tiefe.`),
 
-        !owner && h('div', { class: 'btn-row', style: { marginTop: '14px' } }, btn(`Verkaufen (${gearValue(g.id, plus)} 🪙)`, () => {
-          if (!confirm(`${gearName(g)} für ${gearValue(g.id, plus)} Münzen verkaufen?`)) return;
-          const r = sellGear(s, uid);
-          if (r.ok) popView(); else toast(r.reason, 'warn');
-        }, { cls: 'secondary' })));
+        (() => {
+          const p = salvagePreview(s, g);
+          const list = Object.entries(p.mats).map(([id, n]) => `${n}× ${MATERIALS[id].icon} ${MATERIALS[id].name}`);
+          return h('div', { class: 'card salvage-card', style: { marginTop: '14px' } },
+            h('b', {}, '♻️ Zerlegen'),
+            h('div', { class: 'small muted' }, `Bringt etwa die Hälfte der Materialien zurück – auch aus den Verbesserungen: ${list.length ? list.join(', ') : 'keine Materialien'}, +${p.ore} Erz.`),
+            owner ? h('div', { class: 'small muted', style: { marginTop: '4px' } }, `Zum Zerlegen oder Verkaufen erst bei ${owner.name} ablegen.`)
+              : h('div', { class: 'btn-row' },
+                btn('♻️ Zerlegen', () => {
+                  if (!confirm(`${gearName(g)} zerlegen? Das Teil ist danach weg.`)) return;
+                  const r = salvageGear(s, uid);
+                  if (r.ok) popView(); else toast(r.reason, 'warn');
+                }, { cls: 'secondary' }),
+                btn(`Verkaufen (${gearValue(g.id, plus)} 🪙)`, () => {
+                  if (!confirm(`${gearName(g)} für ${gearValue(g.id, plus)} Münzen verkaufen?`)) return;
+                  const r = sellGear(s, uid);
+                  if (r.ok) popView(); else toast(r.reason, 'warn');
+                }, { cls: 'secondary' })));
+        })());
     },
   };
 }

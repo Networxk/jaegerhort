@@ -5,7 +5,7 @@ import { COMPANIONS } from '../../data/companions.js';
 import { getHunter } from '../../core/state.js';
 import {
   getCompanion, companionOf, assignCompanion, unassignCompanion, releaseCompanion,
-  bonusLines, companionXpToNext,
+  bonusLines, companionXpToNext, companionMaxLevel, mergeCandidates, mergeCompanions,
 } from '../../systems/companions.js';
 import { attackPower } from '../../systems/hunters.js';
 import { h, btn, bar } from '../dom.js';
@@ -23,8 +23,8 @@ function companionRow(s, c, { onClick, selected } = {}) {
   return h('button', { class: `list-item ${selected ? 'selected' : ''}`, onClick },
     h('div', { class: 'avatar pet-avatar' }, d.icon),
     h('div', { class: 'grow' },
-      h('div', { class: 'row' }, h('b', { class: 'ellipsis' }, c.name), h('span', { class: 'muted small' }, `${d.name} · Stf. ${c.level}`)),
-      h('div', { class: 'small muted ellipsis' }, bonusLines(c.id, c.level).join(' · '))),
+      h('div', { class: 'row' }, h('b', { class: 'ellipsis' }, c.name), c.stars > 0 && h('span', { class: 'pet-stars' }, '★'.repeat(c.stars)), h('span', { class: 'muted small' }, `${d.name} · Stf. ${c.level}`)),
+      h('div', { class: 'small muted ellipsis' }, bonusLines(c.id, c.level, c.stars || 0).join(' · '))),
     h('span', { class: `tag ${owner ? 'good' : ''}` }, owner ? `${owner.avatar} ${owner.name}` : 'frei'));
 }
 
@@ -57,18 +57,32 @@ export function companionView(uid) {
       if (!c) return null;
       const d = COMPANIONS[c.id];
       const owner = ownerOf(s, c);
-      const max = c.level >= CONFIG.companions.maxLevel;
+      const stars = c.stars || 0;
+      const max = c.level >= companionMaxLevel(c);
+      const mates = mergeCandidates(s, uid);
       return h('div', {},
-        h('div', { class: 'card pet-hero' },
+        h('div', { class: `card pet-hero stars-${stars}` },
           h('div', { class: 'pet-big' }, d.icon),
-          h('div', { class: 'row' }, h('b', {}, d.name), h('span', { class: `tag rar-${d.rarity}` }, RARITY[d.rarity]), h('span', { class: 'tag' }, `Stufe ${c.level}`)),
+          h('div', { class: 'row' }, h('b', {}, d.name), stars > 0 && h('span', { class: 'pet-stars big' }, '★'.repeat(stars)), h('span', { class: `tag rar-${d.rarity}` }, RARITY[d.rarity]), h('span', { class: 'tag' }, `Stufe ${c.level}/${companionMaxLevel(c)}`)),
           h('p', { class: 'small', style: { margin: '6px 0' } }, d.desc),
-          max ? h('div', { class: 'small muted' }, 'Höchste Stufe erreicht')
+          max ? h('div', { class: 'small muted' }, stars < CONFIG.companions.maxStars ? 'Höchste Stufe – mit einem Verschmelzen geht es weiter.' : 'Höchste Stufe erreicht')
             : h('div', {}, h('div', { class: 'small muted' }, `Erfahrung ${Math.floor(c.xp)}/${companionXpToNext(c.level)} – wächst auf Jagden und Erkundungen`),
               bar(c.xp / companionXpToNext(c.level), 'xp'))),
         h('div', { class: 'card' }, h('b', {}, 'Boni'),
-          bonusLines(c.id, c.level).map((t) => h('div', { class: 'small', style: { marginTop: '4px' } }, t)),
-          !max && h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Nächste Stufe: ${bonusLines(c.id, c.level + 1).join(' · ')}`)),
+          bonusLines(c.id, c.level, stars).map((t) => h('div', { class: 'small', style: { marginTop: '4px' } }, t)),
+          !max && h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Nächste Stufe: ${bonusLines(c.id, c.level + 1, stars).join(' · ')}`)),
+        stars < CONFIG.companions.maxStars && h('div', { class: 'card merge-card' },
+          h('b', {}, `✨ Verschmelzen → ${'★'.repeat(stars + 1)}`),
+          h('div', { class: 'small muted' }, `Zwei ${d.name} mit gleich vielen Sternen werden zu einem: +${Math.round(CONFIG.companions.starBonus * 100)} % auf alle Boni je Stern und ${CONFIG.companions.levelsPerStar} Stufen mehr. Die höhere Stufe bleibt, das andere Tier geht dabei auf.`),
+          h('div', { class: 'small', style: { marginTop: '4px', color: 'var(--good)' } }, `Danach: ${bonusLines(c.id, c.level, stars + 1).join(' · ')}`),
+          mates.length
+            ? mates.map((m) => h('div', { class: 'row', style: { marginTop: '6px' } },
+              h('span', { class: 'grow small' }, `${d.icon} ${m.name} · Stf. ${m.level}${ownerOf(s, m) ? ` · bei ${ownerOf(s, m).name}` : ''}`),
+              btn('✨ Verschmelzen', (e) => {
+                if (!confirm(`${m.name} mit ${c.name} verschmelzen? ${m.name} geht dabei in ${c.name} auf.`)) return;
+                if (fail(mergeCompanions(s, uid, m.uid))) confetti(e.clientX, e.clientY, 30);
+              }, { cls: 'small' })))
+            : h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Du brauchst einen zweiten ${d.name}${stars ? ` mit ${'★'.repeat(stars)}` : ''}.`)),
         h('div', { class: 'section-title' }, 'Begleitet'),
         owner
           ? hunterRow(s, owner, { onClick: () => pushView(petHunterPicker(uid)), right: h('span', { class: 'muted small' }, 'Wechseln ›') })

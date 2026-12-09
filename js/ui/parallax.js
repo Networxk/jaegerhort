@@ -1,46 +1,59 @@
 // 2,5D-Tiefeneffekt: Die Ebenen der Dorf-Oberfläche (village.js) verschieben sich unterschiedlich stark.
 // Eingaben: Scrollen (hintere Ebenen bleiben zurück), Wischen/Ziehen über den Himmel, Maus (Desktop)
 // und optional das Neigen des iPhones. Auch der Fels hinter den Räumen scrollt langsamer.
-// Rein optisch: setzt nur CSS-Variablen (--px, --py, --scroll auf .surface, --rockY auf #village).
+// Rein optisch. Transformationen werden direkt je Ebene gesetzt (robuster in Safari als CSS-Variablen-Rechnungen).
 import { settings } from './settings.js';
 
-const S = { tx: 0, ty: 0, x: 0, y: 0, scroll: -1, raf: 0, surface: null, village: null, tilt: null, base: null };
+const AMP_X = 34;   // px seitlich bei voller Auslenkung (Ebene mit --k = 1); Ebenen sind 10 % je Seite breiter
+const AMP_Y = 10;   // px senkrecht beim Neigen/Wischen
+const S = { tx: 0, ty: 0, x: 0, y: 0, raf: 0, surface: null, village: null, layers: [], tilt: null, base: null, rock: null, lastKey: '' };
 const clamp = (v) => Math.max(-1, Math.min(1, v));
-const reduced = () => !settings.motion || !settings.depth || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const systemReduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => !settings.motion || !settings.depth || systemReduced();
+
+// Warum der Effekt gerade (nicht) läuft – für die Anzeige im Menü.
+export function parallaxStatus() {
+  if (!settings.depth) return 'aus';
+  if (!settings.motion) return 'aus, weil „Animationen“ aus sind';
+  if (systemReduced()) return 'aus, weil am iPhone „Bewegung reduzieren“ an ist (Einstellungen → Bedienungshilfen → Bewegung)';
+  return S.tilt ? 'aktiv · Neigen an' : 'aktiv';
+}
 
 function apply() {
-  const { surface, village } = S;
-  if (!surface) return;
-  surface.style.setProperty('--px', S.x.toFixed(4));
-  surface.style.setProperty('--py', S.y.toFixed(4));
-  const sc = reduced() ? 0 : Math.min(village.scrollTop, surface.offsetHeight + 40);
-  if (sc !== S.scroll) {
-    S.scroll = sc;
-    surface.style.setProperty('--scroll', sc.toFixed(1));
+  const { village } = S;
+  if (!S.surface) return;
+  const off = reduced();
+  const scroll = off ? 0 : Math.min(village.scrollTop, S.surface.offsetHeight + 40);
+  const x = off ? 0 : S.x;
+  const y = off ? 0 : S.y;
+  const key = `${scroll.toFixed(1)}|${x.toFixed(3)}|${y.toFixed(3)}`;
+  if (key !== S.lastKey) {
+    S.lastKey = key;
+    for (const l of S.layers) {
+      l.el.style.transform = `translate3d(${(x * l.k * AMP_X).toFixed(2)}px, ${(scroll * l.sy + y * l.k * AMP_Y).toFixed(2)}px, 0)`;
+    }
   }
-  // Der Fels-Hintergrund steht relativ zum Kasten still (background-attachment: scroll);
-  // mit 65 % mitschieben → er läuft langsamer als die Räume, wirkt also weiter hinten.
-  const rock = reduced() ? 0 : -village.scrollTop * 0.65; // ohne Tiefeneffekt: wie bisher stehender Fels
+  // Fels-Hintergrund steht relativ zum Kasten still (background-attachment: scroll);
+  // mit 65 % mitschieben → läuft langsamer als die Räume, wirkt also weiter hinten.
+  const rock = off ? 0 : -village.scrollTop * 0.65;
   if (rock !== S.rock) {
     S.rock = rock;
-    village.style.setProperty('--rockY', rock.toFixed(1));
+    village.style.backgroundPosition = `0 ${rock.toFixed(1)}px`;
   }
 }
 
 // Weich nachziehen; läuft nur, solange sich etwas bewegt.
 function frame() {
   S.raf = 0;
-  const target = reduced() ? [0, 0] : [S.tx, S.ty];
-  S.x += (target[0] - S.x) * 0.14;
-  S.y += (target[1] - S.y) * 0.14;
-  if (Math.abs(target[0] - S.x) < 0.002) S.x = target[0];
-  if (Math.abs(target[1] - S.y) < 0.002) S.y = target[1];
+  S.x += (S.tx - S.x) * 0.16;
+  S.y += (S.ty - S.y) * 0.16;
+  if (Math.abs(S.tx - S.x) < 0.002) S.x = S.tx;
+  if (Math.abs(S.ty - S.y) < 0.002) S.y = S.ty;
   apply();
-  if (S.x !== target[0] || S.y !== target[1]) schedule();
+  if (S.x !== S.tx || S.y !== S.ty) schedule();
 }
 function schedule() {
   if (S.raf) return;
-  // requestAnimationFrame ist im Hintergrund gedrosselt – Zeitgeber als Ersatz
   S.raf = window.requestAnimationFrame ? requestAnimationFrame(frame) : setTimeout(frame, 16);
 }
 const setTarget = (x, y) => { S.tx = clamp(x); S.ty = clamp(y); schedule(); };
@@ -48,7 +61,10 @@ const setTarget = (x, y) => { S.tx = clamp(x); S.ty = clamp(y); schedule(); };
 export function initParallax(surface, village) {
   S.surface = surface;
   S.village = village;
-  village.addEventListener('scroll', apply, { passive: true }); // setzt nur zwei Variablen – günstig
+  S.layers = [...surface.querySelectorAll('.lay')].map((el) => ({
+    el, k: Number(el.style.getPropertyValue('--k')) || 0, sy: Number(el.style.getPropertyValue('--sy')) || 0,
+  }));
+  village.addEventListener('scroll', apply, { passive: true });
 
   // Wischen über den Himmel: Ebenen folgen dem Finger, beim Loslassen federn sie zurück.
   let start = null;
@@ -56,7 +72,7 @@ export function initParallax(surface, village) {
   surface.addEventListener('touchmove', (e) => {
     if (!start || S.tilt) return;
     const w = surface.offsetWidth || 1;
-    setTarget((e.touches[0].clientX - start.x) / (w * 0.45), (e.touches[0].clientY - start.y) / 160);
+    setTarget((e.touches[0].clientX - start.x) / (w * 0.35), (e.touches[0].clientY - start.y) / 140);
   }, { passive: true });
   const release = () => { start = null; if (!S.tilt) setTarget(0, 0); };
   surface.addEventListener('touchend', release, { passive: true });
@@ -70,23 +86,32 @@ export function initParallax(surface, village) {
   });
   surface.addEventListener('mouseleave', () => { if (!S.tilt) setTarget(0, 0); });
 
-  if (settings.tilt) enableTilt(false);
+  // Neigen: iOS vergisst die Erlaubnis beim Schließen der App und fragt nur nach einem Tipp neu –
+  // deshalb beim ersten Tipp nach dem Start erneut anfragen.
+  if (settings.tilt) {
+    const DOE = window.DeviceOrientationEvent;
+    if (DOE && typeof DOE.requestPermission === 'function') {
+      const once = () => { document.removeEventListener('touchend', once); document.removeEventListener('click', once); if (settings.tilt) enableTilt(true); };
+      document.addEventListener('touchend', once, { passive: true });
+      document.addEventListener('click', once);
+    } else enableTilt(false);
+  }
   apply();
 }
 
 function onOrient(e) {
   if (e.gamma == null) return;
   if (S.base == null) S.base = e.beta; // Haltung beim Einschalten = Ruhelage
-  setTarget(e.gamma / 22, (e.beta - S.base) / 22);
+  setTarget(e.gamma / 20, (e.beta - S.base) / 20);
 }
 
-// Neigen: Auf iOS muss der Zugriff nach einem Tipp erlaubt werden (askPermission = true im Klick).
+// Neigen: Auf iOS muss der Zugriff in einem Tipp erlaubt werden (askPermission = true).
 export async function enableTilt(askPermission = true) {
   const DOE = window.DeviceOrientationEvent;
   if (!DOE) return { ok: false, reason: 'Dieses Gerät meldet keine Neigung.' };
   if (askPermission && typeof DOE.requestPermission === 'function') {
     try {
-      if (await DOE.requestPermission() !== 'granted') return { ok: false, reason: 'Zugriff auf die Bewegungssensoren wurde nicht erlaubt.' };
+      if (await DOE.requestPermission() !== 'granted') return { ok: false, reason: 'Zugriff auf Bewegung & Ausrichtung wurde nicht erlaubt.' };
     } catch { return { ok: false, reason: 'Zugriff auf die Bewegungssensoren nicht möglich.' }; }
   }
   if (!S.tilt) { S.tilt = onOrient; S.base = null; window.addEventListener('deviceorientation', onOrient); }
@@ -100,4 +125,4 @@ export function disableTilt() {
 }
 
 // Nach Umschalten der Einstellungen neu anwenden
-export function refreshParallax() { S.scroll = -1; S.rock = null;setTarget(S.tilt ? S.tx : 0, S.tilt ? S.ty : 0); apply(); }
+export function refreshParallax() { S.lastKey = ''; S.rock = null; if (!S.tilt) setTarget(0, 0); apply(); }

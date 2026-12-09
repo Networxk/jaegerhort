@@ -7,8 +7,10 @@ import { getHunter } from '../../core/state.js';
 import { canWork, maxHp, attackPower } from '../../systems/hunters.js';
 import {
   depthState, weekRule, weekInfo, weekEndsAt, weeklyRewards, claimWeekly, checkpoints, depthPartyMax, depthStatus,
-  startDepth, recallDepth, floorStats, floorReward, isBossFloor, estimateDepth,
+  startDepth, recallDepth, floorStats, floorReward, isBossFloor, estimateDepth, floorFoe, floorLabel, FLOOR_TYPES, AFFIXES,
 } from '../../systems/depth.js';
+import { ELEMENTS } from '../../data/elements.js';
+import { GEAR } from '../../data/items.js';
 import { h, btn, bar } from '../dom.js';
 import { refreshSheet, toast, showModal } from '../overlays.js';
 import { hunterRow } from './common.js';
@@ -39,6 +41,7 @@ export function depthTab(s) {
         h('div', { class: 'center small' }, h('div', { class: 'muted' }, 'Rekord'), h('b', { class: 'depth-best' }, d.best))),
       h('div', { class: 'small muted', style: { marginTop: '6px' } },
         `Ebene für Ebene abwärts (je ${Math.round(CONFIG.depth.floorSec / 60)} Min.), Lebenspunkte und Tränke tragen sich weiter. Alle ${CONFIG.depth.bossEvery} Ebenen ein Wächter und ein Kontrollpunkt. Tiefenkristalle braucht die Schmiede für Verbesserungen über +5.`)),
+    abyssCard(s),
     h('div', { class: 'card week-rule' },
       h('div', { class: 'row' }, h('span', { class: 'big-icon' }, rule.icon),
         h('div', { class: 'grow' }, h('div', { class: 'small muted' }, 'Regel dieser Woche'), h('b', {}, rule.name), h('div', { class: 'small' }, rule.desc)),
@@ -53,16 +56,38 @@ export function depthTab(s) {
     d.lastReport && !d.run && h('div', { class: 'btn-row' }, btn('📜 Letzter Abstieg', () => showDepthReport(d.lastReport), { cls: 'secondary small' })));
 }
 
+// Fortschritt zur ultimativen Abgrund-Ausrüstung (Rezepte in data/items.js, Funde in CONFIG.depth.finds)
+function abyssCard(s) {
+  const have = (id) => s.inventory.mats[id] || 0;
+  const F = CONFIG.depth.finds;
+  const rare = ['tiefenkristall', 'abgrundsplitter', 'leerenherz', 'sternenstahl'];
+  return h('div', { class: 'card abyss-card' },
+    h('b', {}, '✦ Abgrund-Schmiede'),
+    h('div', { class: 'small muted' }, 'Die ultimative Ausrüstung entsteht nur aus Funden der Tiefe. Jede Ebene wird neu ausgewürfelt: Kampf, 💀 Elite, 👹 Horde, 💰 Schatzkammer, ⛲ Quelle oder 🪤 Falle. Elite, Horden, Schätze und Wächter bringen öfter Seltenes; seltene Funde bleiben auch bei einer Niederlage erhalten.'),
+    h('div', { class: 'row wrap small', style: { marginTop: '6px' } }, rare.map((id) => h('span', { class: 'tag rare-find' }, `${MATERIALS[id].icon} ${MATERIALS[id].name} ${have(id)}`))),
+    h('div', { class: 'tiny muted', style: { marginTop: '4px' } }, `🟣 ab Ebene ${F.abgrundsplitter.from} · 🖤 Wächter ab Ebene ${F.leerenherz.from} · ✴️ ab Ebene ${F.sternenstahl.from}`),
+    ['abgrundklinge', 'abgrundpanzer'].map((gid) => {
+      const r = GEAR[gid].recipe.mats;
+      const ok = Object.entries(r).every(([m, n]) => have(m) >= n);
+      return h('div', { class: `small abyss-recipe ${ok ? 'good-text' : ''}`, style: { marginTop: '4px' } },
+        `${GEAR[gid].icon} ${GEAR[gid].name}: `, Object.entries(r).map(([m, n]) => `${MATERIALS[m].icon} ${Math.min(have(m), n)}/${n}`).join(' · '),
+        ok ? ' → in der Schmiede herstellbar!' : '');
+    }));
+}
+
 function runCard(s, run) {
-  const next = floorStats(s, run.floor);
+  const fl = run.next || { floor: run.floor, type: isBossFloor(run.floor) ? 'boss' : 'fight', monsterId: floorStats(s, run.floor).id, affixes: [], variance: 1 };
+  const foe = floorFoe(s, fl);
+  const T = FLOOR_TYPES[fl.type];
+  const rare = Object.entries(run.loot.mats).filter(([id]) => MATERIALS[id]?.special);
   const hunters = run.party.map((uid) => getHunter(s, uid)).filter(Boolean);
   return h('div', { class: 'card depth-run' },
     h('div', { class: 'row' },
-      h('span', { class: 'big-icon' }, next.icon),
+      h('span', { class: 'big-icon' }, foe ? foe.icon : T.icon),
       h('div', { class: 'grow' },
-        h('b', {}, `Ebene ${run.floor}${isBossFloor(run.floor) ? ' · 👑 Wächter' : ''}`),
-        h('div', { class: 'small muted' }, `${next.name} · ❤️ ${next.hp} · ⚔️ ${next.atk}`)),
-      h('div', { class: 'center small' }, h('div', { class: 'muted' }, 'Kampf in'), h('b', { dataset: { countdown: run.nextAt } }, ''))),
+        h('b', {}, `Ebene ${run.floor} · ${floorLabel(fl)}`),
+        h('div', { class: 'small muted' }, foe ? `${foe.name} · ❤️ ${foe.hp} · ⚔️ ${foe.atk}${foe.hits > 1 ? ` ×${foe.hits}` : ''}${foe.weak ? ` · schwach: ${ELEMENTS[foe.weak].icon}` : ''}` : { treasure: 'Hier glänzt etwas im Fels …', spring: 'Klares Wasser plätschert – Zeit zum Ausruhen.', trap: 'Der Boden wirkt brüchig …' }[fl.type])),
+      h('div', { class: 'center small' }, h('div', { class: 'muted' }, foe ? 'Kampf in' : 'erreicht in'), h('b', { dataset: { countdown: run.nextAt } }, ''))),
     h('div', { class: 'bar thick', dataset: { span: `${run.nextAt - CONFIG.depth.floorSec * 1000},${run.nextAt}` } }, h('i', { class: 'span-fill' })),
     h('div', { class: 'depth-party' }, hunters.map((x) => h('div', { class: 'dp' },
       h('span', {}, x.avatar), h('div', { class: 'small ellipsis' }, x.name),
@@ -72,7 +97,9 @@ function runCard(s, run) {
       h('span', { class: 'tag good' }, `✅ ${run.cleared} Ebenen`),
       h('span', { class: 'tag gold' }, `🪙 ${run.loot.coins}`),
       h('span', { class: 'tag rar-3' }, `🔹 ${run.loot.crystals}`),
-      h('span', { class: 'tag' }, `${Object.values(run.loot.mats).reduce((a, b) => a + b, 0)} Teile`)),
+      h('span', { class: 'tag' }, `${Object.entries(run.loot.mats).filter(([id]) => !MATERIALS[id]?.special).reduce((a, [, b]) => a + b, 0)} Teile`),
+      rare.map(([id, n]) => h('span', { class: 'tag rare-find' }, `${MATERIALS[id].icon} ${MATERIALS[id].name} ×${n}`)),
+      Object.entries(run.loot.chests || {}).map(([id, n]) => h('span', { class: 'tag gold' }, `${id === 'aeltesten' ? '💎' : '🎁'} ×${n}`))),
     run.log.length > 0 && h('div', { class: 'log small', style: { marginTop: '6px' } }, run.log.slice(0, 6).map((l) => h('div', {}, l))),
     h('div', { class: 'btn-row' }, btn('📯 Zurückrufen (Beute behalten)', () => {
       if (confirm('Den Trupp zurückrufen? Alle Beute bisher bleibt erhalten.')) recallDepth(s);
@@ -146,7 +173,8 @@ export function showDepthReport(r) {
       h('div', { class: 'row wrap small', style: { justifyContent: 'center' } },
         h('span', { class: 'tag gold' }, `🪙 ${r.coins}`),
         h('span', { class: 'tag rar-3' }, `🔹 ${r.crystals} Tiefenkristalle`),
-        Object.entries(r.mats).map(([id, n]) => h('span', { class: `tag rar-${MATERIALS[id].rarity}` }, `${MATERIALS[id].icon} ×${n}`)),
+        Object.entries(r.mats).map(([id, n]) => h('span', { class: `tag ${MATERIALS[id].special ? 'rare-find' : `rar-${MATERIALS[id].rarity}`}` }, `${MATERIALS[id].icon} ${MATERIALS[id].special ? MATERIALS[id].name + ' ' : ''}×${n}`)),
+        Object.entries(r.chests || {}).map(([id, n]) => h('span', { class: 'tag gold' }, `${id === 'aeltesten' ? '💎 Ältestenkiste' : '🎁 Jagdkiste'} ×${n}`)),
         h('span', { class: 'tag' }, `⭐ +${r.xp} EP`)),
       r.reason === 'defeat' && h('p', { class: 'small muted' }, '30 % der Beute gingen bei der Flucht verloren.'),
       h('div', { class: 'log small', style: { maxHeight: '140px', overflow: 'auto', marginTop: '6px' } }, r.log.slice(0, 12).map((l) => h('div', {}, l)))),

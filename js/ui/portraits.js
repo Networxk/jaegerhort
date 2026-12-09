@@ -138,10 +138,22 @@ Object.assign(BODIES, {
     </g>
     <g class="p-glow"><path d="M30 60 l-8 18 h8 l-6 16 l18 -22 h-8 l6 -12Z" fill="#ffe066"/></g>
     ${eye(166, 30, 4, '#ffd23a')}`,
+  // Magmawyrm: Schlangenleib aus Lava, glühende Risse, Kopf mit Hörnern über einem Lavasee
+  magmawyrm: `
+    <g class="p-glow"><ellipse cx="100" cy="176" rx="86" ry="14" fill="#ff7a1a" opacity=".55"/></g>
+    <g class="p-breath">
+      <path d="M24 170 Q20 130 56 128 Q92 126 92 100 Q92 70 122 64 Q150 58 160 40" stroke="#5a1e0e" stroke-width="30" fill="none" stroke-linecap="round"/>
+      <path d="M24 170 Q20 130 56 128 Q92 126 92 100 Q92 70 122 64 Q150 58 160 40" stroke="#ff8a2a" stroke-width="4" fill="none" stroke-dasharray="6 14" opacity=".9"/>
+      <path d="M146 26 Q164 14 184 22 Q196 30 190 46 Q182 58 162 56 Q146 52 142 40 Q140 32 146 26Z" fill="#6a2410"/>
+      <path d="M156 22 Q150 6 138 4 M176 18 Q182 4 196 6" stroke="#2a0e06" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M170 50 l4 6 l4 -6 M182 46 l4 6 l3 -7" stroke="#ffe0a0" stroke-width="2" fill="none"/>
+    </g>
+    <g class="p-glow"><circle cx="40" cy="160" r="5" fill="#ffb03a"/><circle cx="150" cy="168" r="4" fill="#ffb03a"/><circle cx="96" cy="172" r="3" fill="#ffd36a"/></g>
+    ${eye(172, 34, 4.5, '#ffd23a')}`,
 });
 
 const BACK = {
-  nachtreisser: ['#4a3a6a', '#0e0816'], kristallwurm: ['#7ab0e0', '#142438'], urherrscher: ['#b08050', '#2a1a0a'],
+  nachtreisser: ['#4a3a6a', '#0e0816'], kristallwurm: ['#7ab0e0', '#142438'], urherrscher: ['#b08050', '#2a1a0a'], magmawyrm: ['#e05a1a', '#2a0804'],
   dornenhauer: ['#4f7a3a', '#22351a'], schnappechse: ['#d39a5a', '#6a3a1a'], sumpfschlund: ['#5f7a6a', '#1e2c26'],
   klingenkralle: ['#9a7a5a', '#3a2a1e'], frostmaehne: ['#a9d4ee', '#2a4a6a'], felskoloss: ['#8a7a8a', '#2e2834'],
   glutschwinge: ['#e0603a', '#3a0e08'], himmelsfuerst: ['#8a9ae0', '#1a2050'],

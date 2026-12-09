@@ -17,7 +17,7 @@ import { hunterRow, gearStatsText, gearLine } from './common.js';
 import { companionsView, hunterPetPicker } from './companions.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { companionOf, bonusLines } from '../../systems/companions.js';
-import { gearPower, gearName, activeSet, gearSet } from '../../systems/gear.js';
+import { gearPower, gearName, activeSet, gearSet, setLabel } from '../../systems/gear.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { SPECS } from '../../data/specs.js';
 import { specUnlocked, respecCost, chooseSpec } from '../../systems/specs.js';
@@ -97,14 +97,14 @@ export function healAllButton(s, { compact = false } = {}) {
 function setLine(s, x) {
   const set = activeSet(s, x);
   if (set) {
-    const m = MONSTERS[set];
-    return h('div', { class: 'card set-card' }, h('b', {}, `${m.icon} ${m.name}-Set aktiv`),
-      h('div', { class: 'small' }, `+${Math.round(CONFIG.gearSets.atk * 100)} % Angriff · +${Math.round(CONFIG.gearSets.def * 100)} % Schutz · +${Math.round(CONFIG.gearSets.vsMonster * 100)} % Schaden gegen ${m.name}`));
+    const L = setLabel(set);
+    return h('div', { class: 'card set-card' }, h('b', {}, `${L.icon} ${L.name}-Set aktiv`),
+      h('div', { class: 'small' }, `+${Math.round(CONFIG.gearSets.atk * 100)} % Angriff · +${Math.round(CONFIG.gearSets.def * 100)} % Schutz · ${L.vs}`));
   }
   const w = x.weapon && s.inventory.gear.find((g) => g.uid === x.weapon);
   const a = x.armor && s.inventory.gear.find((g) => g.uid === x.armor);
   const hint = (w && gearSet(w.id)) || (a && gearSet(a.id));
-  return hint ? h('div', { class: 'small muted', style: { margin: '2px 2px 6px' } }, `Tipp: Waffe und Rüstung aus ${MONSTERS[hint].name}-Teilen ergeben ein Set mit Bonus.`) : null;
+  return hint ? h('div', { class: 'small muted', style: { margin: '2px 2px 6px' } }, `Tipp: Waffe und Rüstung des ${setLabel(hint).name}-Sets zusammen ergeben einen Set-Bonus.`) : null;
 }
 
 // Jäger in der aktuellen Sortierung der Liste (für Wischen und ‹ ›).
@@ -190,7 +190,7 @@ export function hunterView(startUid) {
             h('div', { class: 'avatar pet-avatar' }, pet ? COMPANIONS[pet.id].icon : '🐾'),
             h('div', { class: 'grow' },
               h('b', {}, pet ? `${pet.name} (${COMPANIONS[pet.id].name}, Stf. ${pet.level})` : 'Kein Begleiter'),
-              h('div', { class: 'small muted' }, pet ? bonusLines(pet.id, pet.level).join(' · ') : (s.companions.length ? 'Tippen, um einen zu wählen' : 'Jungtiere findest du auf Erkundungen'))),
+              h('div', { class: 'small muted' }, pet ? bonusLines(pet.id, pet.level, pet.stars || 0).join(' · ') : (s.companions.length ? 'Tippen, um einen zu wählen' : 'Jungtiere findest du auf Erkundungen'))),
             h('span', { class: 'muted' }, 'Wechseln ›'));
         })(),
 
