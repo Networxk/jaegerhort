@@ -8,8 +8,10 @@ import { getHunter, roomCapacity } from '../../core/state.js';
 import {
   maxHp, statValue, gearBonus, attackPower, defensePower, xpToNext, hunterStatus,
   autoAssign, assignHunter, unassignHunter, healWithPotion, dismissHunter, canWork, bestStat, injuredHunters, healAll,
+  eliteBonus, isElite,
 } from '../../systems/hunters.js';
 import { equip, unequip, equippedBy } from '../../systems/inventory.js';
+import { fillAllTraining, trainableIdle } from '../../systems/production.js';
 import { population, populationCap } from '../../systems/economy.js';
 import { h, btn, bar } from '../dom.js';
 import { openSheet, pushView, popView, toast, refreshSheet } from '../overlays.js';
@@ -60,6 +62,11 @@ export function openHuntersSheet() {
             toast(n ? `${n} Jäger zugewiesen.` : 'Kein freier Platz in Produktionsräumen.');
           }, { cls: 'secondary', disabled: !idle }),
           btn(`🐾 Begleiter (${s.companions.length})`, () => pushView(companionsView()), { cls: 'secondary' })),
+        trainableIdle(s) > 0 && h('div', { class: 'btn-row', style: { marginTop: 0, marginBottom: '10px' } },
+          btn(`🎓 Untätige ins Training (${trainableIdle(s)})`, () => {
+            const n = fillAllTraining(s);
+            toast(n ? `🎓 ${n} Jäger trainieren jetzt.` : 'Kein passender Trainingsplatz frei.');
+          }, { cls: 'secondary' })),
         healAllButton(s),
         h('div', { class: 'small muted', style: { margin: '0 2px 4px' } }, 'Sortieren nach'),
         chips,
@@ -155,7 +162,7 @@ export function hunterView(startUid) {
         h('div', {},
         h('div', { class: 'card hunter-hero' },
           figureEl(x, s, 'hero-fig'),
-          h('div', { class: 'row' }, h('b', {}, `Stufe ${x.level}`), h('span', { class: 'tag' }, status.text),
+          h('div', { class: 'row' }, h('b', {}, `Stufe ${x.level}`), isElite(x) && h('span', { class: 'tag elite-tag' }, `🌟 Elite +${Math.round(eliteBonus(x) * 1000) / 10} %`), h('span', { class: 'tag' }, status.text),
             h('span', { class: 'right small muted' }, `Stimmung ${Math.round(x.morale)} %`)),
           h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Lebenspunkte ${Math.round(x.hp)}/${mh}`),
           bar(x.hp / mh, 'hp thick', { dataset: { hp: x.uid } }),

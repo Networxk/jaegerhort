@@ -6,7 +6,7 @@ import { STATS, RESOURCES } from '../../data/resources.js';
 import { GEAR, SLOT_NAMES } from '../../data/items.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { getRoom, getHunter, roomCapacity } from '../../core/state.js';
-import { cycleDuration, cycleOutput, cycleConsumption, collectRoom, trainDuration } from '../../systems/production.js';
+import { cycleDuration, cycleOutput, cycleConsumption, collectRoom, trainDuration, trainCap, isTrainedOut, setAutoTrain } from '../../systems/production.js';
 import { upgradeStatus, upgradeRoom, demolishRoom, moveStatus, roomMaxLevel } from '../../systems/rooms.js';
 import { startMove } from '../village.js';
 import { assignHunter, unassignHunter, statValue, canWork } from '../../systems/hunters.js';
@@ -79,7 +79,14 @@ function kindBlock(s, room) {
   }
   if (def.kind === 'training') {
     return h('div', { class: 'card' },
-      h('div', { class: 'small muted' }, `Trainiert ${STATS[def.stat].name} bis höchstens ${CONFIG.statMax}. Jeder weitere Punkt dauert deutlich länger. Höhere Stufen trainieren schneller.`),
+      h('div', { class: 'small muted' }, `Trainiert ${STATS[def.stat].name} bis ${trainCap(room)}${room.level < 5 ? ` (Stufe 4: bis ${CONFIG.trainCap[3]}, Stufe 5: bis ${CONFIG.trainCap[4]} – über den Jägerrang)` : ''}. Jeder weitere Punkt dauert deutlich länger. Höhere Stufen trainieren schneller.`),
+      h('div', { class: 'toggle-row', style: { marginTop: '6px' } },
+        h('div', { class: 'grow' }, h('b', {}, '🔁 Auto-Training'),
+          h('div', { class: 'small muted' }, `Wer ${STATS[def.stat].name} ${trainCap(room)} erreicht, macht Platz: Untätige mit niedrigerem Wert rücken nach, sonst tauscht ein Arbeiter aus der Produktion den Platz. Läuft auch offline.`)),
+        h('button', { class: `switch ${room.autoTrain ? 'on' : ''}`, 'aria-label': 'Auto-Training', onClick: () => {
+          const n = setAutoTrain(s, room, !room.autoTrain);
+          if (room.autoTrain) toast(n ? `🎓 ${n} Platz/Plätze neu besetzt.` : '🔁 Auto-Training an.');
+        } })),
       room.type === 'archive' && h('div', { class: 'btn-row' }, btn('📚 Forschung öffnen', () => pushView(researchView()), { cls: 'block' })));
   }
   if (def.kind === 'storage') {
@@ -200,8 +207,8 @@ function workersBlock(s, room) {
   const rows = room.workers.map((hid) => getHunter(s, hid)).filter(Boolean).map((w) => {
     const extra = def.kind === 'training'
       ? h('div', { style: { marginTop: '4px' } },
-        w.stats[def.stat] >= CONFIG.statMax
-          ? h('span', { class: 'tag good' }, 'Maximum erreicht')
+        isTrainedOut(room, w)
+          ? h('span', { class: 'tag good' }, `Ausgelernt (${trainCap(room)})${room.autoTrain ? ' – wird getauscht' : ''}`)
           : bar(w.train / trainDuration(s, room, w), 'xp', { dataset: { train: w.uid } }))
       : null;
     return hunterRow(s, w, {

@@ -9,7 +9,7 @@ import { vetUnlocked } from '../../systems/expeditions.js';
 import { alphaActive } from '../../systems/alpha.js';
 import { withPet } from '../../systems/companions.js';
 import {
-  regionOrder, regionOfMonster, routePoints, pointAlong, huntTravel, exploreTravel, VILLAGE_POS,
+  regionOrder, regionOfMonster, routePoints, pointAlong, huntTravel, exploreTravel, VILLAGE_POS, parentRegion,
 } from '../../systems/worldmap.js';
 import { h, btn, fmtDuration } from '../dom.js';
 import { pushView, toast } from '../overlays.js';
@@ -45,8 +45,11 @@ function backgroundSvg(s, order) {
       return `<text x="${c.x + dx}" y="${c.y + dy}" font-size="15" text-anchor="middle" opacity="${open(id) ? 0.85 : 0.18}">${d}</text>`;
     }).join('');
   }).join('');
-  const pts = [VILLAGE_POS, ...order.map((id) => REGIONS[id].map)];
-  const roads = pts.slice(1).map((p, i) => `<path class="route ${open(order[i]) ? 'open' : 'closed'}" d="${curve(pts[i], p, i % 2 ? 14 : -14)}"/>`).join('');
+  // Wege: jedes Gebiet hängt an seinem Vorgänger (Abzweigungen möglich)
+  const roads = order.map((id, i) => {
+    const from = parentRegion(id) ? REGIONS[parentRegion(id)].map : VILLAGE_POS;
+    return `<path class="route ${open(id) ? 'open' : 'closed'}" d="${curve(from, REGIONS[id].map, i % 2 ? 14 : -14)}"/>`;
+  }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <linearGradient id="parch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efdfbb"/><stop offset="1" stop-color="#dcc292"/></linearGradient>

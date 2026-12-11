@@ -150,10 +150,24 @@ Object.assign(BODIES, {
     </g>
     <g class="p-glow"><circle cx="40" cy="160" r="5" fill="#ffb03a"/><circle cx="150" cy="168" r="4" fill="#ffb03a"/><circle cx="96" cy="172" r="3" fill="#ffd36a"/></g>
     ${eye(172, 34, 4.5, '#ffd23a')}`,
+  // Frostbehemoth: riesiger Eisbär mit Raureif-Fell und Eiszapfen auf dem Rücken
+  frostbehemoth: `
+    <g class="p-glint">${[[40, 20], [150, 30], [96, 12], [176, 70]].map(([x, y]) => `<path d="M${x} ${y} l3 -6 l3 6 l-3 6z" fill="#e8f6ff"/>`).join('')}</g>
+    <g class="p-breath">
+      <path d="M22 168 Q18 116 64 104 Q104 94 140 104 Q178 116 176 160 Q174 180 140 180 L56 180 Q24 180 22 168Z" fill="#e6eef6"/>
+      ${[[60, 102], [84, 96], [108, 96], [132, 100]].map(([x, y]) => `<path d="M${x} ${y} l7 -18 l7 18Z" fill="#9ad0f0"/>`).join('')}
+      <path d="M128 108 Q132 70 160 66 Q188 64 192 90 Q194 112 172 120 Q148 126 128 108Z" fill="#f2f6fa"/>
+      <circle cx="146" cy="70" r="8" fill="#e6eef6"/><circle cx="182" cy="70" r="7" fill="#e6eef6"/>
+      <ellipse cx="184" cy="100" rx="9" ry="7" fill="#2a3442"/>
+      <path d="M170 112 l4 7 l4 -7 M180 112 l4 7 l4 -7" stroke="#fff" stroke-width="2" fill="none"/>
+      <path d="M48 178 v12 h22 v-12 M128 178 v12 h22 v-12" fill="#c8d6e4"/>
+    </g>
+    <g class="p-glow"><path d="M20 140 Q6 120 18 100 M184 150 Q196 132 186 116" stroke="#bfe6ff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/></g>
+    ${eye(160, 86, 4, '#5ac8ff')}${eye(176, 86, 3.5, '#5ac8ff')}`,
 });
 
 const BACK = {
-  nachtreisser: ['#4a3a6a', '#0e0816'], kristallwurm: ['#7ab0e0', '#142438'], urherrscher: ['#b08050', '#2a1a0a'], magmawyrm: ['#e05a1a', '#2a0804'],
+  nachtreisser: ['#4a3a6a', '#0e0816'], kristallwurm: ['#7ab0e0', '#142438'], urherrscher: ['#b08050', '#2a1a0a'], magmawyrm: ['#e05a1a', '#2a0804'], frostbehemoth: ['#9ad4f4', '#14283e'],
   dornenhauer: ['#4f7a3a', '#22351a'], schnappechse: ['#d39a5a', '#6a3a1a'], sumpfschlund: ['#5f7a6a', '#1e2c26'],
   klingenkralle: ['#9a7a5a', '#3a2a1e'], frostmaehne: ['#a9d4ee', '#2a4a6a'], felskoloss: ['#8a7a8a', '#2e2834'],
   glutschwinge: ['#e0603a', '#3a0e08'], himmelsfuerst: ['#8a9ae0', '#1a2050'],
