@@ -3,6 +3,7 @@
 //   storage, production, trainSpeed, huntCoins, huntLoot (Chance), huntLootRolls (fest), heal,
 //   exploreFinds, petPower, petFind, upgradeDiscount, defense, traderExtra, traderDiscount,
 //   vetChest, vetXp, incidentRate
+import { CONFIG } from '../config.js';
 import { RESEARCH } from '../data/research.js';
 import { SEASONAL, SEASON_CYCLE, BLOOD_MOON_EVERY } from '../data/seasonal.js';
 import { SPECS } from '../data/specs.js';
@@ -60,9 +61,18 @@ export function seasonBonus(state, key) {
   return currentSeason(state)?.def.bonus?.[key] || 0;
 }
 
-// Forschung + Ereignis zusammen (+ Jägerrang und Dekorationen beim Ertrag).
-export const bonus = (state, key) => researchBonus(state, key) + seasonBonus(state, key)
+// Forschung + Ereignis zusammen (+ Jägerrang und Dekorationen beim Ertrag, + Ruhm aus den Jagdsaisons).
+export const bonus = (state, key) => researchBonus(state, key) + seasonBonus(state, key) + fameBonus(state, key)
   + (key === 'production' ? rankProduction(state) + decorBonus(state, 'production') : decorBonus(state, key));
+
+// Ruhm (systems/huntseason.js): abgeschlossene Saisons + zwischengespeicherte Stufe der laufenden
+export function fameBonus(state, key) {
+  const H = CONFIG.huntSeason;
+  const per = H.fameBonus[key];
+  if (!per) return 0;
+  const fame = (state.fame?.past || 0) + (state.huntSeason?.lvl || 0);
+  return Math.min(H.fameMaxRank, Math.floor(fame / H.famePerRank)) * per;
+}
 
 // Dekorationen (data/decor.js): kleine Dauerboni je gekauftem Stück.
 export function decorBonus(state, key) {

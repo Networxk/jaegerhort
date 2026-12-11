@@ -13,6 +13,7 @@ export function decorStatus(state, id) {
   const d = DECOR[id];
   if (!d) return { ok: false, reason: 'Unbekannt' };
   if (ownsDecor(state, id)) return { ok: false, reason: 'Schon aufgestellt', owned: true };
+  if (d.season) return { ok: false, reason: 'Belohnung einer Jagdsaison', locked: true, season: true };
   if (d.minRank && rankOf(state) < d.minRank) return { ok: false, reason: `Ab Jägerrang ${d.minRank}`, locked: true };
   if (!canAfford(state, d.cost)) return { ok: false, reason: 'Zu wenig Ressourcen' };
   if (d.mats && !hasMats(state, d.mats)) return { ok: false, reason: `${Object.keys(d.mats).map((m) => MATERIALS[m]?.name).join(', ')} fehlt` };
@@ -34,5 +35,6 @@ export function buyDecor(state, id) {
 const LABELS = {
   production: 'Ertrag', huntCoins: 'Jagd-Münzen', heal: 'Heilung', exploreFinds: 'Funde', petFind: 'Jungtier-Chance',
   defense: 'Schaden gegen Überfälle', traderDiscount: 'günstigerer Händler', trainSpeed: 'Trainingstempo', vetChest: 'Veteranen-Kisten',
+  depthCrystals: 'Tiefenkristalle', caravanReward: 'Karawanen-Ertrag', upgradeDiscount: 'günstigeres Verbessern',
 };
 export const decorBonusText = (id) => Object.entries(DECOR[id].bonus).map(([k, v]) => `+${Math.round(v * 100)} % ${LABELS[k] || k}`).join(' · ');

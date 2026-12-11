@@ -4,7 +4,7 @@ import { GEAR, MATERIALS } from '../data/items.js';
 import { MONSTERS } from '../data/monsters.js';
 import { canAfford, pay } from './economy.js';
 import { emit } from '../core/bus.js';
-import { researchBonus } from './bonuses.js';
+import { bonus } from './bonuses.js';
 import { rankPerk } from './rank.js';
 
 const U = () => CONFIG.gearUpgrade;
@@ -32,7 +32,7 @@ export function upgradeCost(g, state = null, { ignoreMax = false } = {}) {
   const target = gearPlus(g) + 1;
   if (!ignoreMax && target > maxPlusFor(state)) return null;
   const r = GEAR[g.id].recipe || { cost: { coins: 60, ore: 10 }, mats: {} };
-  const share = U().costShare * target * (1 - (state ? researchBonus(state, 'upgradeDiscount') : 0));
+  const share = U().costShare * target * (1 - (state ? Math.min(0.6, bonus(state, 'upgradeDiscount')) : 0));
   const cost = { coins: Math.round((r.cost.coins || 60) * share), ore: Math.max(5, Math.round((r.cost.ore || 10) * share)) };
   const mats = {};
   const G = CONFIG.gearGrind;

@@ -19,3 +19,16 @@ export const DECOR = {
   statue:  { name: 'Jägerstatue', icon: '🗿', x: 46, minRank: 5, desc: 'Ein Denkmal für die besten Jäger des Dorfs.', cost: { coins: 8000, ore: 500 }, bonus: { production: 0.03 } },
   schaedel: { name: 'Drachenschädel', icon: '💀', x: 70, minRank: 8, desc: 'Der Schädel eines Ältesten – Veteranen lassen öfter Kisten fallen.', cost: { coins: 15000 }, mats: { aeltesten_juwel: 1 }, bonus: { vetChest: 0.15 } },
 };
+
+// Saison-Dekorationen: nicht käuflich, nur als Belohnung der Jagdsaison (Stufe 15, data/huntseasons.js)
+const SEASONAL = { season: true, cost: {} };
+Object.assign(DECOR, {
+  glutschale:    { ...SEASONAL, name: 'Glutschale', icon: '🕯️', x: 6, desc: 'Aus der Glutsaison: wärmt die Schmiede.', bonus: { trainSpeed: 0.03 } },
+  eisskulptur:   { ...SEASONAL, name: 'Eisskulptur', icon: '☃️', x: 14, desc: 'Aus der Frostsaison: schmilzt nie.', bonus: { heal: 0.04 } },
+  tiefenobelisk: { ...SEASONAL, name: 'Tiefenobelisk', icon: '🔮', x: 34, desc: 'Aus der Saison der Tiefe: summt leise.', bonus: { depthCrystals: 0.05 } },
+  mammutknochen: { ...SEASONAL, name: 'Mammutknochen', icon: '🦣', x: 58, desc: 'Aus der Bestiensaison: Beweis großer Jagden.', bonus: { vetChest: 0.05 } },
+  basar:         { ...SEASONAL, name: 'Kleiner Basar', icon: '🎪', x: 74, desc: 'Aus der Handelssaison: Händler kommen gern.', bonus: { caravanReward: 0.05 } },
+  wachturm:      { ...SEASONAL, name: 'Wachturm', icon: '🗼', x: 96, desc: 'Aus der Wehrsaison: sieht Angreifer früh.', bonus: { defense: 0.06 } },
+  riesenamboss:  { ...SEASONAL, name: 'Riesenamboss', icon: '⚒️', x: 26, desc: 'Aus der Schmiedesaison: unverwüstlich.', bonus: { upgradeDiscount: 0.03 } },
+  sturmglocke:   { ...SEASONAL, name: 'Sturmglocke', icon: '🪁', x: 88, desc: 'Aus der Sturmsaison: klingt bei Gewitter.', bonus: { huntCoins: 0.03 } },
+});

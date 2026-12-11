@@ -3,10 +3,11 @@
 
 export const CONFIG = {
   gameTitle: 'Jägerhort',
-  version: '0.21',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
+  version: '0.22',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
   saveKey: 'jaegerhort-save',
-  saveVersion: 9,
+  saveVersion: 10,
   autosaveSec: 10,
+  backup: { everyMin: 30, keep: 5, remindDays: 7 }, // Sicherungen im Gerät; Erinnerung an eine Sicherung außerhalb
   offlineMaxHours: 8,     // so viel Abwesenheit wird maximal nachgerechnet
   offlineStepSec: 5,      // Schrittweite der Nachberechnung
 
@@ -211,6 +212,13 @@ export const CONFIG = {
       leerenherz: { from: 15, chance: 0, perFloor: 0, max: 0.6, elite: 0.08, treasure: 0.15, boss: 0.5 },
       sternenstahl: { from: 20, chance: 0.05, perFloor: 0.004, max: 0.15, elite: 0.15, treasure: 0.2, boss: 0.6 },
     },
+  },
+
+  // Jagdsaisons (Langzeit-Motor, data/huntseasons.js): Kalendermonat, 30 Stufen, Ruhm bleibt dauerhaft
+  huntSeason: {
+    levels: 30, base: 36, tierFactor: 0.5,   // Punkte bis Stufe L = base × (1 + 0,5 × Monsterstufe bei Saisonbeginn) × L(L+1)/2
+    famePerRank: 20, fameMaxRank: 15,        // je 20 Ruhm eine Ruhmesstufe (höchstens 15)
+    fameBonus: { production: 0.01, huntCoins: 0.01 }, // je Ruhmesstufe
   },
 
   // Erkundungen (Gebiete in data/regions.js)

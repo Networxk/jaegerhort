@@ -35,6 +35,8 @@ export function createEmptyState(now = Date.now()) {
     siegeReport: null,
     alpha: null,
     depth: { best: 0, run: null, week: null, lastReport: null, runs: 0 },
+    huntSeason: null,
+    fame: { past: 0, history: [] },
     quests: { claimed: [] },
     achievements: { claimed: [], notified: [], ready: false },
     daily: { day: null, streak: 0, loginPending: false, missions: [], bonusClaimed: false },
