@@ -78,7 +78,9 @@ import { researchMax, researchDuration, researchStatus } from '../js/systems/res
 import { makeFloor, floorFoe } from '../js/systems/depth.js';
 import { salvagePreview, salvageGear } from '../js/systems/gear.js';
 import { mergeCompanions, mergeCandidates, companionBonus, companionMaxLevel } from '../js/systems/companions.js';
-import { cycleOutput } from '../js/systems/production.js';
+import { cycleOutput, trainCap, isTrainedOut, setAutoTrain } from '../js/systems/production.js';
+import { addXp } from '../js/systems/hunters.js';
+import { parentRegion } from '../js/systems/worldmap.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -1349,6 +1351,75 @@ test('Bestien-Ausrüstung: stärkste im Spiel, Teile nur von der Wandernden Best
   const g = addGear(s, 'alphaklinge'); g.plus = 7;
   const c = upgradeCost(g, s);
   assert.ok(c.mats.alphaklaue >= 3 && c.mats.bestienherz === 1, '+8 braucht Klauen und ein Herz');
+});
+
+// ── v0.21: Training, Elite-Stufen, Frostbehemoth, Kampf-Balance ──
+test('Training: Grenze nach Raumstufe, Auto-Training tauscht Ausgelernte', () => {
+  const s = createNewGame(0);
+  s.resources.coins = 99999; s.resources.ore = 9999;
+  while (s.hunters.length < 10) s.hunters.push(createHunter(s));
+  const arena = buildRoom(s, 'arena', 2, 2).room;
+  assert.equal(trainCap(arena), 10);
+  arena.level = 4; assert.equal(trainCap(arena), 12);
+  arena.level = 5; assert.equal(trainCap(arena), 15);
+  arena.level = 3;
+  const [a, b] = s.hunters.filter((x) => !x.roomUid);
+  a.stats.STR = 9; b.stats.STR = 3;
+  for (const x of s.hunters) if (x !== a && x !== b) { x.stats.STR = 10; }
+  assert.ok(assignHunter(s, a.uid, arena.uid).ok);
+  setAutoTrain(s, arena, true);
+  assert.ok(arena.workers.includes(b.uid), 'freier Platz wird mit Untätigem gefüllt');
+  a.train = 1e9; // nächster Punkt sofort
+  simulate(s, 2);
+  assert.equal(a.stats.STR, 10);
+  assert.ok(!arena.workers.includes(a.uid), 'Ausgelernter macht Platz');
+  assert.ok(a.roomUid !== arena.uid);
+  arena.level = 4;
+  assert.ok(!isTrainedOut(arena, a), 'auf Stufe 4 geht es weiter bis 12');
+});
+
+test('Elite-Stufen: bis 80, je Stufe mehr Kampfkraft', () => {
+  const s = createNewGame(0);
+  const h = s.hunters[0];
+  h.level = 50; const atk50 = attackPower(s, h); const hp50 = maxHp(s, h);
+  h.level = 80; const atk80 = attackPower(s, h);
+  assert.equal(CONFIG.maxLevel, 80);
+  assert.ok(atk80 > (atk50 + 45) * 1.25, 'Elite-Bonus wirkt zusätzlich zum normalen Stufenzuwachs');
+  assert.ok(maxHp(s, h) > hp50 * 1.3);
+  h.level = 79; h.xp = 0;
+  addXp(s, h, 1e7);
+  assert.equal(h.level, 80, 'nicht über 80');
+});
+
+test('Frostbehemoth: Eis-Monster mit Eis-Set; Elemente ausgeglichen; Karte verzweigt', () => {
+  const m = MONSTERS.frostbehemoth;
+  assert.equal(m.element, 'eis'); assert.equal(m.weak, 'feuer');
+  assert.equal(gearSet('gletscherspalter'), 'frostbehemoth');
+  assert.equal(gearSet('polarpanzer'), 'frostbehemoth');
+  assert.equal(GEAR.gletscherspalter.element, 'eis');
+  const count = {};
+  for (const x of Object.values(MONSTERS)) if (x.element) count[x.element] = (count[x.element] || 0) + 1;
+  assert.ok(Math.max(...Object.values(count)) - Math.min(...Object.values(count)) <= 1, `Elemente: ${JSON.stringify(count)}`);
+  // Weg zum Frostgipfel führt nicht durch den Glutschlund
+  const route = routePoints('frostgipfel');
+  assert.ok(!route.includes(REGIONS.glutschlund.map));
+  assert.equal(route[route.length - 2], REGIONS.urzeitkluft.map);
+  assert.equal(parentRegion('glutschlund'), 'urzeitkluft');
+});
+
+test('Kampf: weichere Chancen, Bestie nie das stärkste Monster', () => {
+  const s = strongVillage(30);
+  for (const [id, mm] of Object.entries(MONSTERS)) if (mm.tier <= 12) s.stats.hunts[id] = 5;
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) { s.alpha = null; spawnAlpha(s); seen.add(MONSTERS[s.alpha.monsterId].tier); }
+  assert.ok(Math.max(...seen) <= 11 && Math.min(...seen) >= 9, `Bestie aus Stufe ${[...seen].join(',')}`);
+  // Kritische Treffer: gleicher Trupp, gleiche Kämpfe – Ergebnis schwankt
+  let hits = 0;
+  const fighters = [{ uid: 1, name: 'A', hp: 100, maxHp: 100, atk: 50, def: 10, mf: 1, faints: 0 }];
+  const crits = new Set();
+  for (let i = 0; i < 200; i++) crits.add(simulateCombat(fighters, { ...MONSTERS.dornenhauer, hp: 400 }, 0).rounds);
+  hits = crits.size;
+  assert.ok(hits >= 3, 'Rundenzahl schwankt');
 });
 
 console.log(`\n${passed} Tests bestanden${process.exitCode ? ' – es gibt Fehler' : ''}.`);

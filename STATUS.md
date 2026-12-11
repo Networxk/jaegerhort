@@ -169,6 +169,17 @@ Stand: 2026-12-03
 - Aufwand: mindestens ~8 Bestien je Teil (Bestien kommen alle 16–30 h) → etwa 1–2 Wochen pro Teil, plus Tiefe ab Ebene 20
 - 72 Logiktests bestehen (3 Läufe); im Browser Jagd-Reiter, Bestien-Schmiede und Ausrüstungsansicht geprüft; Version 0.20
 
+## v0.21 Training, Elite-Stufen, Eis-Monster, Kampfbalance (2026-12-11)
+- Rückmeldung: Auto-Training gewünscht; Frage, ob Training wegen der Raumstufen 4/5 angepasst werden muss; neues Eis-Monster + Elementverteilung prüfen; Bestie nicht mehr besiegbar → Balance; großes Update Jäger-Stufen und Bosse
+- Messung vorher: Kämpfe fast nur 100 % oder 0 % (feste Rundengrenze, wenig Streuung); Bestie (Veteran ×1,5 LP) des stärksten Monsters für typischen Endgame-Trupp (Lv40, +5) 0 %
+- Training: Grenze je Raumstufe 10/10/10/12/15 (vorher immer 10); Auto-Training je Raum (Ausgelernte tauschen, Untätige/Produktion rücken nach, auch offline); Knopf „Untätige ins Training“
+- Jäger bis Stufe 80, Elite ab 51: +1 % Angriff/Schutz/Leben je Stufe (erst 1,5 % getestet – machte ab Lv65 alles trivial)
+- Frostbehemoth (Stufe 12, Eis, schwach Feuer) + Gletscherspalter/Polarpanzer; Elemente jetzt je 3× Feuer/Eis/Gift/Donner; Karte verzweigt (Wege folgen der Freischaltung)
+- Kampf: Schaden streut 0,72–1,28 statt 0,85–1,15, 12 % kritische Treffer ×1,7 → weichere Chancen
+- Bestie: nur noch aus Monstern 1–3 Stufen unter dem stärksten erlegten, Aufschlag 1,3/1,1/1,1 statt 1,5/1,2/1,15
+- Messung nachher: Lv40 +5 → Bestien 46–100 %, Magmawyrm★ 80 %; Lv50 +8 → alle Bestien, Stufe-12-Veteranen; Lv65 → Meister Stufe 11; Lv80 +10 → Meister Stufe 12; Tiefe ~19 → ~56 je nach Stärke; Wirtschaft unverändert (Stufe 7 an Tag 30)
+- 76 Logiktests bestehen (3 Läufe); im Browser Training, Elite, Karte geprüft; Version 0.21 (Spielstand bleibt v9)
+
 ## Entscheidungen
 - PWA statt nativer App (kein Mac/Apple-Konto nötig)
 - Eigene Namen und Monster, Setting nur an Monsterjagd-Spiele angelehnt (keine geschützten Inhalte)

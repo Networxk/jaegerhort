@@ -947,4 +947,5 @@ body.no-motion .cloud, body.no-motion .birds, body.no-motion .walkers { display:
 .pet-hero.stars-3 { box-shadow: inset 0 0 0 2px rgba(255,220,120,.85), 0 0 20px rgba(255,200,80,.45); }
 .merge-card { background: linear-gradient(135deg, #3a2a10, #22180a); box-shadow: inset 0 0 0 1px rgba(255,210,100,.35); }
 .salvage-card { background: linear-gradient(135deg, #1f2a30, #141c20); }
+.tag.elite-tag { background: linear-gradient(#c9913c, #8a5a1a); color: #fff3d0; }
 .beast-forge { background: linear-gradient(135deg, #3a1608, #1c0a04); box-shadow: inset 0 0 0 1px rgba(255,140,80,.5), 0 0 14px rgba(255,110,50,.18); }
