@@ -44,6 +44,37 @@
   <div id="toasts"></div>
 
   <noscript>Jägerhort braucht JavaScript.</noscript>
+  <!-- Start-Wächter: Startet das Spiel nicht (z. B. unvollständiges Update), erscheint eine Hilfe
+       mit Rettung des Spielstands – unabhängig vom restlichen Code. -->
+  <script>
+    (function () {
+      var errors = [];
+      window.addEventListener('error', function (e) {
+        var t = e.target;
+        if (t && t !== window && (t.src || t.href)) errors.push('Datei nicht geladen: ' + (t.src || t.href).replace(location.origin, ''));
+        else errors.push((e.message || 'Fehler') + (e.filename ? ' – ' + e.filename.replace(location.origin, '') : ''));
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) { errors.push(String(e.reason && e.reason.message || e.reason)); });
+      setTimeout(function () {
+        if (window.__jaegerhortBooted) return;
+        var box = document.createElement('div');
+        box.id = 'boot-fail';
+        box.innerHTML = '<h2>Jägerhort startet nicht</h2>' +
+          '<p>Meist war ein Update unvollständig: Eine Datei fehlt, liegt im falschen Ordner oder ist noch alt. Lade die Dateien erneut hoch und öffne die App dann neu.</p>' +
+          '<pre></pre><p>Dein Spielstand ist sicher gespeichert. Zur Sicherheit kannst du ihn hier kopieren:</p>' +
+          '<button id="bf-copy">💾 Spielstand kopieren</button> <button id="bf-reload">Neu laden</button>';
+        box.querySelector('pre').textContent = errors.slice(0, 5).join('\n') || 'Keine Fehlermeldung – vielleicht nur langsames Netz.';
+        document.body.appendChild(box);
+        document.getElementById('bf-reload').onclick = function () { location.reload(); };
+        document.getElementById('bf-copy').onclick = function () {
+          var raw = localStorage.getItem('jaegerhort-save') || '';
+          var text = btoa(unescape(encodeURIComponent(raw)));
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { alert('Kopiert – z. B. in Notizen einfügen.'); });
+          else prompt('Spielstand-Text:', text);
+        };
+      }, 9000);
+    })();
+  </script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

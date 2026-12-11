@@ -947,5 +947,28 @@ body.no-motion .cloud, body.no-motion .birds, body.no-motion .walkers { display:
 .pet-hero.stars-3 { box-shadow: inset 0 0 0 2px rgba(255,220,120,.85), 0 0 20px rgba(255,200,80,.45); }
 .merge-card { background: linear-gradient(135deg, #3a2a10, #22180a); box-shadow: inset 0 0 0 1px rgba(255,210,100,.35); }
 .salvage-card { background: linear-gradient(135deg, #1f2a30, #141c20); }
+/* ── v0.22: Schutz und Jagdsaison ── */
+#boot-fail { position: fixed; inset: 0; z-index: 9999; padding: calc(40px + env(safe-area-inset-top)) 20px 20px; background: #1b120d; color: #f3e6cc; font: 15px/1.45 system-ui; overflow: auto; }
+#boot-fail h2 { color: #e0b25c; margin: 0 0 10px; }
+#boot-fail pre { white-space: pre-wrap; font-size: 12px; background: #30221a; padding: 10px; border-radius: 8px; color: #ffb4a0; }
+#boot-fail button { padding: 10px 14px; border-radius: 10px; border: 0; margin: 6px 6px 0 0; background: #e0b25c; color: #2a1a0e; font-weight: 700; }
+.backup-card .warn-text, .warn-text { color: #ffb46a; }
+.backup-row { padding: 4px 0; border-top: 1px solid rgba(255,255,255,.06); }
+.season-hero { background: linear-gradient(135deg, #3a2a10, #1e140a); box-shadow: inset 0 0 0 1px rgba(255,210,100,.5); }
+.season-icon { font-size: 34px; margin-right: 6px; animation: floaty 3s ease-in-out infinite; }
+.season-level, .fame-badge { width: 58px; height: 58px; flex-shrink: 0; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-right: 10px;
+  background: radial-gradient(circle at 40% 35%, #ffe08a, #b07a1e 70%, #6b4510); color: #2a1a0e; box-shadow: 0 0 0 3px rgba(255,220,130,.3); }
+.season-level span, .fame-badge span { font-size: 9px; font-weight: 800; text-transform: uppercase; }
+.season-level b, .fame-badge b { font-size: 22px; line-height: 1; }
+.fame-card { background: linear-gradient(135deg, #2a1f3a, #160f22); box-shadow: inset 0 0 0 1px rgba(200,170,255,.4); }
+.fame-badge { background: radial-gradient(circle at 40% 35%, #e6d4ff, #8a62c8 70%, #3e2266); color: #1a0e2a; }
+.season-track { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.st-step { padding: 6px; border-radius: 10px; background: rgba(255,255,255,.05); text-align: center; display: flex; flex-direction: column; gap: 3px; align-items: center; min-height: 74px; }
+.st-step.big { box-shadow: inset 0 0 0 1px rgba(255,210,100,.4); }
+.st-step.reached:not(.claimed) { background: rgba(224,178,92,.18); box-shadow: inset 0 0 0 1px var(--gold); }
+.st-step.claimed { opacity: .5; }
+.st-step .btn { padding: 4px 8px; font-size: 11px; }
+.history-row { padding: 5px 2px; border-top: 1px solid rgba(255,255,255,.06); }
+.integrity-list { max-height: 180px; overflow: auto; text-align: left; background: rgba(0,0,0,.2); padding: 6px 8px; border-radius: 8px; }
 .tag.elite-tag { background: linear-gradient(#c9913c, #8a5a1a); color: #fff3d0; }
 .beast-forge { background: linear-gradient(135deg, #3a1608, #1c0a04); box-shadow: inset 0 0 0 1px rgba(255,140,80,.5), 0 0 14px rgba(255,110,50,.18); }
