@@ -671,7 +671,7 @@ body.no-depth .room::after { box-shadow: none; }
 .launch-party:empty::before { content: ''; }
 
 /* ── Weltkarte ──────────────────────────────────── */
-.worldmap { position: relative; width: 100%; aspect-ratio: 3 / 7; border-radius: 14px; overflow: hidden;
+.worldmap { position: relative; width: 100%; aspect-ratio: 3 / 9; border-radius: 14px; overflow: hidden;
   box-shadow: inset 0 0 0 2px #b88a45, 0 4px 16px rgba(0,0,0,.55); background: #e6d2a8; }
 .worldmap > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .worldmap .route { fill: none; stroke: #7a4a1e; stroke-width: 2.4; stroke-linecap: round; }
@@ -972,3 +972,32 @@ body.no-motion .cloud, body.no-motion .birds, body.no-motion .walkers { display:
 .integrity-list { max-height: 180px; overflow: auto; text-align: left; background: rgba(0,0,0,.2); padding: 6px 8px; border-radius: 8px; }
 .tag.elite-tag { background: linear-gradient(#c9913c, #8a5a1a); color: #fff3d0; }
 .beast-forge { background: linear-gradient(135deg, #3a1608, #1c0a04); box-shadow: inset 0 0 0 1px rgba(255,140,80,.5), 0 0 14px rgba(255,110,50,.18); }
+
+/* ── Chronik, Alchemie, Runen, Weltboss (v0.23) ─────────────────── */
+.chapter-card { background: linear-gradient(160deg, #3a2a44, #20182a); box-shadow: inset 0 0 0 1px #8a6ac0; }
+.chapter-portrait { width: 84px; flex-shrink: 0; margin-right: 4px; }
+.chapter-title { font-family: var(--serif); font-size: 16px; color: var(--gold); display: block; margin: 1px 0 2px; }
+.chapter-card .feature { color: #d8c8ff; margin-top: 4px; }
+.chapter-story { margin: 8px 0 4px; }
+.chapter-story summary { color: var(--gold); cursor: pointer; }
+.chapter-story p { margin: 6px 0 0; line-height: 1.45; font-style: italic; color: #e6dcc8; }
+.chapter-quest { margin-top: 8px; padding: 8px; border-radius: 10px; background: rgba(0,0,0,.22); }
+.chapter-quest .row { gap: 6px; }
+.chapter-quest.ready { box-shadow: inset 0 0 0 2px var(--gold); }
+.chapter-quest.claimed { opacity: .55; }
+.chapter-quest.locked { opacity: .45; }
+.chapter-reward { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.1); }
+.chapter-teaser { opacity: .85; border: 1px dashed rgba(224,178,92,.4); }
+.chronicle-done { color: var(--gold); }
+.tiny { font-size: 11px; }
+.elixir-card .big-icon, .chapter-teaser .big-icon { font-size: 28px; margin-right: 6px; }
+.elixir-pick { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.elixir-pick .chip { padding: 4px 9px; }
+.rune-card { background: linear-gradient(160deg, #23304a, #161c2c); }
+.rune-row { margin-top: 6px; gap: 4px; }
+.rune-row .btn { min-width: 38px; padding: 5px 6px; }
+.raid-card { background: linear-gradient(135deg, #3a1a4a, #140a1e); box-shadow: inset 0 0 0 1px #c88aff, 0 0 16px rgba(160,90,255,.25); }
+.raid-bar { height: 12px; }
+.raid-bar i { background: linear-gradient(90deg, #ff6a3a, #c84aff); }
+.raid-note { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(160,90,255,.18); color: #ecd4ff; }
+.seg .raid-btn.active { background: linear-gradient(#8a3ad0, #4a1a7a); color: #f4e6ff; }
