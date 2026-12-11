@@ -10,6 +10,8 @@ import { confetti } from '../fx.js';
 import { achievementsTab } from './achievements.js';
 import { claimableAchievements } from '../../systems/achievements.js';
 import { huntSeasonTab } from './huntseason.js';
+import { chronicleBlock } from './chronicle.js';
+import { chapterClaimable } from '../../systems/chapters.js';
 import { seasonClaimable } from '../../systems/huntseason.js';
 
 // Von außen einen Reiter öffnen (z. B. aus dem Erfolgs-Pop-up).
@@ -20,6 +22,8 @@ let tab = 'daily';
 function questsTab(s) {
   const list = activeQuests(s);
   return h('div', {},
+    chronicleBlock(s),
+    h('div', { class: 'section-title' }, '📜 Aufträge'),
     h('div', { class: 'small muted', style: { marginBottom: '8px' } }, `${s.quests.claimed.length} von ${QUESTS.length} erledigt`),
     !list.length && h('div', { class: 'card center' }, '🏆 Alle Aufträge erledigt! Du bist eine Legende.'),
     list.map((q) => {
@@ -43,13 +47,13 @@ export function openQuestsSheet() {
     render: () => {
       const s = game.state;
       const daily = claimableDailyCount(s);
-      const story = claimableCount(s);
+      const story = claimableCount(s) + chapterClaimable(s);
       const ach = claimableAchievements(s);
       const season = seasonClaimable(s);
       const seg = h('div', { class: 'seg seg4' },
         h('button', { class: tab === 'daily' ? 'active' : '', onClick: () => { tab = 'daily'; refreshSheet(); } }, `Täglich${daily ? ` (${daily})` : ''}`),
         h('button', { class: tab === 'season' ? 'active' : '', onClick: () => { tab = 'season'; refreshSheet(); } }, `🏅 Saison${season ? ` (${season})` : ''}`),
-        h('button', { class: tab === 'story' ? 'active' : '', onClick: () => { tab = 'story'; refreshSheet(); } }, `Aufträge${story ? ` (${story})` : ''}`),
+        h('button', { class: tab === 'story' ? 'active' : '', onClick: () => { tab = 'story'; refreshSheet(); } }, `📖 Chronik${story ? ` (${story})` : ''}`),
         h('button', { class: tab === 'ach' ? 'active' : '', onClick: () => { tab = 'ach'; refreshSheet(); } }, `Erfolge${ach ? ` (${ach})` : ''}`));
       return h('div', {}, seg, tab === 'daily' ? dailyTab(s) : tab === 'season' ? huntSeasonTab(s) : tab === 'story' ? questsTab(s) : achievementsTab(s));
     },

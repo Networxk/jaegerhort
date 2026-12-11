@@ -18,6 +18,8 @@ import { bestiaryView } from './bestiary.js';
 import { bestiaryTotal } from '../../systems/bestiary.js';
 import { siegeView } from './siege.js';
 import { backupCard } from '../backup.js';
+import { alchemyView } from './alchemy.js';
+import { elixirsOpen } from '../../systems/elixirs.js';
 import { checkUpdateIntegrity } from '../integrity.js';
 
 function toggle(label, sub, key, onChange) {
@@ -51,6 +53,8 @@ export function openMenuSheet() {
           h('div', { class: 'avatar' }, '🎖️'), h('div', { class: 'grow' }, h('b', {}, `Jägerrang ${rankOf(s)}`), h('div', { class: 'small muted' }, 'Fortschritt und Freischaltungen')), h('span', { class: 'muted' }, '›')),
         h('button', { class: 'list-item', onClick: () => pushView(caravansView()) },
           h('div', { class: 'avatar' }, '🐫'), h('div', { class: 'grow' }, h('b', {}, 'Karawanen'), h('div', { class: 'small muted' }, s.rooms.some((r) => r.type === 'trade') ? `${s.caravans.length} unterwegs` : 'Braucht einen Handelsposten')), h('span', { class: 'muted' }, '›')),
+        elixirsOpen(s) && h('button', { class: 'list-item', onClick: () => pushView(alchemyView()) },
+          h('div', { class: 'avatar' }, '⚗️'), h('div', { class: 'grow' }, h('b', {}, 'Alchemie'), h('div', { class: 'small muted' }, 'Elixiere für Jagd, Bosskampf und Tiefe')), h('span', { class: 'muted' }, '›')),
         h('button', { class: 'list-item', onClick: () => pushView(bestiaryView()) },
           h('div', { class: 'avatar' }, '📖'), h('div', { class: 'grow' }, h('b', {}, 'Bestiarium'), h('div', { class: 'small muted' }, `Wissen über Monster · ${bestiaryTotal(s)}/${Object.keys(MONSTERS).length * 5}`)), h('span', { class: 'muted' }, '›')),
         h('button', { class: 'list-item', onClick: () => pushView(siegeView()) },

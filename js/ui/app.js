@@ -34,7 +34,7 @@ import { renderVillage, updateVillage, scrollToRoom, collectAllWithFx } from './
 import { openHuntersSheet } from './panels/hunters.js';
 import { openHuntSheet } from './panels/hunt.js';
 import { openInventorySheet } from './panels/inventory.js';
-import { openQuestsSheet } from './panels/quests.js';
+import { openQuestsSheet, openQuestsTab } from './panels/quests.js';
 import { openMenuSheet } from './panels/menu.js';
 import { siegeAlert, showSiegeEnd } from './panels/siege.js';
 import { healAll } from '../systems/hunters.js';
@@ -43,6 +43,8 @@ import { alphaActive } from '../systems/alpha.js';
 import { weeklyClaimable } from '../systems/depth.js';
 import { seasonClaimable as huntSeasonClaimable } from '../systems/huntseason.js';
 import { showSeasonEnd } from './panels/huntseason.js';
+import { showChapterOpen, showChapterDone } from './panels/chronicle.js';
+import { chapterClaimable } from '../systems/chapters.js';
 
 // Neuer Tab in der Navigation = Eintrag hier + Button in index.html.
 const TABS = {
@@ -188,6 +190,12 @@ export function initUI() {
     updateBadges();
   });
   on('huntSeasonEnd', (sum) => showSeasonEnd(sum));
+  on('chapterOpen', ({ id }) => { showChapterOpen(id, () => openQuestsTab('story')); play('achievement'); });
+  on('chapterDone', ({ id, log }) => { showChapterDone(id, log); confetti(); play('achievement'); });
+  on('raidKilled', () => {
+    banner({ icon: '☄️', title: 'Weltboss bezwungen!', sub: 'Der Weltenbrecher fällt – bis nächste Woche', kind: 'victory', ms: 3200 });
+    confetti();
+  });
   on('rankUp', ({ rank, perks }) => {
     banner({ icon: '🎖️', title: `Jägerrang ${rank}!`, sub: perks.length ? perks.map((p) => `${p.icon} ${p.text}`).join(' · ') : `+1 % Ertrag für das ganze Dorf`, kind: 'victory', ms: 3200 });
     play('levelup');
@@ -236,7 +244,7 @@ function updateBadges() {
   };
   set('hunt', unseenReports(s) + unseenExploreReports(s) + (alphaActive(s) ? 1 : 0) + weeklyClaimable(s));
   set('hunters', openSpecCount(s));
-  set('quests', claimableCount(s) + claimableDailyCount(s) + claimableAchievements(s) + seasonClaimable(s) + huntSeasonClaimable(s));
+  set('quests', claimableCount(s) + claimableDailyCount(s) + claimableAchievements(s) + seasonClaimable(s) + huntSeasonClaimable(s) + chapterClaimable(s));
   set('inventory', totalChests(s));
 }
 

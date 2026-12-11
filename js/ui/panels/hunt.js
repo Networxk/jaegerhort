@@ -25,6 +25,12 @@ import { alphaActive } from '../../systems/alpha.js';
 import { createSquad, deleteSquad, updateSquad, sendSquad, sendAllSquads, squadStatus, readySquads, squadFood } from '../../systems/squads.js';
 import { depthTab } from './depth.js';
 import { weeklyClaimable } from '../../systems/depth.js';
+import { raidPreview } from '../../systems/expeditions.js';
+import { raidOpen, raidState, RAID_MONSTER } from '../../systems/raid.js';
+import { elixirCount } from '../../systems/elixirs.js';
+import { ELIXIRS } from '../../data/elixirs.js';
+import { elixirPicker } from './alchemy.js';
+import { fmt } from '../dom.js';
 
 const el = (id) => (id ? `${ELEMENTS[id].icon} ${ELEMENTS[id].name}` : '');
 const effAtk = (s, x, m) => attackPower(s, x) * elementMult(weaponElement(s, x), m);
@@ -37,7 +43,7 @@ function elementInfo(m) {
     m.element && h('span', { class: 'tag elem-resist' }, `Element ${el(m.element)} (widersteht)`));
 }
 
-const sel = { monsterId: null, party: [], potions: 0, veteran: false };
+const sel = { monsterId: null, party: [], potions: 0, veteran: false, elixir: null };
 const OUTCOME = { success: '🏆 Erfolg', fainted: '💫 Gescheitert', timeout: '⌛ Entkommen' };
 let tab = 'map';
 
@@ -61,6 +67,7 @@ export function openHuntSheet(startTab) {
       if (tab === 'depth') return h('div', {}, seg, depthTab(s));
       return h('div', {}, seg,
         alphaCard(s),
+        raidCard(s),
         squadsBlock(s),
         s.expeditions.length > 0 && h('div', { class: 'section-title' }, 'Unterwegs'),
         s.expeditions.map((exp) => {
@@ -81,7 +88,7 @@ export function openHuntSheet(startTab) {
           class: `list-item ${r.seen ? '' : 'selected'}`, onClick: () => pushView(reportView(r.uid)),
         },
         h('div', { class: 'avatar' }, MONSTERS[r.monsterId]?.icon),
-        h('div', { class: 'grow' }, h('b', {}, `${MONSTERS[r.monsterId]?.name}${r.veteran === 'master' ? ' ★★' : r.veteran ? ' ★' : ''}`), h('div', { class: 'small muted' }, OUTCOME[r.outcome])),
+        h('div', { class: 'grow' }, h('b', {}, `${MONSTERS[r.monsterId]?.name}${r.veteran === 'raid' ? ' 🌍' : r.veteran === 'alpha' ? ' 🐾' : r.veteran === 'master' ? ' ★★' : r.veteran ? ' ★' : ''}`), h('div', { class: 'small muted' }, OUTCOME[r.outcome])),
         !r.seen && h('span', { class: 'tag gold' }, 'neu'))),
         h('div', { class: 'section-title' }, 'Monster'),
         monsterList(s).map((m) => h('button', {
@@ -148,6 +155,23 @@ function beastForge(s) {
     h('div', { class: 'tiny muted', style: { marginTop: '4px' } }, `Bisher ${s.stats.alphaKills || 0} Bestien erlegt.`));
 }
 
+// Weltboss (Chronik-Kapitel 6): Wochen-Lebensbalken, Stufen-Belohnungen
+function raidCard(s) {
+  if (!raidOpen(s)) return null;
+  const r = raidState(s);
+  const attacking = s.expeditions.some((e) => e.veteran === 'raid');
+  return h('div', { class: 'card raid-card' },
+    h('div', { class: 'row' },
+      h('span', { class: 'big-icon' }, '☄️'),
+      h('div', { class: 'grow' }, h('b', {}, r.hp > 0 ? '🌍 Weltboss: der Weltenbrecher' : '🌍 Weltboss diese Woche bezwungen!'),
+        h('div', { class: 'small muted' }, `${fmt(r.dmg)} Schaden in ${r.attacks} Angriffen · insgesamt ${r.kills}× bezwungen`))),
+    h('div', { class: 'bar thick raid-bar', style: { marginTop: '6px' } }, h('i', { style: { width: `${(r.hp / r.maxHp) * 100}%` } })),
+    h('div', { class: 'row small', style: { marginTop: '4px' } }, h('span', { class: 'grow' }, `${fmt(r.hp)} / ${fmt(r.maxHp)} Leben`),
+      CONFIG.raid.thresholds.map((t) => h('span', { class: `tag tiny-tag ${r.claimed.includes(t.pct) ? 'good' : ''}` }, `${Math.round(t.pct * 100)} % ${t.chest === 'aeltesten' ? '💎' : '🎁'}${t.n > 1 ? `×${t.n}` : ''}`))),
+    r.hp > 0 && h('div', { class: 'btn-row' }, btn(attacking ? '⚔️ Ein Trupp greift gerade an' : '🌍 Angriff planen', () => pushView(monsterPlanView(RAID_MONSTER, 'raid')), { disabled: attacking })),
+    h('div', { class: 'tiny muted' }, 'Der Lebensbalken gilt die ganze Woche (ab Montag neu, nach einem Sieg etwas stärker). Jeder Angriff zieht seinen Schaden ab.'));
+}
+
 // Trupps: gespeicherte Jagdtrupps, einzeln, alle zusammen oder automatisch losschicken.
 function squadsBlock(s) {
   const list = s.squads || [];
@@ -188,7 +212,9 @@ function monsterView(id) {
       const s = game.state;
       if (!isUnlocked(s, id)) return null;
       if (sel.veteran === 'alpha' && !alphaActive(s, id)) sel.veteran = false;
-      if (sel.veteran && sel.veteran !== 'alpha' && !vetUnlocked(s, id)) sel.veteran = false;
+      if (sel.veteran === 'raid' && (id !== RAID_MONSTER || !raidOpen(s))) sel.veteran = false;
+      if (sel.elixir && elixirCount(s, sel.elixir) < 1) sel.elixir = null;
+      if (sel.veteran && sel.veteran !== 'alpha' && sel.veteran !== 'raid' && !vetUnlocked(s, id)) sel.veteran = false;
       if (sel.veteran === 'master' && !masterUnlocked(s, id)) sel.veteran = true;
       const night = isNight(s.time);
       const m = monsterStats(id, sel.veteran, { night });
@@ -196,7 +222,9 @@ function monsterView(id) {
       sel.party = sel.party.filter((uid) => { const x = getHunter(s, uid); return x && canWork(x); });
       sel.potions = Math.min(sel.potions, Math.floor(s.resources.potions));
       const totalW = m.drops.reduce((a, d) => a + d.w, 0);
-      const chance = huntPreview(s, id, sel.party, sel.potions, sel.veteran);
+      const isRaid = sel.veteran === 'raid';
+      const chance = isRaid ? null : huntPreview(s, id, sel.party, sel.potions, sel.veteran, sel.elixir);
+      const raidDmg = isRaid ? raidPreview(s, sel.party, sel.potions, sel.elixir) : null;
       const status = huntStatus(s, id, sel.party, sel.potions, sel.veteran);
       const candidates = s.hunters.filter((x) => canWork(x) || sel.party.includes(x.uid))
         .sort((a, b) => effAtk(s, b, m) - effAtk(s, a, m));
@@ -218,35 +246,40 @@ function monsterView(id) {
               sel.veteran = 'master'; refreshTop();
             },
           }, masterUnlocked(s, id) ? '★★ Meister' : '🔒 ★★'),
-          alphaActive(s, id) && h('button', { class: `vet-btn alpha-btn ${sel.veteran === 'alpha' ? 'active' : ''}`, onClick: () => { sel.veteran = 'alpha'; refreshTop(); } }, '🐾 Alpha')),
+          alphaActive(s, id) && h('button', { class: `vet-btn alpha-btn ${sel.veteran === 'alpha' ? 'active' : ''}`, onClick: () => { sel.veteran = 'alpha'; refreshTop(); } }, '🐾 Alpha'),
+          id === RAID_MONSTER && raidOpen(s) && h('button', { class: `vet-btn raid-btn ${isRaid ? 'active' : ''}`, onClick: () => { sel.veteran = 'raid'; refreshTop(); } }, '🌍 Weltboss')),
         night && h('div', { class: 'night-note small' }, `🌙 Nachtjagd: Monster +${Math.round((CONFIG.night.hp - 1) * 100)} % stärker, dafür +${Math.round((CONFIG.night.coins - 1) * 100)} % Münzen, mehr EP und doppelt so oft Seltenes.`),
         // Startleiste oben (bleibt beim Scrollen durch lange Jägerlisten sichtbar)
         h('div', { class: `card launch ${sel.veteran ? 'vet-card' : ''}` },
           h('div', { class: 'row' },
             h('div', { class: 'grow' },
-              h('div', { class: 'small muted' }, `Erfolgschance · Trupp ${sel.party.length}/${huntPartyMax(s)}`),
+              h('div', { class: 'small muted' }, `${isRaid ? 'Erwarteter Schaden' : 'Erfolgschance'} · Trupp ${sel.party.length}/${huntPartyMax(s)}`),
               h('div', { class: 'launch-party' }, sel.party.length ? sel.party.map((uid) => getHunter(s, uid)?.avatar).join(' ') : 'Jäger unten antippen')),
-            h('span', { class: `chance ${chance == null ? '' : chance >= 0.75 ? 'good' : chance >= 0.4 ? 'mid' : 'bad'}` },
-              chance == null ? '–' : `${Math.round(chance * 100)} %`)),
+            isRaid
+              ? h('span', { class: 'chance mid' }, raidDmg == null ? '–' : fmt(raidDmg))
+              : h('span', { class: `chance ${chance == null ? '' : chance >= 0.75 ? 'good' : chance >= 0.4 ? 'mid' : 'bad'}` },
+                chance == null ? '–' : `${Math.round(chance * 100)} %`)),
           h('div', { class: 'row', style: { marginTop: '6px' } },
             h('span', { class: 'small grow' }, `🧪 Tränke (Vorrat ${Math.floor(s.resources.potions)})`),
             h('div', { class: 'stepper' },
               h('button', { onClick: () => { sel.potions = Math.max(0, sel.potions - 1); refreshTop(); } }, '−'),
               h('span', { class: 'v' }, sel.potions),
               h('button', { onClick: () => { sel.potions = Math.min(Math.floor(s.resources.potions), sel.potions + 1); refreshTop(); } }, '+'))),
-          h('div', { class: 'btn-row' }, btn(status.ok ? (sel.veteran === 'alpha' ? '🐾 Bestie jagen' : sel.veteran === 'master' ? '★★ Meisterjagd starten' : sel.veteran ? '★ Veteranenjagd starten' : '🏹 Jagd starten') : status.reason, () => {
-            const r = startHunt(s, id, sel.party, sel.potions, sel.veteran);
-            if (r.ok) { sel.party = []; sel.potions = 0; popView(); } else toast(r.reason, 'warn');
+          elixirPicker(s, sel.elixir, (e) => { sel.elixir = e; refreshTop(); }),
+          isRaid && h('div', { class: 'small raid-note' }, `🌍 Lebensbalken diese Woche: ${fmt(raidState(s).hp)} / ${fmt(raidState(s).maxHp)} – jeder Angriff zählt, auch ohne Sieg.`),
+          h('div', { class: 'btn-row' }, btn(status.ok ? (isRaid ? '🌍 Weltboss angreifen' : sel.veteran === 'alpha' ? '🐾 Bestie jagen' : sel.veteran === 'master' ? '★★ Meisterjagd starten' : sel.veteran ? '★ Veteranenjagd starten' : '🏹 Jagd starten') : status.reason, () => {
+            const r = startHunt(s, id, sel.party, sel.potions, sel.veteran, { elixir: sel.elixir });
+            if (r.ok) { sel.party = []; sel.potions = 0; sel.elixir = null; popView(); } else toast(r.reason, 'warn');
           }, { disabled: !status.ok }),
-          sel.party.length > 0 && sel.veteran !== 'alpha' && btn('💾 Als Trupp', () => {
+          sel.party.length > 0 && sel.veteran !== 'alpha' && !isRaid && btn('💾 Als Trupp', () => {
             const r = createSquad(s, { members: sel.party, monsterId: id, veteran: sel.veteran, potions: sel.potions });
             toast(r.ok ? `🚩 ${r.squad.name} gespeichert – unter 🏹 Jagd losschicken oder auf Auto stellen.` : r.reason, r.ok ? '' : 'warn');
           }, { cls: 'secondary' })),
           bossEligible(s, id, sel.veteran) && h('div', { class: 'btn-row' }, btn('⚔️ Selbst kämpfen (Bosskampf)', () => {
-            const r = startHunt(s, id, sel.party, sel.potions, sel.veteran);
+            const r = startHunt(s, id, sel.party, sel.potions, sel.veteran, { elixir: sel.elixir });
             if (!r.ok) { toast(r.reason, 'warn'); return; }
             r.exp.manual = true;
-            sel.party = []; sel.potions = 0;
+            sel.party = []; sel.potions = 0; sel.elixir = null;
             closeSheet();
             openBossFight(r.exp.uid);
           }, { cls: 'boss-start', disabled: !status.ok })),
@@ -321,9 +354,12 @@ function reportView(uid) {
           r.night && h('div', { class: 'tag', style: { marginTop: '6px' } }, '🌙 Nachtjagd'),
           r.alpha && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, '🐾 Wandernde Bestie erlegt!'),
           r.squad && h('div', { class: 'tag', style: { marginTop: '6px' } }, '🚩 Trupp-Jagd'),
+          r.elixir && h('div', { class: 'tag', style: { marginTop: '6px' } }, `⚗️ ${ELIXIRS[r.elixir]?.icon} ${ELIXIRS[r.elixir]?.name}`),
+          r.raid && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, `🌍 ${fmt(r.raid.dealt)} Schaden am Weltboss (${Math.round(r.raid.pct * 100)} % der Woche)${r.raid.killed ? ' – bezwungen!' : ''}`),
+          r.raid?.rewards?.length > 0 && h('div', { class: 'small', style: { marginTop: '4px' } }, r.raid.rewards.join(' · ')),
           h('div', { class: 'small muted' }, `${r.rounds} Runden · ${r.potionsUsed} Tränke verbraucht`),
           r.firstKill && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, 'Erstes Mal erlegt – neues Monster freigeschaltet!')),
-        r.success && h('div', { class: 'card' }, h('b', {}, 'Beute'),
+        (r.success || (r.raid && r.coins > 0)) && h('div', { class: 'card' }, h('b', {}, r.success ? 'Beute' : 'Lohn für den Schaden'),
           h('div', { class: 'row wrap small', style: { marginTop: '6px' } },
             h('span', { class: 'tag gold' }, `🪙 ${r.coins}`),
             r.petLoot > 0 && h('span', { class: 'tag good' }, `🐾 +${r.petLoot} Extrabeute durch Begleiter`),
@@ -337,14 +373,17 @@ function reportView(uid) {
         (() => {
           const plan = repeatHuntPlan(s, r);
           const st = plan.party.length ? huntStatus(s, plan.monsterId, plan.party, plan.potions, plan.veteran) : { ok: false, reason: 'Niemand aus dem Trupp ist bereit' };
-          const chance = st.ok ? huntPreview(s, plan.monsterId, plan.party, plan.potions, plan.veteran) : null;
+          const raid = plan.veteran === 'raid';
+          const chance = st.ok && !raid ? huntPreview(s, plan.monsterId, plan.party, plan.potions, plan.veteran) : null;
+          const dmg = st.ok && raid ? raidPreview(s, plan.party, plan.potions) : null;
           return h('div', { class: 'card' },
             h('div', { class: 'row' },
               h('div', { class: 'grow' }, h('b', {}, '🔁 Gleiche Jagd nochmal'),
                 h('div', { class: 'small muted' }, st.ok
                   ? `${plan.party.length} Jäger${plan.missing ? ` (${plan.missing} fehlen)` : ''} · ${plan.potions} 🧪`
                   : st.reason)),
-              chance != null && h('span', { class: `chance ${chance >= 0.75 ? 'good' : chance >= 0.4 ? 'mid' : 'bad'}` }, `${Math.round(chance * 100)} %`)),
+              chance != null && h('span', { class: `chance ${chance >= 0.75 ? 'good' : chance >= 0.4 ? 'mid' : 'bad'}` }, `${Math.round(chance * 100)} %`),
+              dmg != null && h('span', { class: 'chance mid' }, `~${fmt(dmg)}`)),
             h('div', { class: 'btn-row' }, btn(st.ok ? '🏹 Wiederholen' : 'Nicht möglich', () => {
               const res = repeatHunt(s, r);
               if (res.ok) popView(); else toast(res.reason, 'warn');

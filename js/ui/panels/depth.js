@@ -14,9 +14,10 @@ import { GEAR } from '../../data/items.js';
 import { h, btn, bar } from '../dom.js';
 import { refreshSheet, toast, showModal } from '../overlays.js';
 import { hunterRow } from './common.js';
+import { elixirPicker } from './alchemy.js';
 import { confetti } from '../fx.js';
 
-const sel = { party: [], potions: 0, start: 1 };
+const sel = { party: [], potions: 0, start: 1, elixir: null };
 let estimate = null; // { key, value }
 
 function effectText(fx) {
@@ -138,10 +139,11 @@ function planner(s) {
           h('button', { onClick: () => { sel.potions = Math.max(0, sel.potions - 1); refreshSheet(); } }, '−'),
           h('span', { class: 'v' }, sel.potions),
           h('button', { onClick: () => { sel.potions = Math.min(Math.floor(s.resources.potions), sel.potions + 1); refreshSheet(); } }, '+'))),
+      elixirPicker(s, sel.elixir, (e) => { sel.elixir = e; refreshSheet(); }),
       h('div', { class: 'small muted', style: { marginTop: '4px' } }, `Erste Ebene: ${first.icon} ${first.name} (❤️ ${first.hp}) · je Ebene ca. ${rw.coins} 🪙 und ${rw.crystals}+ 🔹`),
       h('div', { class: 'btn-row' }, btn(st.ok ? '🕳️ Abstieg beginnen' : st.reason, () => {
-        const r = startDepth(s, sel.party, sel.potions, sel.start);
-        if (r.ok) { sel.party = []; sel.potions = 0; } else toast(r.reason, 'warn');
+        const r = startDepth(s, sel.party, sel.potions, sel.start, { elixir: sel.elixir });
+        if (r.ok) { sel.party = []; sel.potions = 0; sel.elixir = null; } else toast(r.reason, 'warn');
       }, { disabled: !st.ok }))),
     h('div', { class: 'section-title' }, 'Trupp wählen (mindestens 50 % Leben)'),
     candidates.map((x) => {

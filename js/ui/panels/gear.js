@@ -5,6 +5,8 @@ import { GEAR, SLOT_NAMES, MATERIALS } from '../../data/items.js';
 import { equippedBy, gearValue, sellGear } from '../../systems/inventory.js';
 import { upgradeCost, upgradeGearStatus, upgradeGear, gearAtk, gearDef, gearName, gearPlus, bestForgeLevel, maxPlusFor, gearSet, setLabel, salvagePreview, salvageGear } from '../../systems/gear.js';
 import { MONSTERS } from '../../data/monsters.js';
+import { RUNES, runeCost } from '../../data/runes.js';
+import { runesOpen, runeStatus, socketRune, runeLabel, runeValue } from '../../systems/runes.js';
 import { h, btn, costView } from '../dom.js';
 import { popView, toast } from '../overlays.js';
 import { bump, confetti } from '../fx.js';
@@ -12,6 +14,25 @@ import { play } from '../sound.js';
 import { gearStatsText, matsView } from './common.js';
 
 const stars = (plus, max) => '★'.repeat(plus) + '☆'.repeat(Math.max(0, max - plus));
+
+// Runen (ab Chronik-Kapitel 4): eine je Teil, drei Grade; eine neue ersetzt die alte
+function runeBlock(s, g) {
+  if (!runesOpen(s)) return null;
+  const costText = (gr) => { const c = runeCost(gr); return `${c.cost.coins} 🪙 · ${Object.entries(c.mats).map(([m, n]) => `${n} ${MATERIALS[m].icon}`).join(' ')}`; };
+  return h('div', { class: 'card rune-card' },
+    h('div', { class: 'row' }, h('b', { class: 'grow' }, '✨ Rune'), h('span', { class: `tag ${g.rune ? 'gold' : ''}` }, g.rune ? `${runeLabel(g.rune)} (+${Math.round(runeValue(g.rune) * 100)} %)` : 'keine')),
+    h('div', { class: 'tiny muted' }, `Kosten je Grad – I: ${costText(1)} · II: ${costText(2)} · III: ${costText(3)}. Eine neue Rune ersetzt die alte.`),
+    Object.entries(RUNES).map(([type, r]) => h('div', { class: 'row small rune-row' },
+      h('span', { class: 'grow' }, `${r.icon} ${r.name} – +${Math.round(r.per * 100)} % ${r.desc} je Grad`),
+      [1, 2, 3].map((gr) => {
+        const st = runeStatus(s, g, type, gr);
+        return btn('I'.repeat(gr), () => {
+          if (g.rune && !confirm(`${runeLabel(g.rune)} durch ${r.name} ${'I'.repeat(gr)} ersetzen?`)) return;
+          const res = socketRune(s, g.uid, type, gr);
+          if (!res.ok) toast(res.reason, 'warn');
+        }, { cls: 'small secondary', disabled: !st.ok, title: st.ok ? costText(gr) : st.reason });
+      }))));
+}
 
 export function gearView(uid) {
   return {
@@ -67,6 +88,7 @@ export function gearView(uid) {
         h('div', { class: 'small muted', style: { margin: '6px 2px 0' } },
           `Jede Stufe bringt +${Math.round(CONFIG.gearUpgrade.statPerPlus * 100)} % ${isWeapon ? 'Angriff' : 'Schutz'}. Ab +${CONFIG.gearUpgrade.rareFrom} braucht es seltene Materialien, über +5 zusätzlich 🔹 Tiefenkristalle aus der Grollenden Tiefe.`),
 
+        runeBlock(s, g),
         (() => {
           const p = salvagePreview(s, g);
           const list = Object.entries(p.mats).map(([id, n]) => `${n}× ${MATERIALS[id].icon} ${MATERIALS[id].name}`);

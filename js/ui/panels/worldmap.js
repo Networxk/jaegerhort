@@ -7,6 +7,7 @@ import { getHunter } from '../../core/state.js';
 import { regionUnlocked } from '../../systems/explore.js';
 import { vetUnlocked } from '../../systems/expeditions.js';
 import { alphaActive } from '../../systems/alpha.js';
+import { contentOpen } from '../../systems/chapteropen.js';
 import { withPet } from '../../systems/companions.js';
 import {
   regionOrder, regionOfMonster, routePoints, pointAlong, huntTravel, exploreTravel, VILLAGE_POS, parentRegion,
@@ -18,7 +19,7 @@ import { monsterPlanView } from './hunt.js';
 import { regionPlanView } from './explore.js';
 
 const W = 300;
-const H = 700;
+const H = 900; // höher seit der Chronik (oben „Hinter dem Horizont“)
 const px = (p) => ({ x: (p.x / 100) * W, y: (p.y / 100) * H });
 
 // ── Hintergrund als SVG ──────────────────────────────────
@@ -59,13 +60,15 @@ function backgroundSvg(s, order) {
     </defs>
     <rect width="${W}" height="${H}" fill="url(#parch)"/>
     ${blobs}
-    <path class="river" d="M0 520 C 50 490, 90 540, 150 512 S 240 470, 300 490" fill="none" stroke="#6fa6c8" stroke-width="7" stroke-linecap="round" opacity=".55"/>
-    <path class="river" d="M0 520 C 50 490, 90 540, 150 512 S 240 470, 300 490" fill="none" stroke="#bfe0f2" stroke-width="2" opacity=".7"/>
-    <path d="M0 205 Q150 175 300 210" fill="none" stroke="#5a3a1a" stroke-width="1.5" stroke-dasharray="2 5" opacity=".5"/>
-    <text x="292" y="198" font-size="9" text-anchor="end" fill="#5a3a1a" opacity=".7" font-style="italic">Jenseits der Wolken</text>
+    <path class="river" d="M0 720 C 50 690, 90 740, 150 712 S 240 670, 300 690" fill="none" stroke="#6fa6c8" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+    <path class="river" d="M0 720 C 50 690, 90 740, 150 712 S 240 670, 300 690" fill="none" stroke="#bfe0f2" stroke-width="2" opacity=".7"/>
+    <path d="M0 405 Q150 375 300 410" fill="none" stroke="#5a3a1a" stroke-width="1.5" stroke-dasharray="2 5" opacity=".5"/>
+    <text x="292" y="398" font-size="9" text-anchor="end" fill="#5a3a1a" opacity=".7" font-style="italic">Jenseits der Wolken</text>
+    <path d="M0 192 Q150 166 300 196" fill="none" stroke="#5a3a1a" stroke-width="1.5" stroke-dasharray="2 5" opacity=".5"/>
+    <text x="292" y="186" font-size="9" text-anchor="end" fill="#5a3a1a" opacity=".7" font-style="italic">Hinter dem Horizont · Chronik</text>
     ${roads}
     ${deco}
-    <g transform="translate(30 668)" opacity=".7"><circle r="15" fill="none" stroke="#7a4a1e" stroke-width="1.5"/><path d="M0 -13 L4 0 L0 13 L-4 0Z" fill="#7a4a1e"/><text y="-18" font-size="9" text-anchor="middle" fill="#7a4a1e" font-weight="700">N</text></g>
+    <g transform="translate(30 868)" opacity=".7"><circle r="15" fill="none" stroke="#7a4a1e" stroke-width="1.5"/><path d="M0 -13 L4 0 L0 13 L-4 0Z" fill="#7a4a1e"/><text y="-18" font-size="9" text-anchor="middle" fill="#7a4a1e" font-weight="700">N</text></g>
     <rect width="${W}" height="${H}" fill="url(#vign)"/>
   </svg>`;
 }
@@ -134,7 +137,7 @@ function node(s, id, frontierId) {
 }
 
 export function mapTab(s) {
-  const order = regionOrder();
+  const order = regionOrder().filter((id) => contentOpen(s, REGIONS[id].chapter)); // Chronik-Gebiete erst mit ihrem Kapitel
   const frontierId = order.find((id) => regionUnlocked(s, id) && !(s.stats.hunts[REGIONS[id].monster] > 0));
   const map = h('div', { class: 'worldmap' });
   map.innerHTML = backgroundSvg(s, order);

@@ -166,7 +166,86 @@ Object.assign(BODIES, {
     ${eye(160, 86, 4, '#5ac8ff')}${eye(176, 86, 3.5, '#5ac8ff')}`,
 });
 
+// Chronik-Urwesen
+Object.assign(BODIES, {
+  // Sturmwal: gewaltiger Wal zwischen Gewitterwolken, Blitze an der Flosse
+  sturmwal: `
+    <g class="p-glow" opacity=".7"><path d="M24 30 Q50 10 84 26 Q110 8 140 24 Q170 14 186 34" stroke="#cfd8ea" stroke-width="12" fill="none" stroke-linecap="round"/></g>
+    <g class="p-breath">
+      <path d="M14 116 Q30 70 96 68 Q160 66 184 100 Q192 116 178 128 Q150 152 92 150 Q40 148 14 116Z" fill="#3a5276"/>
+      <path d="M30 124 Q80 150 150 138 Q176 132 182 120 Q160 142 96 146 Q50 146 30 124Z" fill="#c8d6ea"/>
+      ${[0, 1, 2, 3, 4].map((i) => `<path d="M${70 + i * 14} 128 Q${76 + i * 14} 140 ${82 + i * 14} 128" stroke="#8aa0bc" stroke-width="2" fill="none"/>`).join('')}
+      <path d="M14 116 Q0 96 6 78 Q14 92 26 100 Q16 80 26 64 Q30 88 34 104Z" fill="#2e4464"/>
+      <path d="M110 140 Q104 168 84 178 Q112 172 126 146Z" fill="#2e4464"/>
+      <path d="M172 112 Q178 116 186 112" stroke="#1a2638" stroke-width="3" fill="none"/>
+    </g>
+    <g class="p-glint"><path d="M60 40 l-10 22 h10 l-8 20 l22 -28 h-10 l8 -14Z" fill="#ffe066"/><path d="M150 34 l-6 14 h6 l-5 12 l14 -18 h-6 l5 -8Z" fill="#ffe066"/></g>
+    ${eye(162, 98, 5, '#9ff0ff')}`,
+  // Faulblüte: riesige Giftblume mit Maul im Kelch und Ranken
+  faulbluete: `
+    <g class="p-glow" opacity=".6">${[[30, 60], [170, 50], [40, 150], [176, 140]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#b4f06a"/>`).join('')}</g>
+    <g class="p-breath">
+      <path d="M100 190 Q96 150 100 120" stroke="#3e6a2a" stroke-width="14" fill="none"/>
+      <path d="M100 170 Q60 150 30 168 M100 160 Q140 140 172 160" stroke="#3e6a2a" stroke-width="8" fill="none" stroke-linecap="round"/>
+      ${[0, 1, 2, 3, 4, 5, 6].map((i) => { const a = (i / 7) * Math.PI * 2; const x = 100 + Math.cos(a) * 46; const y = 84 + Math.sin(a) * 40; return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="30" ry="20" transform="rotate(${Math.round((a * 180) / Math.PI)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${i % 2 ? '#7a2a6a' : '#94347e'}"/>`; }).join('')}
+      <circle cx="100" cy="84" r="34" fill="#4a1640"/>
+      <path d="M74 84 Q100 120 126 84 Q100 98 74 84Z" fill="#1a0614"/>
+      <path d="M78 86 l4 8 l4 -8 l4 8 l4 -8 l4 8 l4 -8 l4 8 l4 -8 l4 8" stroke="#e8f0c0" stroke-width="2" fill="none"/>
+    </g>
+    ${eye(88, 70, 4.5, '#c8ff5a')}${eye(112, 70, 4.5, '#c8ff5a')}`,
+  // Sonnenphönix: Feuervogel mit ausgebreiteten Schwingen
+  phoenix: `
+    <g class="p-glow"><circle cx="100" cy="96" r="60" fill="#ffb03a" opacity=".25"/></g>
+    <g class="p-breath">
+      <path d="M100 100 Q60 60 14 50 Q34 76 30 96 Q50 92 60 104 Q48 116 52 130 Q76 116 100 120Z" fill="#e0501a"/>
+      <path d="M100 100 Q140 60 186 50 Q166 76 170 96 Q150 92 140 104 Q152 116 148 130 Q124 116 100 120Z" fill="#e0501a"/>
+      <path d="M100 104 Q70 74 34 64 Q56 84 58 100 Q80 96 100 114Z" fill="#ffa02a"/>
+      <path d="M100 104 Q130 74 166 64 Q144 84 142 100 Q120 96 100 114Z" fill="#ffa02a"/>
+      <ellipse cx="100" cy="112" rx="18" ry="30" fill="#f06a1a"/>
+      <path d="M90 136 Q80 170 70 186 M100 140 Q100 172 100 190 M110 136 Q120 170 130 186" stroke="#ffcf4a" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <circle cx="100" cy="72" r="14" fill="#f06a1a"/>
+      <path d="M92 60 Q96 42 100 52 Q104 38 108 60" fill="#ffe066"/>
+      <path d="M100 76 l12 4 l-12 4Z" fill="#ffd23a"/>
+    </g>
+    ${eye(96, 70, 3.5, '#fff6a0')}`,
+  // Eiskraken: Krake aus der Tiefsee, Eiskristalle auf den Fangarmen
+  eiskraken: `
+    <g class="p-breath">
+      ${[[-1, 0], [-0.6, 1], [-0.2, 2], [0.2, 3], [0.6, 4], [1, 5]].map(([d, i]) => `<path d="M${100 + d * 20} 110 Q${100 + d * 60} ${150 + (i % 2) * 10} ${100 + d * 86} ${176 - (i % 2) * 18}" stroke="${i % 2 ? '#4a6a9a' : '#5a7cb0'}" stroke-width="14" fill="none" stroke-linecap="round"/>`).join('')}
+      <path d="M58 104 Q52 40 100 32 Q148 40 142 104 Q130 124 100 124 Q70 124 58 104Z" fill="#5a7cb0"/>
+      ${[[76, 60], [100, 48], [122, 62], [88, 84], [114, 86]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#7a9ccc"/>`).join('')}
+    </g>
+    <g class="p-glint">${[[30, 160], [172, 150], [60, 176], [140, 176]].map(([x, y]) => `<path d="M${x} ${y} l4 -10 l4 10 l-4 10z" fill="#dff4ff"/>`).join('')}</g>
+    ${eye(86, 100, 6, '#9ff0ff')}${eye(114, 100, 6, '#9ff0ff')}`,
+  // Leerenfresser: schwebendes Auge in einem Riss aus Nichts
+  leerenfresser: `
+    <g class="p-glow"><ellipse cx="100" cy="96" rx="80" ry="70" fill="none" stroke="#8a4aff" stroke-width="3" opacity=".5"/></g>
+    <g class="p-breath">
+      <path d="M100 20 Q150 50 160 96 Q150 146 100 176 Q50 146 40 96 Q50 50 100 20Z" fill="#120a1e"/>
+      ${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = (i / 8) * Math.PI * 2; return `<path d="M${(100 + Math.cos(a) * 54).toFixed(1)} ${(96 + Math.sin(a) * 66).toFixed(1)} Q${(100 + Math.cos(a + 0.3) * 80).toFixed(1)} ${(96 + Math.sin(a + 0.3) * 90).toFixed(1)} ${(100 + Math.cos(a + 0.5) * 92).toFixed(1)} ${(96 + Math.sin(a + 0.5) * 86).toFixed(1)}" stroke="#2a1a40" stroke-width="6" fill="none" stroke-linecap="round"/>`; }).join('')}
+      <ellipse cx="100" cy="96" rx="40" ry="28" fill="#e8e0f8"/>
+      <circle cx="100" cy="96" r="20" fill="#7a2aff"/>
+      <ellipse cx="100" cy="96" rx="5" ry="18" fill="#08040e"/>
+    </g>
+    <g class="p-glint"><circle cx="92" cy="88" r="4" fill="#fff"/></g>`,
+  // Weltenbrecher: Koloss aus Stein und Sternen, glühende Risse
+  weltenbrecher: `
+    <g class="p-glint">${[[24, 24], [60, 14], [150, 18], [180, 50], [16, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#fff"/>`).join('')}</g>
+    <g class="p-breath">
+      <path d="M40 186 L50 120 Q46 80 70 64 L130 64 Q154 80 150 120 L160 186Z" fill="#3a3248"/>
+      <path d="M50 120 Q24 120 16 150 Q14 170 30 176 L44 150Z M150 120 Q176 120 184 150 Q186 170 170 176 L156 150Z" fill="#2e2840"/>
+      <path d="M70 64 Q72 30 100 26 Q128 30 130 64Z" fill="#463c58"/>
+      <path d="M74 36 L58 12 L84 30 M126 36 L142 12 L116 30" fill="#463c58"/>
+      <path d="M72 90 l20 18 l-6 22 l24 20 M130 84 l-14 26 l18 16" stroke="#ff9a3a" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle cx="100" cy="112" r="12" fill="#ffcf5a"/>
+    </g>
+    <g class="p-glow"><circle cx="100" cy="112" r="20" fill="#ffcf5a" opacity=".35"/></g>
+    ${eye(88, 46, 4.5, '#ff7a3a')}${eye(112, 46, 4.5, '#ff7a3a')}`,
+});
+
 const BACK = {
+  sturmwal: ['#6a80a8', '#141c2e'], faulbluete: ['#6a8a3a', '#1a1426'], phoenix: ['#ffb04a', '#4a0e06'],
+  eiskraken: ['#4a7ab0', '#081428'], leerenfresser: ['#3a1a5a', '#04020a'], weltenbrecher: ['#6a4a7a', '#0a0612'],
   nachtreisser: ['#4a3a6a', '#0e0816'], kristallwurm: ['#7ab0e0', '#142438'], urherrscher: ['#b08050', '#2a1a0a'], magmawyrm: ['#e05a1a', '#2a0804'], frostbehemoth: ['#9ad4f4', '#14283e'],
   dornenhauer: ['#4f7a3a', '#22351a'], schnappechse: ['#d39a5a', '#6a3a1a'], sumpfschlund: ['#5f7a6a', '#1e2c26'],
   klingenkralle: ['#9a7a5a', '#3a2a1e'], frostmaehne: ['#a9d4ee', '#2a4a6a'], felskoloss: ['#8a7a8a', '#2e2834'],

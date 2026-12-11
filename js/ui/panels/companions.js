@@ -14,7 +14,7 @@ import { confetti } from '../fx.js';
 import { hunterRow } from './common.js';
 
 const fail = (r) => { if (!r.ok) toast(r.reason, 'warn'); return r.ok; };
-const RARITY = ['', 'häufig', 'selten', 'sehr selten'];
+const RARITY = ['', 'häufig', 'selten', 'sehr selten', '✦ legendär'];
 const ownerOf = (s, c) => (c.hunterUid ? getHunter(s, c.hunterUid) : null);
 
 function companionRow(s, c, { onClick, selected } = {}) {
