@@ -21,6 +21,14 @@ export const QUEST_TYPES = {
   explore: (s) => s.stats.explorations || 0,
   companions: (s) => s.companions?.length || 0,
   petsAssigned: (s) => s.companions?.filter((c) => c.hunterUid).length || 0,
+  // Chronik (data/chapters.js)
+  vetHunt: (s, q) => s.stats.vetHunts?.[q.target] || 0,
+  ownGear: (s, q) => ((s.stats.craftedIds?.[q.target] || 0) > 0 || s.inventory.gear.some((g) => g.id === q.target) ? 1 : 0),
+  haveMat: (s, q) => s.inventory.mats[q.target] || 0,
+  elixirs: (s) => s.stats.elixirsBrewed || 0,
+  runes: (s) => s.inventory.gear.filter((g) => g.rune).length,
+  depthBest: (s) => s.depth?.best || 0,
+  raidKills: (s) => s.stats.raidKills || 0,
 };
 
 export function questProgress(state, q) {

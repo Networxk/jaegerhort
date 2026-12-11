@@ -95,3 +95,43 @@ export const MONSTERS = {
     drops: [{ item: 'polarfell', w: 6 }, { item: 'eishauer', w: 3 }, { item: 'ewigeis', w: 1 }],
   },
 };
+
+// ── Chronik: die sechs Urwesen (data/chapters.js). chapter = Kapitel, ab dem sie erscheinen. ──
+Object.assign(MONSTERS, {
+  sturmwal: {
+    name: 'Sturmwal', title: 'Wächter des Himmelsmeers', icon: '🐋', region: 'Wolkenmeer', tier: 13, element: 'donner', weak: 'gift', chapter: 1,
+    desc: 'Ein Wal so lang wie das Dorf, der durch die Wolken schwimmt. Wo er taucht, zucken Blitze.',
+    hp: 26000, atk: 420, hits: 2, def: 70, huntSec: 1440, coins: [3200, 4600], xp: 1700, requires: 'frostbehemoth',
+    drops: [{ item: 'wolkenhaut', w: 6 }, { item: 'sturmbarte', w: 3 }, { item: 'donnerperle', w: 1 }],
+  },
+  faulbluete: {
+    name: 'Faulblüte', title: 'Mutter der Seuche', icon: '🥀', region: 'Fauler Garten', tier: 14, element: 'gift', weak: 'feuer', chapter: 2,
+    desc: 'Eine Blume, groß wie ein Turm. Ihre Ranken peitschen, ihr Pollen lähmt die Sinne.',
+    hp: 34000, atk: 400, hits: 3, def: 76, huntSec: 1500, coins: [3800, 5400], xp: 2000, requires: 'sturmwal',
+    drops: [{ item: 'rankenfaser', w: 6 }, { item: 'giftsporen', w: 3 }, { item: 'bluetenherz', w: 1 }],
+  },
+  phoenix: {
+    name: 'Sonnenphönix', title: 'Die ewige Flamme', icon: '🐦‍🔥', region: 'Sonnenschmiede', tier: 15, element: 'feuer', weak: 'eis', chapter: 3,
+    desc: 'Ein Vogel aus reinem Feuer. Er verbrennt und steigt aus seiner Asche wieder auf.',
+    hp: 43000, atk: 560, hits: 2, def: 82, huntSec: 1560, coins: [4500, 6400], xp: 2350, requires: 'faulbluete',
+    drops: [{ item: 'sonnenfeder', w: 6 }, { item: 'glutkralle', w: 3 }, { item: 'phoenixasche', w: 1 }],
+  },
+  eiskraken: {
+    name: 'Eiskraken', title: 'Der Schläfer unter dem Eis', icon: '🦑', region: 'Gefrorenes Meer', tier: 16, element: 'eis', weak: 'donner', chapter: 4,
+    desc: 'Hundert Arme unter dem Eis. Seine Tinte trägt Zeichen, die älter sind als jede Sprache.',
+    hp: 54000, atk: 540, hits: 3, def: 88, huntSec: 1620, coins: [5200, 7400], xp: 2700, requires: 'phoenix',
+    drops: [{ item: 'krakententakel', w: 6 }, { item: 'eistinte', w: 3 }, { item: 'tiefseeperle', w: 1 }],
+  },
+  leerenfresser: {
+    name: 'Leerenfresser', title: 'Das hungrige Nichts', icon: '👁️', region: 'Leerenschlund', tier: 17, element: 'gift', weak: 'eis', chapter: 5,
+    desc: 'Ein Auge im Nichts, umgeben von Schatten, die Licht und Klang verschlingen.',
+    hp: 76000, atk: 760, hits: 2, def: 96, huntSec: 1680, coins: [6000, 8600], xp: 3100, requires: 'eiskraken',
+    drops: [{ item: 'leerenschuppe', w: 6 }, { item: 'schattenauge', w: 3 }, { item: 'nichtsherz', w: 1 }],
+  },
+  weltenbrecher: {
+    name: 'Weltenbrecher', title: 'Der erste Drache', icon: '☄️', region: 'Weltenrand', tier: 18, chapter: 6,
+    desc: 'Der erste aller Drachen, gefallen wie ein Stern. Kein Element schwächt ihn, keines schützt ihn.',
+    hp: 98000, atk: 840, hits: 2, def: 102, huntSec: 1800, coins: [8000, 11000], xp: 3600, requires: 'leerenfresser', raid: true,
+    drops: [{ item: 'sternenschuppe', w: 6 }, { item: 'kometenhorn', w: 3 }, { item: 'weltenkern', w: 1 }],
+  },
+});

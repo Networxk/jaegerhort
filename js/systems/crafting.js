@@ -62,6 +62,8 @@ export function collectCraft(state, room) {
   if (!room.ready?.gear) return null;
   const gear = addGear(state, room.ready.gear);
   state.stats.crafted += 1;
+  state.stats.craftedIds ||= {};
+  state.stats.craftedIds[gear.id] = (state.stats.craftedIds[gear.id] || 0) + 1;
   room.ready = null;
   for (const hid of room.workers) {
     const h = getHunter(state, hid);

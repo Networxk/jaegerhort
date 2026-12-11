@@ -48,6 +48,25 @@ export const MATERIALS = {
   polarfell:       { name: 'Polarfell',         icon: '🤍', rarity: 1, value: 150 },
   eishauer:        { name: 'Eishauer',          icon: '🦴', rarity: 2, value: 240 },
   ewigeis:         { name: 'Ewiges Eis',        icon: '🧊', rarity: 3, value: 1200 },
+  // Chronik: Urwesen
+  wolkenhaut:      { name: 'Wolkenhaut',        icon: '🩶', rarity: 1, value: 180 },
+  sturmbarte:      { name: 'Sturmbarte',        icon: '🎐', rarity: 2, value: 290 },
+  donnerperle:     { name: 'Donnerperle',       icon: '⚪', rarity: 3, value: 1500 },
+  rankenfaser:     { name: 'Rankenfaser',       icon: '🌿', rarity: 1, value: 200 },
+  giftsporen:      { name: 'Giftsporen',        icon: '🟢', rarity: 2, value: 320 },
+  bluetenherz:     { name: 'Blütenherz',        icon: '🌺', rarity: 3, value: 1700 },
+  sonnenfeder:     { name: 'Sonnenfeder',       icon: '🪶', rarity: 1, value: 220 },
+  glutkralle:      { name: 'Glutkralle',        icon: '🔶', rarity: 2, value: 350 },
+  phoenixasche:    { name: 'Phönixasche',       icon: '⚱️', rarity: 3, value: 1900 },
+  krakententakel:  { name: 'Krakententakel',    icon: '🐙', rarity: 1, value: 240 },
+  eistinte:        { name: 'Eistinte',          icon: '💧', rarity: 2, value: 380 },
+  tiefseeperle:    { name: 'Tiefseeperle',      icon: '🫧', rarity: 3, value: 2100 },
+  leerenschuppe:   { name: 'Leerenschuppe',     icon: '⬛', rarity: 1, value: 260 },
+  schattenauge:    { name: 'Schattenauge',      icon: '👁️‍🗨️', rarity: 2, value: 410 },
+  nichtsherz:      { name: 'Nichtsherz',        icon: '🌑', rarity: 3, value: 2400 },
+  sternenschuppe:  { name: 'Sternenschuppe',    icon: '✨', rarity: 1, value: 300 },
+  kometenhorn:     { name: 'Kometenhorn',       icon: '🔱', rarity: 2, value: 460 },
+  weltenkern:      { name: 'Weltenkern',        icon: '🌍', rarity: 3, value: 3000 },
   // Aus der Grollenden Tiefe (systems/depth.js) – special: von keinem Monster
   tiefenkristall:  { name: 'Tiefenkristall',    icon: '🔹', rarity: 3, value: 150, special: true },  // Verbessern über +5
   abgrundsplitter: { name: 'Abgrundsplitter',   icon: '🟣', rarity: 3, value: 400, special: true },  // Abgrund-Ausrüstung
@@ -201,15 +220,40 @@ Object.assign(GEAR, {
   },
 });
 
+// Chronik-Sets der Urwesen (Waffe + Rüstung je Kapitel)
+const chapterGear = (w, a, wv, av, elem, mats, cost, extra = {}) => ({
+  [w.id]: { name: w.name, icon: w.icon, slot: 'weapon', atk: wv, element: elem, bonus: w.bonus,
+    recipe: { cost, mats: { ...mats.w, ...(extra.w || {}) }, craftSec: 1200, forgeLevel: 3 } },
+  [a.id]: { name: a.name, icon: a.icon, slot: 'armor', def: av, element: elem, bonus: a.bonus,
+    recipe: { cost, mats: { ...mats.a, ...(extra.a || {}) }, craftSec: 1200, forgeLevel: 3 } },
+});
+Object.assign(GEAR,
+  chapterGear({ id: 'sturmharpune', name: 'Sturmharpune', icon: '🔱', bonus: { DEX: 3, STR: 2 } }, { id: 'walhautpanzer', name: 'Walhautpanzer', icon: '🛡️', bonus: { END: 4, DEX: 1 } },
+    150, 106, 'donner', { w: { wolkenhaut: 7, sturmbarte: 3, donnerperle: 1 }, a: { wolkenhaut: 8, sturmbarte: 3 } }, { coins: 12000, ore: 700 }),
+  chapterGear({ id: 'rankengeissel', name: 'Rankengeißel', icon: '🪢', bonus: { DEX: 4, INT: 1 } }, { id: 'bluetenpanzer', name: 'Blütenpanzer', icon: '🥋', bonus: { END: 3, INT: 2 } },
+    160, 112, 'gift', { w: { rankenfaser: 7, giftsporen: 3, bluetenherz: 1 }, a: { rankenfaser: 8, giftsporen: 3 } }, { coins: 14000, ore: 800 }),
+  chapterGear({ id: 'phoenixklinge', name: 'Phönixklinge', icon: '🗡️', bonus: { STR: 3, DEX: 3 } }, { id: 'flammenmantel', name: 'Flammenmantel', icon: '🧥', bonus: { END: 4, CHA: 2 } },
+    170, 120, 'feuer', { w: { sonnenfeder: 7, glutkralle: 3, phoenixasche: 1 }, a: { sonnenfeder: 8, glutkralle: 3 } }, { coins: 16000, ore: 900 }),
+  chapterGear({ id: 'tiefseedreizack', name: 'Tiefseedreizack', icon: '🔱', bonus: { STR: 4, END: 2 } }, { id: 'krakenpanzer', name: 'Krakenpanzer', icon: '🛡️', bonus: { END: 5 } },
+    182, 128, 'eis', { w: { krakententakel: 7, eistinte: 3, tiefseeperle: 1 }, a: { krakententakel: 8, eistinte: 3 } }, { coins: 18000, ore: 1000 }),
+  chapterGear({ id: 'leerensense', name: 'Leerensense', icon: '⚔️', bonus: { DEX: 4, INT: 2 } }, { id: 'schattenharnisch', name: 'Schattenharnisch', icon: '🥋', bonus: { END: 4, DEX: 2 } },
+    192, 136, 'gift', { w: { leerenschuppe: 7, schattenauge: 3, nichtsherz: 1 }, a: { leerenschuppe: 8, schattenauge: 3 } }, { coins: 20000, ore: 1100 },
+    { w: { abgrundsplitter: 4 }, a: { abgrundsplitter: 4 } }),
+  chapterGear({ id: 'weltenspalter', name: 'Weltenspalter', icon: '⚔️', bonus: { STR: 3, DEX: 3, END: 3, INT: 3, CHA: 3 } }, { id: 'sternenpanzer', name: 'Sternenpanzer', icon: '👑', bonus: { END: 4, STR: 3, DEX: 3, INT: 2, CHA: 2 } },
+    208, 146, null, { w: { sternenschuppe: 7, kometenhorn: 3, weltenkern: 1 }, a: { sternenschuppe: 8, kometenhorn: 3 } }, { coins: 26000, ore: 1400 },
+    { w: { sternenstahl: 1 }, a: { sternenstahl: 1 } }),
+);
+for (const id of ['weltenspalter', 'sternenpanzer']) delete GEAR[id].element; // ohne Element
+
 // Ultimative Abgrund-Ausrüstung: nur aus Materialien der Grollenden Tiefe. Eigenes Set „abgrund“
 // (Waffe + Rüstung: Set-Bonus und zusätzlich mehr Schaden in der Tiefe).
 Object.assign(GEAR, {
   abgrundklinge: {
-    name: 'Abgrundklinge', icon: '⚔️', slot: 'weapon', atk: 170, bonus: { STR: 3, DEX: 3, END: 3 }, set: 'abgrund', ultimate: true,
+    name: 'Abgrundklinge', icon: '⚔️', slot: 'weapon', atk: 210, bonus: { STR: 3, DEX: 3, END: 3 }, set: 'abgrund', ultimate: true,
     recipe: { cost: { coins: 25000, ore: 1500 }, mats: { tiefenkristall: 40, abgrundsplitter: 12, leerenherz: 3, sternenstahl: 2, herrscherherz: 1 }, craftSec: 1800, forgeLevel: 3 },
   },
   abgrundpanzer: {
-    name: 'Abgrundpanzer', icon: '🛡️', slot: 'armor', def: 118, bonus: { END: 4, STR: 2, DEX: 2 }, set: 'abgrund', ultimate: true,
+    name: 'Abgrundpanzer', icon: '🛡️', slot: 'armor', def: 148, bonus: { END: 4, STR: 2, DEX: 2 }, set: 'abgrund', ultimate: true,
     recipe: { cost: { coins: 24000, ore: 1500 }, mats: { tiefenkristall: 40, abgrundsplitter: 12, leerenherz: 3, sternenstahl: 2, urflamme: 1 }, craftSec: 1800, forgeLevel: 3 },
   },
 });
@@ -218,11 +262,11 @@ Object.assign(GEAR, {
 // (erscheinen nur etwa einmal am Tag) und Funde aus der Grollenden Tiefe. Eigenes Set „alpha“.
 Object.assign(GEAR, {
   alphaklinge: {
-    name: 'Bestienfänger', icon: '🗡️', slot: 'weapon', atk: 215, bonus: { STR: 4, DEX: 4, END: 4, INT: 2, CHA: 2 }, set: 'alpha', ultimate: true,
+    name: 'Bestienfänger', icon: '🗡️', slot: 'weapon', atk: 255, bonus: { STR: 4, DEX: 4, END: 4, INT: 2, CHA: 2 }, set: 'alpha', ultimate: true,
     recipe: { cost: { coins: 40000, ore: 2500 }, mats: { alphaklaue: 8, bestienherz: 2, sternenstahl: 2, leerenherz: 2, tiefenkristall: 30 }, craftSec: 2700, forgeLevel: 3 },
   },
   alphapanzer: {
-    name: 'Bestienhaut', icon: '🛡️', slot: 'armor', def: 150, bonus: { END: 5, STR: 3, DEX: 3, INT: 2, CHA: 2 }, set: 'alpha', ultimate: true,
+    name: 'Bestienhaut', icon: '🛡️', slot: 'armor', def: 180, bonus: { END: 5, STR: 3, DEX: 3, INT: 2, CHA: 2 }, set: 'alpha', ultimate: true,
     recipe: { cost: { coins: 38000, ore: 2500 }, mats: { alphaklaue: 8, bestienherz: 2, sternenstahl: 2, leerenherz: 2, tiefenkristall: 30 }, craftSec: 2700, forgeLevel: 3 },
   },
 });

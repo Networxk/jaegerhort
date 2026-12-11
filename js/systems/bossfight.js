@@ -3,7 +3,7 @@
 // löst einen Spezialangriff aus. Jedes Monster hat eigene Angriffsmuster (BOSS_MOVES).
 // Das Ergebnis geht als „override“ an resolveHunt.
 import { CONFIG } from '../config.js';
-import { monsterStats, partyFor } from './expeditions.js';
+import { monsterStats, huntFighters } from './expeditions.js';
 import { elementMult, armorMult } from './elements.js';
 import { maxDefeatedTier, resolveHunt } from './expeditions.js';
 import { bonus } from './bonuses.js';
@@ -36,6 +36,13 @@ export const BOSS_MOVES = {
   urherrscher: ['roar', 'charge', 'area', 'double', 'shield', 'feint'],
   magmawyrm: ['area', 'dot', 'charge', 'shield', 'double', 'heal'],
   frostbehemoth: ['roar', 'area', 'charge', 'shield', 'double', 'feint'],
+  // Chronik-Urwesen
+  sturmwal: ['area', 'double', 'charge', 'feint', 'area', 'roar'],
+  faulbluete: ['dot', 'heal', 'area', 'dot', 'shield', 'single'],
+  phoenix: ['area', 'dot', 'heal', 'charge', 'double', 'area'],
+  eiskraken: ['double', 'roar', 'area', 'shield', 'double', 'charge'],
+  leerenfresser: ['feint', 'dot', 'feint', 'heal', 'double', 'roar'],
+  weltenbrecher: ['roar', 'charge', 'area', 'shield', 'feint', 'double', 'heal'],
 };
 const ELEMENT_MOVES = { feuer: ['single', 'area', 'dot'], eis: ['single', 'area', 'roar'], gift: ['single', 'dot', 'heal'], donner: ['double', 'area', 'feint'] };
 export const movesFor = (m, id) => BOSS_MOVES[id] || ELEMENT_MOVES[m.element] || ['single', 'area'];
@@ -47,11 +54,11 @@ export const MOVE_INFO = {
 };
 
 // Bosskampf gibt es beim ersten Erlegen, bei Veteranen, Meistern und der Wandernden Bestie.
-export const bossEligible = (state, monsterId, veteran) => !!veteran || !(state.stats.hunts[monsterId] > 0);
+export const bossEligible = (state, monsterId, veteran) => veteran !== 'raid' && (!!veteran || !(state.stats.hunts[monsterId] > 0));
 
 export function createFight(state, exp) {
   const m = monsterStats(exp.monsterId, exp.veteran, { night: !!exp.night });
-  const party = partyFor(state, exp.party, exp.monsterId).map((f) => ({ ...f, hp: Math.max(1, f.hp), faints: 0, dot: null }));
+  const party = huntFighters(state, exp.party, exp.monsterId, exp.elixir).map((f) => ({ ...f, hp: Math.max(1, f.hp), faints: 0, dot: null }));
   const hp = Math.round(m.hp * B().hpFactor);
   return {
     monsterId: exp.monsterId, veteran: !!exp.veteran, m, maxHp: hp, hp, party, moves: movesFor(m, exp.monsterId),

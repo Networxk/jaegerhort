@@ -16,10 +16,14 @@ import { withPet } from './companions.js';
 import { activeSet } from './gear.js';
 import { addChest } from './chests.js';
 import { MATERIALS } from '../data/items.js';
+import { contentOpen } from './chapteropen.js';
+import { applyElixir, useElixir } from './elixirs.js';
 import { emit } from '../core/bus.js';
 
 const D = () => CONFIG.depth;
-const ORDER = Object.keys(MONSTERS).sort((a, b) => MONSTERS[a].tier - MONSTERS[b].tier);
+const ALL = Object.keys(MONSTERS).sort((a, b) => MONSTERS[a].tier - MONSTERS[b].tier);
+// Monster der Tiefe nach Stärke – Urwesen erst, wenn ihr Chronik-Kapitel offen ist
+const orderFor = (state) => (state ? ALL.filter((id) => contentOpen(state, MONSTERS[id].chapter)) : ALL.filter((id) => !MONSTERS[id].chapter));
 
 export const depthState = (state) => (state.depth ||= { best: 0, run: null, week: null, lastReport: null, runs: 0 });
 
@@ -37,10 +41,10 @@ export const weekEndsAt = (state) => (weekNumber(state.time) + 1) * 7 * 864e5 - 
 
 // ── Ebenen ──
 export const isBossFloor = (f) => f % D().bossEvery === 0;
-export const floorMonsterId = (f) => ORDER[Math.min(ORDER.length - 1, Math.floor((f - 1) / 2))];
+export const floorMonsterId = (f, state = null) => { const o = orderFor(state); return o[Math.min(o.length - 1, Math.floor((f - 1) / 2))]; };
 
 export function floorStats(state, f) {
-  const id = floorMonsterId(f);
+  const id = floorMonsterId(f, state);
   const m = MONSTERS[id];
   const rule = weekRule(state);
   const g = f - 1;
@@ -82,6 +86,7 @@ const WEAKNESS = { feuer: 'eis', eis: 'feuer', gift: 'donner', donner: 'gift' };
 const pickW = (obj, rng) => { const tot = Object.values(obj).reduce((a, b) => a + b, 0); let r = rng() * tot; for (const [k, w] of Object.entries(obj)) { r -= w; if (r <= 0) return k; } return Object.keys(obj)[0]; };
 
 export function makeFloor(state, f, rng = Math.random) {
+  const ORDER = orderFor(state);
   const band = Math.min(ORDER.length - 1, Math.floor((f - 1) / 2));
   const type = isBossFloor(f) ? 'boss' : f <= 2 ? 'fight' : pickW(D().floorTypes, rng);
   // Aussehen/Element: Monster aus der Nähe des Bandes (auch mal ein stärkeres), Stärke bleibt an die Ebene gebunden
@@ -169,7 +174,7 @@ export function depthStatus(state, party, potions = 0, startFloor = 1) {
   return { ok: true };
 }
 
-export function startDepth(state, party, potions = 0, startFloor = 1) {
+export function startDepth(state, party, potions = 0, startFloor = 1, { elixir = null } = {}) {
   const st = depthStatus(state, party, potions, startFloor);
   if (!st.ok) return st;
   const d = depthState(state);
@@ -177,6 +182,7 @@ export function startDepth(state, party, potions = 0, startFloor = 1) {
     uid: nextUid(state), party: [...party], potionsLeft: potions, potionsTaken: potions, floor: startFloor, startFloor,
     startedAt: state.time, nextAt: state.time + D().floorSec * 1000, cleared: 0,
     loot: { coins: 0, crystals: 0, mats: {}, xp: 0 }, log: [], prevRooms: {}, rule: weekRuleId(state.time),
+    elixir: elixir && useElixir(state, elixir) ? elixir : null,
   };
   for (const uid of party) {
     const h = getHunter(state, uid);
@@ -198,7 +204,7 @@ export function startDepth(state, party, potions = 0, startFloor = 1) {
 // Wochenregel „Element“: passende Waffen stärker, andere schwächer. Abgrund-Set: +20 % in der Tiefe.
 function ruleFighters(state, run, monsterId) {
   const rule = DEPTH_RULES[run.rule] || {};
-  return partyFor(state, run.party.filter((uid) => getHunter(state, uid)), monsterId).map((f) => {
+  return applyElixir(partyFor(state, run.party.filter((uid) => getHunter(state, uid)), monsterId), run.elixir).map((f) => {
     const h = getHunter(state, f.uid);
     const abyss = h && activeSet(state, h) === 'abgrund' ? 1.2 : 1;
     return { ...f, atk: f.atk * abyss * (rule.element ? (f.wElem === rule.element ? 1.3 : 0.9) : 1) };
@@ -338,7 +344,7 @@ export function estimateDepth(state, party, potions = 0, startFloor = 1, trials 
   const rule = weekRuleId(state.time);
   const reached = [];
   for (let t = 0; t < trials; t++) {
-    let fighters = ruleFighters(state, { party, rule }, floorMonsterId(startFloor)).map((f) => ({ ...f }));
+    let fighters = ruleFighters(state, { party, rule }, floorMonsterId(startFloor, state)).map((f) => ({ ...f }));
     let pots = potions;
     let f = startFloor;
     for (; f < startFloor + 80; f++) {

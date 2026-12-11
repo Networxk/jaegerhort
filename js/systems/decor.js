@@ -13,7 +13,7 @@ export function decorStatus(state, id) {
   const d = DECOR[id];
   if (!d) return { ok: false, reason: 'Unbekannt' };
   if (ownsDecor(state, id)) return { ok: false, reason: 'Schon aufgestellt', owned: true };
-  if (d.season) return { ok: false, reason: 'Belohnung einer Jagdsaison', locked: true, season: true };
+  if (d.season) return { ok: false, reason: d.reward === 'Chronik' ? 'Belohnung der Chronik' : 'Belohnung einer Jagdsaison', locked: true, season: true };
   if (d.minRank && rankOf(state) < d.minRank) return { ok: false, reason: `Ab Jägerrang ${d.minRank}`, locked: true };
   if (!canAfford(state, d.cost)) return { ok: false, reason: 'Zu wenig Ressourcen' };
   if (d.mats && !hasMats(state, d.mats)) return { ok: false, reason: `${Object.keys(d.mats).map((m) => MATERIALS[m]?.name).join(', ')} fehlt` };

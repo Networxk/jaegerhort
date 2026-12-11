@@ -36,6 +36,8 @@ export const ACHIEVEMENT_TYPES = {
   bestiary: (s) => bestiaryTotal(s),
   nightHunts: (s) => s.stats.nightHunts || 0,
   squadRuns: (s) => s.stats.squadRuns || 0,
+  chapters: (s) => s.chapters?.done?.length || 0,
+  runesSocketed: (s) => s.stats.runesSocketed || 0,
   // v0.19
   petMerges: (s) => s.stats.petMerges || 0,
   salvaged: (s) => s.stats.salvaged || 0,

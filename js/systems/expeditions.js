@@ -19,14 +19,21 @@ import { rankPerk } from './rank.js';
 import { activeSet } from './gear.js';
 import { bestiaryBonus } from './bestiary.js';
 import { alphaActive } from './alpha.js';
+import { contentOpen } from './chapteropen.js';
+import { applyElixir, elixirEffect, useElixir } from './elixirs.js';
+import { runeBonus } from './runes.js';
+import { raidState, raidHit, raidOpen, RAID_MONSTER } from './raid.js';
 
 // Trupp-Größe: Grundwert + Jägerrang.
 export const huntPartyMax = (state) => CONFIG.hunt.maxParty + rankPerk(state, 'partySize');
 
 export function isUnlocked(state, monsterId) {
   const m = MONSTERS[monsterId];
-  return !!m && (!m.requires || (state.stats.hunts[m.requires] || 0) > 0);
+  if (!m || !contentOpen(state, m.chapter)) return false; // Urwesen erst mit ihrem Chronik-Kapitel
+  return !m.requires || (state.stats.hunts[m.requires] || 0) > 0;
 }
+// In Listen sichtbar? (Urwesen aus noch nicht offenen Kapiteln bleiben verborgen)
+export const isVisible = (state, monsterId) => contentOpen(state, MONSTERS[monsterId]?.chapter);
 
 // Veteran: stärkere Version, frei nach CONFIG.veteran.unlockKills Erlegungen.
 export const vetUnlocked = (state, id) => (state.stats.hunts[id] || 0) >= CONFIG.veteran.unlockKills;
@@ -62,6 +69,10 @@ export function monsterStats(id, veteran = false, { night = false } = {}) {
 function variantStats(id, veteran) {
   const m = MONSTERS[id];
   if (!veteran || !m) return m;
+  if (veteran === 'raid') {
+    // Weltboss: Werte wie normal, etwas wütender; das Leben kommt aus dem Wochen-Lebensbalken (systems/raid.js)
+    return { ...m, raid: true, name: `Weltboss: ${m.name}`, atk: Math.round(m.atk * 1.1) };
+  }
   if (veteran === 'alpha') {
     const v = variantStats(id, true);
     const X = CONFIG.alpha;
@@ -90,7 +101,7 @@ function variantStats(id, veteran) {
 }
 
 export function monsterList(state) {
-  return Object.entries(MONSTERS).map(([id, m]) => ({
+  return Object.entries(MONSTERS).filter(([id]) => isVisible(state, id)).map(([id, m]) => ({
     id, ...m, unlocked: isUnlocked(state, id), kills: state.stats.hunts[id] || 0,
     vetUnlocked: vetUnlocked(state, id), vetKills: vetKills(state, id),
   }));
@@ -174,12 +185,15 @@ export function simulateCombat(fighters, monster, potions = 0, rng = Math.random
   if (success) say(`🏆 ${monster.name} wurde nach ${round} Runden erlegt!`);
   else if (outcome === 'fainted') say('❌ Zu viele Ohnmachten – der Trupp kehrt geschlagen zurück.');
   else say(`⌛ ${monster.name} ist entkommen.`);
-  return { success, outcome, rounds: round, faints, potionsUsed: potions - potionsLeft, party, log };
+  return { success, outcome, rounds: round, faints, potionsUsed: potions - potionsLeft, party, log, dealt: monster.hp - Math.max(0, hp) };
 }
 
-export function huntPreview(state, monsterId, hunterUids, potions = 0, veteran = false) {
+// Kämpfer für eine Jagd: Trupp gegen das Monster, ggf. mit Elixier
+export const huntFighters = (state, hunterUids, monsterId, elixir = null) => applyElixir(partyFor(state, hunterUids, monsterId), elixir);
+
+export function huntPreview(state, monsterId, hunterUids, potions = 0, veteran = false, elixir = null) {
   if (!hunterUids.length) return null;
-  const fighters = partyFor(state, hunterUids, monsterId);
+  const fighters = huntFighters(state, hunterUids, monsterId, elixir);
   const runs = CONFIG.hunt.previewRuns;
   let wins = 0;
   const m = monsterStats(monsterId, veteran, { night: isNight(state.time) });
@@ -187,9 +201,24 @@ export function huntPreview(state, monsterId, hunterUids, potions = 0, veteran =
   return wins / runs;
 }
 
+// Weltboss: erwarteter Schaden je Angriff (Durchschnitt)
+export function raidPreview(state, hunterUids, potions = 0, elixir = null) {
+  if (!hunterUids.length) return null;
+  const m = monsterStats(RAID_MONSTER, 'raid');
+  const foe = { ...m, hp: raidState(state).hp || m.hp };
+  const fighters = huntFighters(state, hunterUids, RAID_MONSTER, elixir);
+  let sum = 0;
+  for (let i = 0; i < 60; i++) sum += simulateCombat(fighters, foe, potions).dealt;
+  return Math.round(sum / 60);
+}
+
 export function huntStatus(state, monsterId, hunterUids, potions = 0, veteran = false) {
   if (!isUnlocked(state, monsterId)) return { ok: false, reason: 'Noch nicht freigeschaltet' };
-  if (veteran === 'alpha') {
+  if (veteran === 'raid') {
+    if (monsterId !== RAID_MONSTER || !raidOpen(state)) return { ok: false, reason: 'Der Weltboss ist noch nicht erschienen' };
+    if (raidState(state).hp <= 0) return { ok: false, reason: 'Diese Woche schon bezwungen' };
+    if (state.expeditions.some((e) => e.veteran === 'raid')) return { ok: false, reason: 'Ein Trupp greift schon an' };
+  } else if (veteran === 'alpha') {
     if (!alphaActive(state, monsterId)) return { ok: false, reason: 'Die Bestie ist weitergezogen' };
     if (state.expeditions.some((e) => e.veteran === 'alpha')) return { ok: false, reason: 'Ein Trupp jagt sie schon' };
   } else {
@@ -208,14 +237,15 @@ export function huntStatus(state, monsterId, hunterUids, potions = 0, veteran = 
   return { ok: true };
 }
 
-export function startHunt(state, monsterId, hunterUids, potions = 0, veteran = false, { silent = false, squad = null } = {}) {
+export function startHunt(state, monsterId, hunterUids, potions = 0, veteran = false, { silent = false, squad = null, elixir = null } = {}) {
   const status = huntStatus(state, monsterId, hunterUids, potions, veteran);
   if (!status.ok) return status;
   const night = isNight(state.time);
   const m = monsterStats(monsterId, veteran, { night });
   const exp = {
-    uid: nextUid(state), monsterId, veteran: veteran === 'master' || veteran === 'alpha' ? veteran : !!veteran, party: [...hunterUids], potions,
+    uid: nextUid(state), monsterId, veteran: ['master', 'alpha', 'raid'].includes(veteran) ? veteran : !!veteran, party: [...hunterUids], potions,
     startedAt: state.time, endsAt: state.time + m.huntSec * 1000, prevRooms: {}, night, squad,
+    elixir: elixir && useElixir(state, elixir) ? elixir : null,
   };
   for (const uid of hunterUids) {
     const h = getHunter(state, uid);
@@ -241,26 +271,31 @@ export function resolveHunt(state, exp, override = null) {
   const m = monsterStats(exp.monsterId, exp.veteran, { night: !!exp.night });
   const lore = (key) => bestiaryBonus(state, exp.monsterId, key); // Bestiarium: Wissen über dieses Monster
   const hunters = exp.party.map((uid) => getHunter(state, uid)).filter(Boolean);
-  const result = override || simulateCombat(partyFor(state, hunters.map((h) => h.uid), exp.monsterId), m, exp.potions, Math.random, true);
+  const isRaid = exp.veteran === 'raid';
+  const foe = isRaid ? { ...m, hp: Math.max(1, raidState(state).hp) } : m; // Weltboss: Wochen-Lebensbalken
+  const result = override || simulateCombat(huntFighters(state, hunters.map((h) => h.uid), exp.monsterId, exp.elixir), foe, exp.potions, Math.random, true);
   const trophiesBefore = trophiesOf(state, exp.monsterId).length;
+  const elix = elixirEffect(exp.elixir);
 
   const report = {
     uid: nextUid(state), monsterId: exp.monsterId, time: exp.endsAt, outcome: result.outcome,
     success: result.success, rounds: result.rounds, party: [], loot: {}, coins: 0, xp: 0,
     potionsUsed: result.potionsUsed, potionsTaken: exp.potions, log: result.log, seen: false, veteran: exp.veteran || false,
-    night: !!exp.night, squad: exp.squad || null,
+    night: !!exp.night, squad: exp.squad || null, elixir: exp.elixir || null,
   };
   addResource(state, 'potions', exp.potions - result.potionsUsed);
+  if (isRaid) report.raid = raidHit(state, result.dealt ?? 0, result.success);
 
   if (result.success) {
-    report.coins = Math.round(randInt(m.coins[0], m.coins[1]) * (1 + bonus(state, 'huntCoins') + trophyBonus(state, exp.monsterId, 'coins')));
+    report.coins = Math.round(randInt(m.coins[0], m.coins[1]) * (1 + bonus(state, 'huntCoins') + trophyBonus(state, exp.monsterId, 'coins') + (elix.coins || 0)));
     addResource(state, 'coins', report.coins);
     const isMaster = exp.veteran === 'master';
     const isAlpha = exp.veteran === 'alpha';
-    let rolls = CONFIG.hunt.rollsBase + hunters.length + (exp.veteran ? CONFIG.veteran.extraRolls : 0) + (isMaster ? CONFIG.master.extraRolls : 0)
-      + (isAlpha ? CONFIG.alpha.extraRolls : 0);
+    let rolls = CONFIG.hunt.rollsBase + hunters.length + (exp.veteran && !isRaid ? CONFIG.veteran.extraRolls : 0) + (isMaster ? CONFIG.master.extraRolls : 0)
+      + (isAlpha ? CONFIG.alpha.extraRolls : 0) + (elix.rolls || 0);
     rolls += bonus(state, 'huntLootRolls') + hunters.reduce((n, h) => n + specBonus(h, 'huntLootRolls'), 0);
-    if (Math.random() < bonus(state, 'huntLoot') + lore('loot')) rolls += 1;
+    const runeLuck = Math.max(0, ...hunters.map((h) => runeBonus(state, h, 'loot'))); // Glücksrune: beste im Trupp
+    if (Math.random() < bonus(state, 'huntLoot') + lore('loot') + runeLuck) rolls += 1;
     rolls += override?.bonusRolls || 0; // Bosskampf: Bonus für gutes Spiel
     if (override?.bonusChest) { report.bossChest = override.bonusChest; addChest(state, override.bonusChest, 1); }
     for (const h of hunters) if (Math.random() < companionBonus(state, h, 'loot')) { rolls += 1; report.petLoot = (report.petLoot || 0) + 1; }
@@ -290,7 +325,7 @@ export function resolveHunt(state, exp, override = null) {
       state.stats.masterHunts ||= {};
       state.stats.masterHunts[exp.monsterId] = (state.stats.masterHunts[exp.monsterId] || 0) + 1;
       if (Math.random() < CONFIG.master.chestChance * (1 + bonus(state, 'vetChest'))) { report.chest = 'aeltesten'; addChest(state, 'aeltesten', 1); }
-    } else if (exp.veteran) {
+    } else if (exp.veteran === true) {
       state.stats.vetHunts ||= {};
       state.stats.vetHunts[exp.monsterId] = (state.stats.vetHunts[exp.monsterId] || 0) + 1;
       state.stats.vetHuntsTotal = (state.stats.vetHuntsTotal || 0) + 1;
@@ -309,6 +344,14 @@ export function resolveHunt(state, exp, override = null) {
     state.stats.huntsTotal += 1;
     report.xp = Math.round(m.xp * (exp.veteran ? 1 + bonus(state, 'vetXp') : 1) * (1 + lore('xp')));
     if (exp.night) state.stats.nightHunts = (state.stats.nightHunts || 0) + 1;
+  } else if (isRaid && report.raid?.dealt > 0) {
+    // Weltboss ohne Sieg: Lohn nach angerichtetem Schaden
+    const share = Math.min(1, report.raid.dealt / m.hp);
+    report.coins = Math.round(((m.coins[0] + m.coins[1]) / 2) * share * 0.8);
+    addResource(state, 'coins', report.coins);
+    const rolls = 1 + Math.floor(share * 3);
+    for (let i = 0; i < rolls; i++) { const item = weightedPick(m.drops).item; addMat(state, item, 1); report.loot[item] = (report.loot[item] || 0) + 1; }
+    report.xp = Math.round(m.xp * Math.max(0.25, share));
   } else {
     report.xp = Math.round(m.xp * 0.25);
   }

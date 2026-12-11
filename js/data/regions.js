@@ -170,6 +170,41 @@ export const REGIONS = {
     finds: { forage: 2, rare: 6, fight: 6, trap: 4 },
   },
 };
+
+// Kartenausbau (Chronik): Die bisherigen Gebiete rücken ins untere Drittel bis ganz unten,
+// oben entsteht „Hinter dem Horizont“ für die Urwesen. (Karte ist dafür höher, siehe systems/worldmap.js)
+for (const r of Object.values(REGIONS)) r.map.y = Math.round((22.2 + r.map.y * 0.778) * 10) / 10;
+
+// ── Chronik: Gebiete der Urwesen (chapter = erscheint erst mit dem Kapitel) ──
+const chapterRegion = (chapter, name, icon, monster, x, y, color, deco, companions, desc, critters, sights) => ({
+  chapter, name, icon, monster, companions, map: { x, y, color, deco }, desc, critters, sights, finds: { rare: 7, fight: 7, chest: 2, trap: 3 },
+});
+Object.assign(REGIONS, {
+  wolkenmeer: chapterRegion(1, 'Wolkenmeer', '🌥️', 'sturmwal', 24, 17, '#9ab8e0', ['☁️', '⚡', '☁️'], ['blitzfuchs', 'falke'],
+    'Ein Meer aus Wolken über dem Frostgipfel. Wer hier steht, sieht unter sich nur Weiß – und manchmal einen Schatten.',
+    ['ein Schwarm Wolkenrochen', 'ein Sturmfalke', 'ein Blitzfuchs'],
+    ['{n} springt von Wolke zu Wolke – unter den Füßen nur Nebel.', 'Ein Gesang wie von tausend Glocken rollt durch die Wolken.', 'Blitze zucken unter {n} durch das Weiß.']),
+  faulgarten: chapterRegion(2, 'Fauler Garten', '🍄', 'faulbluete', 72, 15, '#7aa04a', ['🍄', '🌿', '🍄'], ['waldkatze', 'eule'],
+    'Ein Garten, in dem alles zu schnell wächst. Die Luft ist süß und schwer, die Ranken bewegen sich.',
+    ['ein Rankenkriecher', 'ein Sporenkäfer', 'eine Riesenmotte'],
+    ['Eine Ranke tastet nach {n}s Stiefel.', 'Pollen tanzen golden im Licht – {n} hält den Atem an.', 'Blüten öffnen sich, als {n} vorbeigeht.']),
+  sonnenschmiede: chapterRegion(3, 'Sonnenschmiede', '☀️', 'phoenix', 42, 11, '#f0a040', ['🔥', '☀️', '🔥'], ['phoenixkueken', 'glutdrache'],
+    'Ein Tal aus glühendem Gold, in dem es nie Nacht wird. Die Steine sind warm wie Brot.',
+    ['ein Feuersalamander', 'ein Glutvogel', 'ein Sonnenkäfer'],
+    ['Der Himmel brennt orange, obwohl es Mitternacht ist.', '{n} findet eine Feder, die noch glüht.', 'Ein Schrei wie Feuer hallt durch das Tal.']),
+  eismeer: chapterRegion(4, 'Gefrorenes Meer', '🌊', 'eiskraken', 16, 6.5, '#6aa8d8', ['🧊', '🌊', '🧊'], ['frostwolf'],
+    'Ein Meer, das mitten in der Welle gefroren ist. Unter dem Eis bewegen sich Schatten.',
+    ['ein Eisaal', 'ein Robbenrudel', 'ein Frostkrebs'],
+    ['Das Eis knackt unter {n}s Füßen – tief unten leuchtet etwas.', 'Ein Arm, dicker als ein Baum, gleitet unter dem Eis vorbei.', '{n} sieht Runen im Eis, wie mit Tinte gezeichnet.']),
+  leerenschlund: chapterRegion(5, 'Leerenschlund', '🌀', 'leerenfresser', 74, 5.5, '#4a3a6a', ['🌀', '👁️', '🌀'], ['leerenluchs', 'eule'],
+    'Ein Riss in der Welt, tiefer als die Grollende Tiefe. Hier gibt es keinen Klang und kaum Licht.',
+    ['ein Schattenwurm', 'ein Leerenfalter', 'ein Echo ohne Körper'],
+    ['{n} ruft – und hört nichts, nicht einmal die eigene Stimme.', 'Die Fackel brennt, aber sie wirft kein Licht.', 'Irgendwo blinzelt ein riesiges Auge.']),
+  weltenrand: chapterRegion(6, 'Weltenrand', '✨', 'weltenbrecher', 46, 3.2, '#c8a8f0', ['✨', '☄️', '✨'], ['phoenixkueken', 'leerenluchs'],
+    'Der Rand der Welt. Dahinter nur Sterne. Hier ist der erste Drache gelandet.',
+    ['ein Sternenhirsch', 'ein Kometenfalke', 'ein Funkenwesen'],
+    ['Sterne fallen wie Schnee um {n} herum.', 'Ein Krater, so groß wie ein See, glüht noch.', 'Der Boden summt wie eine Glocke.']),
+});
 // Fundarten und ihre Grundgewichte. Logik in systems/explore.js.
 export const EXPLORE_FINDS = {
   forage: 5,   // Kräuter

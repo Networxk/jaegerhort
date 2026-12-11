@@ -62,6 +62,12 @@ const MIGRATIONS = {
     data.huntSeason ??= null;
     data.fame ||= { past: 0, history: [] };
   },
+  // v10 → v11: Chronik (Kapitel), Elixiere, Weltboss
+  10: (data) => {
+    data.chapters ||= { done: [], claimed: [], seen: [] };
+    data.elixirs ||= {};
+    data.raid ??= null;
+  },
 };
 
 export function migrate(data) {

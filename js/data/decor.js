@@ -20,6 +20,17 @@ export const DECOR = {
   schaedel: { name: 'Drachenschädel', icon: '💀', x: 70, minRank: 8, desc: 'Der Schädel eines Ältesten – Veteranen lassen öfter Kisten fallen.', cost: { coins: 15000 }, mats: { aeltesten_juwel: 1 }, bonus: { vetChest: 0.15 } },
 };
 
+// Chronik-Dekorationen: Abschlussbelohnung je Kapitel (data/chapters.js), nicht käuflich
+const CHRONIK = { season: true, reward: 'Chronik', cost: {} };
+Object.assign(DECOR, {
+  walanker:       { ...CHRONIK, name: 'Walanker', icon: '⚓', x: 10, desc: 'Chronik 1: ein Anker, der einst den Sturmwal hielt.', bonus: { huntCoins: 0.03 } },
+  alchemiekessel: { ...CHRONIK, name: 'Alchemiekessel', icon: '⚗️', x: 18, desc: 'Chronik 2: blubbert Tag und Nacht.', bonus: { heal: 0.05 } },
+  sonnenaltar:    { ...CHRONIK, name: 'Sonnenaltar', icon: '🔆', x: 42, desc: 'Chronik 3: wird nie kalt.', bonus: { trainSpeed: 0.04 } },
+  runenstein:     { ...CHRONIK, name: 'Runenstein', icon: '🪨', x: 50, desc: 'Chronik 4: voller Zeichen aus Krakentinte.', bonus: { upgradeDiscount: 0.04 } },
+  sternenportal:  { ...CHRONIK, name: 'Sternenportal', icon: '🌌', x: 62, desc: 'Chronik 5: ein Blick in die Leere.', bonus: { depthCrystals: 0.06 } },
+  drachenthron:   { ...CHRONIK, name: 'Drachenthron', icon: '🏛️', x: 82, desc: 'Chronik 6: der Thron der Weltenbrecher-Jäger.', bonus: { production: 0.03 } },
+});
+
 // Saison-Dekorationen: nicht käuflich, nur als Belohnung der Jagdsaison (Stufe 15, data/huntseasons.js)
 const SEASONAL = { season: true, cost: {} };
 Object.assign(DECOR, {

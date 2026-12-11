@@ -15,6 +15,7 @@ import { isUnlocked } from './expeditions.js';
 import { weaponElement, armorElement, elementMult, armorMult } from './elements.js';
 import { bonus, specBonus } from './bonuses.js';
 import { rankPerk } from './rank.js';
+import { contentOpen } from './chapteropen.js';
 import { emit } from '../core/bus.js';
 import { COMPANIONS } from '../data/companions.js';
 import { partyBonus, companionBonus, companionGainXp, withPet, addCompanion, petScarcity } from './companions.js';
@@ -34,7 +35,8 @@ export function markExploreReportsSeen(state) {
 }
 
 export function regionList(state) {
-  return Object.entries(REGIONS).map(([id, r]) => ({ id, ...r, tier: regionTier(id), unlocked: regionUnlocked(state, id) }));
+  return Object.entries(REGIONS).filter(([, r]) => contentOpen(state, r.chapter))
+    .map(([id, r]) => ({ id, ...r, tier: regionTier(id), unlocked: regionUnlocked(state, id) }));
 }
 
 // Kleinere Tiere im Gebiet: abgeschwächte Form des Gebietsmonsters.

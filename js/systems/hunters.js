@@ -8,6 +8,7 @@ import { nextUid, getRoom, getHunter, roomCapacity, clamp, pick, randInt } from 
 import { population, populationCap } from './economy.js';
 import { companionBonus, companionOf } from './companions.js';
 import { gearAtk, gearDef, setBonus } from './gear.js';
+import { runeBonus } from './runes.js';
 import { bonus, specBonus } from './bonuses.js';
 import { emit } from '../core/bus.js';
 
@@ -82,18 +83,20 @@ export const eliteBonus = (h) => Math.max(0, h.level - CONFIG.elite.from) * CONF
 export const isElite = (h) => h.level > CONFIG.elite.from;
 
 export function maxHp(state, h) {
-  return Math.round((60 + h.level * 8 + statValue(state, h, 'END') * 6 + companionBonus(state, h, 'hp')) * (1 + specBonus(h, 'hp') + eliteBonus(h)));
+  return Math.round((60 + h.level * 8 + statValue(state, h, 'END') * 6 + companionBonus(state, h, 'hp'))
+    * (1 + specBonus(h, 'hp') + eliteBonus(h) + runeBonus(state, h, 'hp')));
 }
 
 export function attackPower(state, h) {
   const w = gearOf(state, h.weapon);
   return ((w ? gearAtk(w) : 1) + statValue(state, h, 'STR') * 1.5 + statValue(state, h, 'DEX') + h.level * 1.5
-    + companionBonus(state, h, 'atk')) * (1 + specBonus(h, 'atk') + setBonus(state, h, 'atk') + eliteBonus(h));
+    + companionBonus(state, h, 'atk')) * (1 + specBonus(h, 'atk') + setBonus(state, h, 'atk') + eliteBonus(h) + runeBonus(state, h, 'atk'));
 }
 
 export function defensePower(state, h) {
   const a = gearOf(state, h.armor);
-  return ((a ? gearDef(a) : 0) + statValue(state, h, 'END') * 0.8 + companionBonus(state, h, 'def')) * (1 + specBonus(h, 'def') + setBonus(state, h, 'def') + eliteBonus(h));
+  return ((a ? gearDef(a) : 0) + statValue(state, h, 'END') * 0.8 + companionBonus(state, h, 'def'))
+    * (1 + specBonus(h, 'def') + setBonus(state, h, 'def') + eliteBonus(h) + runeBonus(state, h, 'def'));
 }
 
 export const bestStat = (h) => STAT_ORDER.reduce((a, b) => (h.stats[b] > h.stats[a] ? b : a));

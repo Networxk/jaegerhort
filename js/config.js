@@ -3,9 +3,9 @@
 
 export const CONFIG = {
   gameTitle: 'Jägerhort',
-  version: '0.22',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
+  version: '0.23',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
   saveKey: 'jaegerhort-save',
-  saveVersion: 10,
+  saveVersion: 11,
   autosaveSec: 10,
   backup: { everyMin: 30, keep: 5, remindDays: 7 }, // Sicherungen im Gerät; Erinnerung an eine Sicherung außerhalb
   offlineMaxHours: 8,     // so viel Abwesenheit wird maximal nachgerechnet
@@ -219,6 +219,13 @@ export const CONFIG = {
     levels: 30, base: 36, tierFactor: 0.5,   // Punkte bis Stufe L = base × (1 + 0,5 × Monsterstufe bei Saisonbeginn) × L(L+1)/2
     famePerRank: 20, fameMaxRank: 15,        // je 20 Ruhm eine Ruhmesstufe (höchstens 15)
     fameBonus: { production: 0.01, huntCoins: 0.01 }, // je Ruhmesstufe
+  },
+
+  // Weltboss (Chronik-Kapitel 6, systems/raid.js): Lebensbalken = Leben × hpMult, je Sieg +20 % (höchstens 5×)
+  raid: {
+    hpMult: 8, growth: 0.2, growthCap: 5,
+    thresholds: [{ pct: 0.25, chest: 'jagd', n: 3 }, { pct: 0.5, chest: 'aeltesten', n: 1 }, { pct: 0.75, chest: 'aeltesten', n: 2 }],
+    killChests: 4, killMats: { weltenkern: 2, sternenstahl: 1, tiefenkristall: 20 },
   },
 
   // Erkundungen (Gebiete in data/regions.js)

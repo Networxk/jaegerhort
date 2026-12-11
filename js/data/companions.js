@@ -51,6 +51,26 @@ export const COMPANIONS = {
   },
 };
 
+// Chronik-Begleiter: Blitzfuchs (Kapitel 1) und die legendären (Seltenheit 4) – kommen nie aus Kisten,
+// nur aus der Chronik und selten in ihren Gebieten.
+Object.assign(COMPANIONS, {
+  blitzfuchs: {
+    name: 'Blitzfuchs', icon: '🦊', rarity: 3,
+    desc: 'Flink wie ein Blitz. Wo er hinspringt, knistert die Luft – und Funde tauchen auf.',
+    bonus: { atk: 10, finds: 0.2, xp: 0.1 },
+  },
+  phoenixkueken: {
+    name: 'Phönixküken', icon: '🐣', rarity: 4,
+    desc: 'Legendär. Ein Küken aus Asche, warm wie ein Ofen. Es wächst mit jeder Jagd – und brennt hell.',
+    bonus: { atk: 15, hp: 40, loot: 0.3 },
+  },
+  leerenluchs: {
+    name: 'Leerenluchs', icon: '🐈‍⬛', rarity: 4,
+    desc: 'Legendär. Ein Luchs aus Schatten, der zwischen den Welten geht. Er sieht, was andere übersehen.',
+    bonus: { atk: 12, def: 8, rare: 0.5, xp: 0.2 },
+  },
+});
+
 export const PET_NAMES = [
   'Bello', 'Krümel', 'Funke', 'Schatten', 'Pfote', 'Rauch', 'Mira', 'Tapsi', 'Wolke', 'Asche',
   'Flitz', 'Kralle', 'Borste', 'Nebel', 'Sturm', 'Glut', 'Fips', 'Luna', 'Brumm', 'Zottel',
