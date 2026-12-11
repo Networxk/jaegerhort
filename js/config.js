@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   gameTitle: 'Jägerhort',
-  version: '0.20',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
+  version: '0.21',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
   saveKey: 'jaegerhort-save',
   saveVersion: 9,
   autosaveSec: 10,
@@ -32,9 +32,11 @@ export const CONFIG = {
   demolishRefund: 0.5,
 
   // Jäger
-  statMax: 10,
+  statMax: 10,                  // Grenze für Werte allgemein (Ereignisse, Anzeige)
+  trainCap: [10, 10, 10, 12, 15],  // so hoch trainiert ein Trainingsraum je Ausbaustufe (4/5 über den Jägerrang)
   trainCurve: 2,                // Trainingszeit wächst mit dem Quadrat des aktuellen Werts
-  maxLevel: 50,
+  maxLevel: 80,
+  elite: { from: 50, perLevel: 0.01 },    // Elite-Stufen 51–80: je Stufe +1 % Angriff, Schutz und Leben (Stufe 80: +30 %)
   xpBase: 25,
   xpExponent: 1.5,
   workXpPerCollect: 3,
@@ -52,6 +54,8 @@ export const CONFIG = {
     potionThreshold: 0.35,
     potionHeal: 0.5,
     rollsBase: 2,               // Beutewürfe = rollsBase + Anzahl Jäger
+    dmgSpread: [0.72, 1.28],    // Schadensschwankung je Treffer (breiter = weichere Erfolgschancen statt 0 %/100 %)
+    critChance: 0.12, critMult: 1.7, // kritische Treffer der Jäger
     previewRuns: 200,           // Simulationen für die Erfolgschance
   },
 
@@ -170,7 +174,8 @@ export const CONFIG = {
   // Wandernde Bestie (systems/alpha.js): ein Alpha-Monster taucht für einige Stunden auf der Karte auf
   alpha: {
     gapHours: [16, 30], stayHours: 10, minTier: 2,
-    hp: 1.5, atk: 1.2, def: 1.15, time: 1.2, coins: 2, xp: 1.6, extraRolls: 4,
+    tierBelowTop: [1, 3],         // Bestie aus Monstern 1–3 Stufen unter deinem stärksten erlegten (nie das stärkste)
+    hp: 1.3, atk: 1.1, def: 1.1, time: 1.2, coins: 2, xp: 1.6, extraRolls: 4,
     // Beute für die ultimative Alpha-Ausrüstung: je Erlegung Alpha-Klauen, mit Glück ein Bestienherz
     claws: 1, clawsHighTier: 2, highTier: 9,          // ab Monsterstufe 9 zwei Klauen
     heartChance: 0.2, heartChanceHigh: 0.3, heartBossS: 0.15, // Bestienherz; Wertung S im Bosskampf erhöht die Chance

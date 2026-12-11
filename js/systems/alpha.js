@@ -16,11 +16,14 @@ export function alphaActive(state, monsterId = null) {
   return monsterId ? a.monsterId === monsterId : true;
 }
 
-// Kandidaten: schon erlegte Monster ab minTier, nicht schwächer als zwei Stufen unter dem stärksten erlegten.
+// Kandidaten: schon erlegte Monster 1–3 Stufen unter dem stärksten erlegten (die Bestie ist ein verstärkter
+// Veteran – das stärkste Monster als Bestie wäre kaum zu schaffen). Ganz am Anfang notfalls das stärkste.
 function candidates(state) {
   const kills = Object.entries(MONSTERS).filter(([id]) => (state.stats.hunts[id] || 0) > 0);
   const top = Math.max(0, ...kills.map(([, m]) => m.tier));
-  return kills.filter(([, m]) => m.tier >= Math.max(A().minTier, top - 2)).map(([id]) => id);
+  const [lo, hi] = A().tierBelowTop;
+  const pool = kills.filter(([, m]) => m.tier >= Math.max(A().minTier, top - hi) && m.tier <= top - lo).map(([id]) => id);
+  return pool.length ? pool : kills.filter(([, m]) => m.tier >= A().minTier && m.tier === top).map(([id]) => id);
 }
 
 export function spawnAlpha(state, monsterId = null) {

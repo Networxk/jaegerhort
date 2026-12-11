@@ -44,6 +44,10 @@ export const MATERIALS = {
   magmaschuppe:    { name: 'Magmaschuppe',      icon: '🟠', rarity: 1, value: 150 },
   glutzahn:        { name: 'Glutzahn',          icon: '🦷', rarity: 2, value: 240 },
   urflamme:        { name: 'Urflamme',          icon: '🔥', rarity: 3, value: 1200 },
+  // Frostbehemoth (Frostgipfel)
+  polarfell:       { name: 'Polarfell',         icon: '🤍', rarity: 1, value: 150 },
+  eishauer:        { name: 'Eishauer',          icon: '🦴', rarity: 2, value: 240 },
+  ewigeis:         { name: 'Ewiges Eis',        icon: '🧊', rarity: 3, value: 1200 },
   // Aus der Grollenden Tiefe (systems/depth.js) – special: von keinem Monster
   tiefenkristall:  { name: 'Tiefenkristall',    icon: '🔹', rarity: 3, value: 150, special: true },  // Verbessern über +5
   abgrundsplitter: { name: 'Abgrundsplitter',   icon: '🟣', rarity: 3, value: 400, special: true },  // Abgrund-Ausrüstung
@@ -182,6 +186,18 @@ Object.assign(GEAR, {
   magmapanzer: {
     name: 'Magmapanzer', icon: '🛡️', slot: 'armor', def: 98, element: 'feuer', bonus: { END: 3, STR: 2 },
     recipe: { cost: { coins: 10500, ore: 580 }, mats: { magmaschuppe: 8, glutzahn: 3 }, craftSec: 1080, forgeLevel: 3 },
+  },
+});
+
+// Eis-Set vom Frostbehemoth (Frostgipfel, Stufe 12) – das Gegenstück zum Feuer-Set
+Object.assign(GEAR, {
+  gletscherspalter: {
+    name: 'Gletscherspalter', icon: '🪓', slot: 'weapon', atk: 140, element: 'eis', bonus: { STR: 3, END: 2 },
+    recipe: { cost: { coins: 11000, ore: 600 }, mats: { polarfell: 7, eishauer: 3, ewigeis: 1 }, craftSec: 1080, forgeLevel: 3 },
+  },
+  polarpanzer: {
+    name: 'Polarpanzer', icon: '🛡️', slot: 'armor', def: 100, element: 'eis', bonus: { END: 4, STR: 1 },
+    recipe: { cost: { coins: 10500, ore: 580 }, mats: { polarfell: 8, eishauer: 3 }, craftSec: 1080, forgeLevel: 3 },
   },
 });
 

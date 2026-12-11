@@ -87,4 +87,11 @@ export const MONSTERS = {
     hp: 9200, atk: 190, hits: 2, def: 52, huntSec: 1320, coins: [2600, 3800], xp: 1450, requires: 'urherrscher',
     drops: [{ item: 'magmaschuppe', w: 6 }, { item: 'glutzahn', w: 3 }, { item: 'urflamme', w: 1 }],
   },
+  // Gegenstück zum Magmawyrm (ebenfalls nach dem Urherrscher): Eis, schwach gegen Feuer
+  frostbehemoth: {
+    name: 'Frostbehemoth', title: 'Herr des Ewigen Winters', icon: '🐻‍❄️', region: 'Frostgipfel', tier: 12, element: 'eis', weak: 'feuer',
+    desc: 'Ein Bär so groß wie ein Haus, sein Fell aus Raureif. Wo er brüllt, gefriert die Luft zu Nadeln.',
+    hp: 9600, atk: 180, hits: 2, def: 58, huntSec: 1320, coins: [2600, 3800], xp: 1450, requires: 'urherrscher',
+    drops: [{ item: 'polarfell', w: 6 }, { item: 'eishauer', w: 3 }, { item: 'ewigeis', w: 1 }],
+  },
 };

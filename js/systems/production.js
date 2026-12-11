@@ -2,9 +2,9 @@
 import { CONFIG } from '../config.js';
 import { ROOMS } from '../data/rooms.js';
 import { STATS } from '../data/resources.js';
-import { getHunter, roomCapacity } from '../core/state.js';
+import { getHunter, getRoom, roomCapacity } from '../core/state.js';
 import { addResource, canAfford, pay, scaleCost, population, populationCap } from './economy.js';
-import { workPower, moraleFactor, addXp, recruitHunter } from './hunters.js';
+import { workPower, moraleFactor, addXp, recruitHunter, assignHunter, unassignHunter, autoAssignOne } from './hunters.js';
 import { tickCraft, collectCraft } from './crafting.js';
 import { emit } from '../core/bus.js';
 import { bonus } from './bonuses.js';
@@ -106,21 +106,89 @@ function tickProduction(state, room, dt) {
   }
 }
 
+// Höchster Wert, den ein Trainingsraum auf seiner Stufe trainiert (Stufe 4: 12, Stufe 5: 15).
+export const trainCap = (room) => CONFIG.trainCap[room.level - 1] ?? CONFIG.statMax;
+export const isTrainedOut = (room, h) => h.stats[ROOMS[room.type].stat] >= trainCap(room);
+
 function tickTraining(state, room, dt) {
   const def = ROOMS[room.type];
-  for (const hid of room.workers) {
+  const cap = trainCap(room);
+  for (const hid of [...room.workers]) {
     const h = getHunter(state, hid);
-    if (!h || h.down || h.stats[def.stat] >= CONFIG.statMax) continue;
+    if (!h || h.down) continue;
+    if (h.stats[def.stat] >= cap) { if (room.autoTrain) swapTrainee(state, room, h); continue; }
     h.train += dt;
     if (h.train >= trainDuration(state, room, h)) {
       h.train = 0;
       h.stats[def.stat] += 1;
       state.stats.trained += 1;
       emit('toast', { text: `${h.avatar} ${h.name}: ${STATS[def.stat].name} +1 (jetzt ${h.stats[def.stat]})` });
+      if (h.stats[def.stat] >= cap && room.autoTrain) swapTrainee(state, room, h);
       emit('structure');
     }
   }
 }
+
+// ── Auto-Training ──
+// Kandidaten für einen Trainingsraum: wer den Wert noch nicht ausgereizt hat. Untätige zuerst,
+// danach (nur zum Tauschen) Arbeiter aus Produktionsräumen; jeweils der niedrigste Wert zuerst (trainiert am schnellsten).
+function trainCandidates(state, room, { fromWork = false } = {}) {
+  const stat = ROOMS[room.type].stat;
+  const cap = trainCap(room);
+  return state.hunters
+    .filter((h) => !h.expUid && !h.down && h.stats[stat] < cap && h.roomUid !== room.uid)
+    .filter((h) => !h.roomUid || (fromWork && ROOMS[getRoom(state, h.roomUid)?.type]?.kind === 'production'))
+    .sort((a, b) => (a.roomUid ? 1 : 0) - (b.roomUid ? 1 : 0) || a.stats[stat] - b.stats[stat]);
+}
+
+// Ausgelernter Jäger raus, ein anderer rein. Kommt der Neue aus der Produktion, übernimmt der Ausgelernte seinen Platz.
+function swapTrainee(state, room, done) {
+  const next = trainCandidates(state, room, { fromWork: true })[0];
+  const freeSeat = next?.roomUid || null;
+  unassignHunter(state, done.uid, { silent: true });
+  if (next) {
+    unassignHunter(state, next.uid, { silent: true });
+    assignHunter(state, next.uid, room.uid, { silent: true });
+    emit('toast', { text: `🎓 ${done.name} hat ${STATS[ROOMS[room.type].stat].name} ${done.stats[ROOMS[room.type].stat]} erreicht – ${next.name} trainiert jetzt.` });
+  }
+  if (freeSeat) assignHunter(state, done.uid, freeSeat, { silent: true });
+  else autoAssignOne(state, done);
+  emit('structure');
+}
+
+// Freie Plätze eines Trainingsraums mit Untätigen füllen und Ausgelernte tauschen.
+export function fillTraining(state, room) {
+  let n = 0;
+  for (const hid of [...room.workers]) {
+    const h = getHunter(state, hid);
+    if (h && isTrainedOut(room, h)) { swapTrainee(state, room, h); n += 1; }
+  }
+  while (room.workers.length < roomCapacity(room)) {
+    const h = trainCandidates(state, room)[0];
+    if (!h || !assignHunter(state, h.uid, room.uid, { silent: true }).ok) break;
+    n += 1;
+  }
+  if (n) emit('structure');
+  return n;
+}
+
+export function setAutoTrain(state, room, on) {
+  room.autoTrain = !!on;
+  const n = on ? fillTraining(state, room) : 0;
+  emit('structure');
+  return n;
+}
+
+// Alle Trainingsräume mit Untätigen auffüllen (Knopf im Jäger-Menü).
+export function fillAllTraining(state) {
+  let n = 0;
+  for (const room of state.rooms) if (ROOMS[room.type].kind === 'training') n += fillTraining(state, room);
+  return n;
+}
+
+export const trainableIdle = (state) => state.hunters.filter((h) => !h.roomUid && canWorkH(h)
+  && state.rooms.some((r) => ROOMS[r.type].kind === 'training' && h.stats[ROOMS[r.type].stat] < trainCap(r) && r.workers.length < roomCapacity(r))).length;
+const canWorkH = (h) => !h.expUid && !h.down;
 
 // Gibt die erhaltenen Mengen zurück oder null, wenn nichts zu ernten war.
 export function collectRoom(state, room, { silent = false } = {}) {

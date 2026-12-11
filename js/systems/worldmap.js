@@ -14,12 +14,19 @@ export const regionOrder = () => Object.keys(REGIONS)
 
 export const regionOfMonster = (monsterId) => Object.keys(REGIONS).find((id) => REGIONS[id].monster === monsterId) || null;
 
-// Wegpunkte vom Dorf über alle vorherigen Gebiete bis zum Ziel.
+// Vorgänger-Gebiet: das Gebiet des Monsters, das zum Freischalten erlegt werden muss (null = direkt vom Dorf).
+// So entstehen Abzweigungen, z. B. Glutschlund und Frostgipfel beide nach der Urzeitkluft.
+export function parentRegion(regionId) {
+  const req = MONSTERS[REGIONS[regionId]?.monster]?.requires;
+  return req ? regionOfMonster(req) : null;
+}
+
+// Wegpunkte vom Dorf über die Vorgänger-Gebiete bis zum Ziel.
 export function routePoints(regionId) {
-  const order = regionOrder();
-  const idx = order.indexOf(regionId);
-  if (idx < 0) return [VILLAGE_POS];
-  return [VILLAGE_POS, ...order.slice(0, idx + 1).map((id) => REGIONS[id].map)];
+  if (!REGIONS[regionId]) return [VILLAGE_POS];
+  const chain = [];
+  for (let id = regionId, i = 0; id && i < 30; id = parentRegion(id), i++) chain.unshift(REGIONS[id].map);
+  return [VILLAGE_POS, ...chain];
 }
 
 // Punkt bei Anteil f (0 = Dorf, 1 = Ziel). Strecken werden im echten Seitenverhältnis gemessen.

@@ -77,19 +77,23 @@ export function workPower(state, h, stat) {
   return statValue(state, h, stat) * moraleFactor(h) * (1 + specBonus(h, 'work'));
 }
 
+// Elite-Stufen (über CONFIG.elite.from): prozentualer Bonus auf Angriff, Schutz und Leben.
+export const eliteBonus = (h) => Math.max(0, h.level - CONFIG.elite.from) * CONFIG.elite.perLevel;
+export const isElite = (h) => h.level > CONFIG.elite.from;
+
 export function maxHp(state, h) {
-  return Math.round((60 + h.level * 8 + statValue(state, h, 'END') * 6 + companionBonus(state, h, 'hp')) * (1 + specBonus(h, 'hp')));
+  return Math.round((60 + h.level * 8 + statValue(state, h, 'END') * 6 + companionBonus(state, h, 'hp')) * (1 + specBonus(h, 'hp') + eliteBonus(h)));
 }
 
 export function attackPower(state, h) {
   const w = gearOf(state, h.weapon);
   return ((w ? gearAtk(w) : 1) + statValue(state, h, 'STR') * 1.5 + statValue(state, h, 'DEX') + h.level * 1.5
-    + companionBonus(state, h, 'atk')) * (1 + specBonus(h, 'atk') + setBonus(state, h, 'atk'));
+    + companionBonus(state, h, 'atk')) * (1 + specBonus(h, 'atk') + setBonus(state, h, 'atk') + eliteBonus(h));
 }
 
 export function defensePower(state, h) {
   const a = gearOf(state, h.armor);
-  return ((a ? gearDef(a) : 0) + statValue(state, h, 'END') * 0.8 + companionBonus(state, h, 'def')) * (1 + specBonus(h, 'def') + setBonus(state, h, 'def'));
+  return ((a ? gearDef(a) : 0) + statValue(state, h, 'END') * 0.8 + companionBonus(state, h, 'def')) * (1 + specBonus(h, 'def') + setBonus(state, h, 'def') + eliteBonus(h));
 }
 
 export const bestStat = (h) => STAT_ORDER.reduce((a, b) => (h.stats[b] > h.stats[a] ? b : a));
@@ -112,6 +116,9 @@ export function addXp(state, h, amount) {
     emit('levelup', { uid: h.uid, level: h.level });
     if (h.level >= CONFIG.specs.unlockLevel && h.level - ups < CONFIG.specs.unlockLevel && !h.spec) {
       emit('toast', { text: `✨ ${h.name} kann sich jetzt spezialisieren (Jäger → ${h.name}).` });
+    }
+    if (h.level > CONFIG.elite.from && h.level - ups <= CONFIG.elite.from) {
+      emit('toast', { text: `🌟 ${h.name} erreicht die Elite-Stufen: ab jetzt +${Math.round(CONFIG.elite.perLevel * 1000) / 10} % Kampfkraft je Stufe!` });
     }
   }
   return ups;
@@ -144,23 +151,25 @@ export function unassignHunter(state, hunterUid, { silent = false } = {}) {
   if (!silent) emit('structure');
 }
 
+// Einen Jäger in den passendsten Produktionsraum mit freiem Platz setzen (nach bestem Wert).
+export function autoAssignOne(state, h) {
+  let best = null;
+  let bestScore = -Infinity;
+  for (const room of state.rooms) {
+    const def = ROOMS[room.type];
+    if (def.kind !== 'production' || !def.stat) continue;
+    if (room.workers.length >= roomCapacity(room)) continue;
+    let score = h.stats[def.stat];
+    if (def.produces?.food && state.resources.food < 60) score += 6;
+    if (score > bestScore) { bestScore = score; best = room; }
+  }
+  return !!best && assignHunter(state, h.uid, best.uid, { silent: true }).ok;
+}
+
 // Untätige Jäger in Produktionsräume mit freien Plätzen setzen, passend zum besten Wert.
 export function autoAssign(state) {
   let count = 0;
-  const idle = state.hunters.filter((h) => !h.roomUid && canWork(h));
-  for (const h of idle) {
-    let best = null;
-    let bestScore = -Infinity;
-    for (const room of state.rooms) {
-      const def = ROOMS[room.type];
-      if (def.kind !== 'production' || !def.stat) continue;
-      if (room.workers.length >= roomCapacity(room)) continue;
-      let score = h.stats[def.stat];
-      if (def.produces?.food && state.resources.food < 60) score += 6;
-      if (score > bestScore) { bestScore = score; best = room; }
-    }
-    if (best && assignHunter(state, h.uid, best.uid, { silent: true }).ok) count += 1;
-  }
+  for (const h of state.hunters.filter((x) => !x.roomUid && canWork(x))) if (autoAssignOne(state, h)) count += 1;
   if (count) emit('structure');
   return count;
 }

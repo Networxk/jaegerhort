@@ -46,5 +46,6 @@ export const QUESTS = [
   { id: 'q_hunt9', title: 'Ins Dunkel', text: 'Erlege den Nachtreißer im Schattenforst.', type: 'hunt', target: 'nachtreisser', amount: 1, reward: { resources: { coins: 6000 }, chests: { aeltesten: 1 } } },
   { id: 'q_hunt10', title: 'Kristallklar', text: 'Erlege den Kristallwurm.', type: 'hunt', target: 'kristallwurm', amount: 1, reward: { resources: { coins: 8000 }, chests: { aeltesten: 1 } } },
   { id: 'q_hunt11', title: 'Der Uralte', text: 'Erlege den Urherrscher in der Urzeitkluft.', type: 'hunt', target: 'urherrscher', amount: 1, reward: { resources: { coins: 12000 }, chests: { aeltesten: 2 } } },
+  { id: 'q_hunt12b', title: 'Ewiger Winter', text: 'Erlege den Frostbehemoth auf dem Frostgipfel. Feuerwaffen und Eisrüstung helfen.', type: 'hunt', target: 'frostbehemoth', amount: 1, reward: { resources: { coins: 15000 }, chests: { aeltesten: 2 } } },
   { id: 'q_hunt12', title: 'Ins Feuer', text: 'Erlege den Magmawyrm im Glutschlund. Eiswaffen und Feuerrüstung helfen.', type: 'hunt', target: 'magmawyrm', amount: 1, reward: { resources: { coins: 15000 }, chests: { aeltesten: 2 } } },
 ];

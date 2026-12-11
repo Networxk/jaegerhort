@@ -84,6 +84,8 @@ export const ACHIEVEMENTS = [
   ...tiers({ id: 'abyssfind', icon: '🟣', title: 'Abgrundsucher', type: 'depthRare', text: (n) => `Finde ${n} seltene Schätze in der Grollenden Tiefe.` },
     [[1, { resources: { coins: 1000 } }], [15, { chests: { aeltesten: 1 } }], [60, { chests: { aeltesten: 3 } }]]),
   { id: 'ultimate', icon: '✦', title: 'Abgrundschmied', text: 'Schmiede ein Teil der ultimativen Abgrund-Ausrüstung.', type: 'ultimate', amount: 1, reward: { chests: { aeltesten: 3 } }, tier: 3 },
+  { id: 'frost', icon: '🐻‍❄️', title: 'Eisprobe', text: 'Erlege den Frostbehemoth.', type: 'hunt', target: 'frostbehemoth', amount: 1, reward: { chests: { aeltesten: 3 } }, tier: 3 },
+  { id: 'elite', icon: '🌟', title: 'Elitejäger', text: 'Bringe einen Jäger auf Stufe 80.', type: 'maxLevel', amount: 80, reward: { chests: { aeltesten: 4 } }, tier: 3 },
   { id: 'magma', icon: '🐍', title: 'Feuerprobe', text: 'Erlege den Magmawyrm.', type: 'hunt', target: 'magmawyrm', amount: 1, reward: { chests: { aeltesten: 3 } }, tier: 3 },
   ...tiers({ id: 'squads', icon: '🚩', title: 'Truppführer', type: 'squadRuns', text: (n) => `Schicke ${n}-mal einen gespeicherten Trupp los.` },
     [[5, { resources: { coins: 400 } }], [50, { chests: { jagd: 2 } }], [250, { chests: { aeltesten: 2 } }]]),

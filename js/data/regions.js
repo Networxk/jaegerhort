@@ -157,6 +157,18 @@ export const REGIONS = {
     ],
     finds: { ore: 8, rare: 6, fight: 6, trap: 4 },
   },
+  frostgipfel: {
+    name: 'Frostgipfel', icon: '🧊', monster: 'frostbehemoth', companions: ['frostwolf'],
+    map: { x: 14, y: 10, color: '#8ac4ee', deco: ['❄️', '🧊', '❄️'] },
+    desc: 'Der höchste Gipfel der Welt, umtost von ewigem Schneesturm. Selbst das Licht scheint hier zu frieren.',
+    critters: ['ein Rudel Eiswölfe', 'ein Schneegreif', 'ein Frostfuchs'],
+    sights: [
+      'Der Sturm reißt {n} fast von den Füßen. Eiskristalle stechen wie Nadeln.',
+      '{n} findet Pfotenabdrücke im Schnee – jeder so groß wie ein Wagenrad.',
+      'Unter dem Eis schimmert etwas Blaues, uralt und kalt.',
+    ],
+    finds: { forage: 2, rare: 6, fight: 6, trap: 4 },
+  },
 };
 // Fundarten und ihre Grundgewichte. Logik in systems/explore.js.
 export const EXPLORE_FINDS = {

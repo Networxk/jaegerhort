@@ -142,7 +142,11 @@ export function simulateCombat(fighters, monster, potions = 0, rng = Math.random
   while (round < H.maxRounds && faints < H.faintLimit) {
     round += 1;
     let dmg = 0;
-    for (const f of party) dmg += Math.max(1, f.atk * elementMult(f.wElem, monster) * (0.85 + rng() * 0.3) - monster.def) * f.mf;
+    const [s0, s1] = H.dmgSpread;
+    for (const f of party) {
+      const crit = rng() < H.critChance ? H.critMult : 1;
+      dmg += Math.max(1, f.atk * elementMult(f.wElem, monster) * (s0 + rng() * (s1 - s0)) * crit - monster.def) * f.mf;
+    }
     hp -= dmg;
     if (hp <= 0) break;
     if (!enraged && hp < monster.hp * 0.4) { enraged = true; say(`💢 ${monster.name} gerät in Raserei!`); }
