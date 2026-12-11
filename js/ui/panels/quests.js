@@ -9,6 +9,8 @@ import { dailyTab, rewardLabel } from './daily.js';
 import { confetti } from '../fx.js';
 import { achievementsTab } from './achievements.js';
 import { claimableAchievements } from '../../systems/achievements.js';
+import { huntSeasonTab } from './huntseason.js';
+import { seasonClaimable } from '../../systems/huntseason.js';
 
 // Von außen einen Reiter öffnen (z. B. aus dem Erfolgs-Pop-up).
 export function openQuestsTab(name) { tab = name; openQuestsSheet(); }
@@ -43,11 +45,13 @@ export function openQuestsSheet() {
       const daily = claimableDailyCount(s);
       const story = claimableCount(s);
       const ach = claimableAchievements(s);
-      const seg = h('div', { class: 'seg' },
+      const season = seasonClaimable(s);
+      const seg = h('div', { class: 'seg seg4' },
         h('button', { class: tab === 'daily' ? 'active' : '', onClick: () => { tab = 'daily'; refreshSheet(); } }, `Täglich${daily ? ` (${daily})` : ''}`),
+        h('button', { class: tab === 'season' ? 'active' : '', onClick: () => { tab = 'season'; refreshSheet(); } }, `🏅 Saison${season ? ` (${season})` : ''}`),
         h('button', { class: tab === 'story' ? 'active' : '', onClick: () => { tab = 'story'; refreshSheet(); } }, `Aufträge${story ? ` (${story})` : ''}`),
         h('button', { class: tab === 'ach' ? 'active' : '', onClick: () => { tab = 'ach'; refreshSheet(); } }, `Erfolge${ach ? ` (${ach})` : ''}`));
-      return h('div', {}, seg, tab === 'daily' ? dailyTab(s) : tab === 'story' ? questsTab(s) : achievementsTab(s));
+      return h('div', {}, seg, tab === 'daily' ? dailyTab(s) : tab === 'season' ? huntSeasonTab(s) : tab === 'story' ? questsTab(s) : achievementsTab(s));
     },
   });
 }

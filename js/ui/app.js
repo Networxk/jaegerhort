@@ -41,6 +41,8 @@ import { healAll } from '../systems/hunters.js';
 import { showDepthReport } from './panels/depth.js';
 import { alphaActive } from '../systems/alpha.js';
 import { weeklyClaimable } from '../systems/depth.js';
+import { seasonClaimable as huntSeasonClaimable } from '../systems/huntseason.js';
+import { showSeasonEnd } from './panels/huntseason.js';
 
 // Neuer Tab in der Navigation = Eintrag hier + Button in index.html.
 const TABS = {
@@ -180,6 +182,12 @@ export function initUI() {
     banner({ icon: '👑', title: `Ebene ${floor} bezwungen!`, sub: `${name} liegt am Boden`, kind: 'gold', ms: 2200 });
   });
   on('depthReport', (r) => { if (!isMuted()) showDepthReport(r); });
+  on('huntSeasonLevel', ({ level }) => {
+    banner({ icon: '🏅', title: `Saisonstufe ${level}!`, sub: 'Belohnung unter 📜 Aufträge → Saison', kind: 'gold', ms: 2200 });
+    play('claim');
+    updateBadges();
+  });
+  on('huntSeasonEnd', (sum) => showSeasonEnd(sum));
   on('rankUp', ({ rank, perks }) => {
     banner({ icon: '🎖️', title: `Jägerrang ${rank}!`, sub: perks.length ? perks.map((p) => `${p.icon} ${p.text}`).join(' · ') : `+1 % Ertrag für das ganze Dorf`, kind: 'victory', ms: 3200 });
     play('levelup');
@@ -228,7 +236,7 @@ function updateBadges() {
   };
   set('hunt', unseenReports(s) + unseenExploreReports(s) + (alphaActive(s) ? 1 : 0) + weeklyClaimable(s));
   set('hunters', openSpecCount(s));
-  set('quests', claimableCount(s) + claimableDailyCount(s) + claimableAchievements(s) + seasonClaimable(s));
+  set('quests', claimableCount(s) + claimableDailyCount(s) + claimableAchievements(s) + seasonClaimable(s) + huntSeasonClaimable(s));
   set('inventory', totalChests(s));
 }
 

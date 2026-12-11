@@ -17,6 +17,8 @@ import { rankOf } from '../../systems/rank.js';
 import { bestiaryView } from './bestiary.js';
 import { bestiaryTotal } from '../../systems/bestiary.js';
 import { siegeView } from './siege.js';
+import { backupCard } from '../backup.js';
+import { checkUpdateIntegrity } from '../integrity.js';
 
 function toggle(label, sub, key, onChange) {
   return h('div', { class: 'toggle-row' },
@@ -60,6 +62,11 @@ export function openMenuSheet() {
         h('button', { class: 'list-item', onClick: () => pushView(statsView()) },
           h('div', { class: 'avatar' }, '📊'), h('div', { class: 'grow' }, h('b', {}, 'Statistik'), h('div', { class: 'small muted' }, `Jagden, Sammelmengen, Bestenliste · ${fmtDuration((s.time - s.createdAt) / 1000)} gespielt`)), h('span', { class: 'muted' }, '›')),
 
+        backupCard(),
+        h('div', { class: 'card' },
+          h('h3', {}, '🔍 Update prüfen'),
+          h('div', { class: 'small muted' }, 'Prüft, ob alle Dateien des Spiels zur selben Version gehören – hilfreich nach dem Hochladen eines Updates.'),
+          h('div', { class: 'btn-row' }, btn('🔍 Dateien prüfen', () => checkUpdateIntegrity({ auto: false }), { cls: 'secondary' }))),
         h('div', { class: 'card' },
           h('h3', {}, 'Spielstand'),
           h('div', { class: 'small muted' }, `Wird automatisch alle ${CONFIG.autosaveSec} Sekunden und beim Schließen gespeichert.`),
@@ -69,6 +76,7 @@ export function openMenuSheet() {
           h('div', { class: 'btn-row' }, btn('Text erzeugen & kopieren', async () => {
             exportBox.value = exportToText();
             exportBox.select();
+            setSetting('lastExport', Date.now());
             try { await navigator.clipboard.writeText(exportBox.value); toast('In die Zwischenablage kopiert.'); }
             catch { toast('Text markiert – bitte manuell kopieren.'); }
           }, { cls: 'secondary' })),

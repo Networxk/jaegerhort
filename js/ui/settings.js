@@ -1,6 +1,6 @@
 // Geräte-Einstellungen (nicht im Spielstand): Ton und Animationen.
 const KEY = 'jaegerhort-settings';
-const DEFAULTS = { sound: true, motion: true, depth: true, tilt: false };
+const DEFAULTS = { sound: true, motion: true, depth: true, tilt: false, lastExport: 0, backupSnooze: 0 };
 
 function load() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEFAULTS }; }
