@@ -1001,3 +1001,31 @@ body.no-motion .cloud, body.no-motion .birds, body.no-motion .walkers { display:
 .raid-bar i { background: linear-gradient(90deg, #ff6a3a, #c84aff); }
 .raid-note { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(160,90,255,.18); color: #ecd4ff; }
 .seg .raid-btn.active { background: linear-gradient(#8a3ad0, #4a1a7a); color: #f4e6ff; }
+.rar-4 { color: #ff9a5a; }
+.rar-5 { color: #8ee8ff; text-shadow: 0 0 6px rgba(140,230,255,.6); }
+.season-pet { background: linear-gradient(135deg, #1e3550, #0e1a2a); box-shadow: inset 0 0 0 1px #8ee8ff, 0 0 14px rgba(140,230,255,.25); }
+.st-step.pet-step { box-shadow: inset 0 0 0 2px #8ee8ff; }
+.mat-chip { cursor: pointer; border: 0; font: inherit; }
+.mat-chip::after { content: ' ⓘ'; opacity: .55; font-size: .85em; }
+.mat-sources { text-align: left; margin: 6px 0 10px; max-height: 50vh; overflow-y: auto; }
+.mat-src { gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.mat-src.locked { opacity: .55; }
+.mat-src-portrait { width: 44px; flex-shrink: 0; }
+.mat-src-special { padding: 6px 0; color: #d8c8ff; }
+/* ── Werkstätten, Dorfwunder, Schäden (v0.24) ── */
+.wonder-item { position: absolute; bottom: 14px; translate: -50% 0; font-size: 30px; line-height: 1; padding: 0; filter: drop-shadow(0 0 8px rgba(255,220,140,.7)); animation: decorPop .6s cubic-bezier(.3,1.7,.5,1) both, wonderFloat 4s .6s ease-in-out infinite alternate; }
+@keyframes wonderFloat { to { transform: translateY(-4px); } }
+.wonder-card.built { box-shadow: inset 0 0 0 1px var(--good); }
+.wonder-card.building { box-shadow: inset 0 0 0 2px var(--gold); }
+.wonder-bonus { margin-top: 6px; color: var(--good); }
+.workshop-card .workshop-lvl { margin-top: 4px; }
+.workshop-lvl.current { color: var(--gold); }
+.workshop-lvl.past { opacity: .55; }
+.workshop-lvl.future { opacity: .7; }
+.damage-card { box-shadow: inset 0 0 0 2px var(--bad); background: linear-gradient(160deg, #4a1a12, #24100c); }
+.room.damaged { filter: saturate(.55) brightness(.85); }
+.room.damaged::after { content: '🔥'; position: absolute; top: 2px; right: 4px; font-size: 14px; animation: flicker .35s ease-in-out infinite alternate; }
+.chapter-siege { margin-top: 10px; padding: 8px; border-radius: 10px; background: rgba(200,60,40,.18); box-shadow: inset 0 0 0 1px rgba(255,120,90,.5); }
+.mat-sources .mat-src { display: flex; align-items: center; flex-direction: row; }
+.mat-sources .mat-src .grow { flex: 1 1 auto; min-width: 0; }
+.modal-card .mat-sources .btn { width: auto; flex: 0 0 auto; margin: 0; padding: 7px 12px; }
