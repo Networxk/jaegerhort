@@ -44,6 +44,7 @@ import { weeklyClaimable } from '../systems/depth.js';
 import { seasonClaimable as huntSeasonClaimable } from '../systems/huntseason.js';
 import { showSeasonEnd } from './panels/huntseason.js';
 import { showChapterOpen, showChapterDone } from './panels/chronicle.js';
+import { showWonderBuilt } from './panels/wonders.js';
 import { chapterClaimable } from '../systems/chapters.js';
 
 // Neuer Tab in der Navigation = Eintrag hier + Button in index.html.
@@ -192,6 +193,7 @@ export function initUI() {
   on('huntSeasonEnd', (sum) => showSeasonEnd(sum));
   on('chapterOpen', ({ id }) => { showChapterOpen(id, () => openQuestsTab('story')); play('achievement'); });
   on('chapterDone', ({ id, log }) => { showChapterDone(id, log); confetti(); play('achievement'); });
+  on('wonderBuilt', ({ id }) => { showWonderBuilt(id); confetti(); play('achievement'); });
   on('raidKilled', () => {
     banner({ icon: '☄️', title: 'Weltboss bezwungen!', sub: 'Der Weltenbrecher fällt – bis nächste Woche', kind: 'victory', ms: 3200 });
     confetti();

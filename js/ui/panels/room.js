@@ -7,12 +7,13 @@ import { GEAR, SLOT_NAMES } from '../../data/items.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { getRoom, getHunter, roomCapacity } from '../../core/state.js';
 import { cycleDuration, cycleOutput, cycleConsumption, collectRoom, trainDuration, trainCap, isTrainedOut, setAutoTrain } from '../../systems/production.js';
-import { upgradeStatus, upgradeRoom, demolishRoom, moveStatus, roomMaxLevel } from '../../systems/rooms.js';
+import { upgradeStatus, upgradeRoom, demolishRoom, moveStatus, roomMaxLevel, repairCost, repairRoom } from '../../systems/rooms.js';
+import { isDamaged } from '../../systems/bonuses.js';
 import { startMove } from '../village.js';
 import { assignHunter, unassignHunter, statValue, canWork } from '../../systems/hunters.js';
 import { recipeList, craftStatus, craftDuration, startCraft } from '../../systems/crafting.js';
 import { sendHelpers, defenders } from '../../systems/incidents.js';
-import { h, btn, costView, amountsView, fmtTime, bar } from '../dom.js';
+import { h, btn, costView, amountsView, fmtTime, bar, fmt } from '../dom.js';
 import { openSheet, pushView, popView, toast, closeSheet } from '../overlays.js';
 import { hunterRow, gearStatsText, matsView, progressBlock } from './common.js';
 import { researchView } from './research.js';
@@ -49,6 +50,7 @@ function roomView(uid) {
             h('span', { class: 'tag' }, `Größe ${room.width}`),
             def.stat && h('span', { class: 'tag' }, `${STATS[def.stat].icon} ${STATS[def.stat].name}`)),
           h('div', { class: 'muted small' }, def.desc)),
+        damageBlock(s, room),
         kindBlock(s, room),
         neighborBlock(s, room),
         workersBlock(s, room),
@@ -63,7 +65,7 @@ function kindBlock(s, room) {
     const out = cycleOutput(room);
     const cons = cycleConsumption(room);
     const dur = cycleDuration(s, room);
-    const outText = out.recruit ? '1 neuer Jäger' : amountsView(out);
+    const outText = out.recruit ? '1 neuer Jäger' : out.elixir ? `+${out.elixir} ⚗️ Elixier${out.elixir > 1 ? 'e' : ''} (zufällig)` : amountsView(out);
     return h('div', { class: 'card' },
       h('div', { class: 'row' }, h('b', {}, 'Ertrag'), h('span', { class: 'right' }, outText)),
       cons && h('div', { class: 'row small muted' }, 'Verbrauch', h('span', { class: 'right' }, Object.entries(cons).map(([k, v]) => `−${v} ${RESOURCES[k].icon}`).join(' '))),
@@ -94,6 +96,7 @@ function kindBlock(s, room) {
       h('div', { class: 'row wrap', style: { marginTop: '6px' } }, Object.entries(def.caps).map(([k, v]) =>
         h('span', { class: 'tag' }, `${RESOURCES[k].icon} +${v * room.width * room.level}`))));
   }
+  if (def.kind === 'workshop') return workshopBlock(s, room);
   if (def.kind === 'crafting') return forgeBlock(s, room);
   if (def.kind === 'hall') return trophyBlock(s);
   if (def.kind === 'gate') {
@@ -110,6 +113,33 @@ function kindBlock(s, room) {
         : siegeStartCard(s));
   }
   return null;
+}
+
+// Werkstätten: Wirkung je Stufe
+const BONUS_LABEL = {
+  huntTime: (v) => `⏱ Jagden −${Math.round(v * 100)} % kürzer`, partySize: (v) => `👥 +${v} Platz im Trupp`,
+  defense: (v) => `🏹 +${Math.round(v * 100)} % Schaden bei Überfällen und Belagerungen`, siegeGate: (v) => `🏰 +${Math.round(v * 100)} % Torstärke`,
+  repairSpeed: (v) => `🔧 Schäden heilen ${Math.round(v * 100)} % schneller`, runeDiscount: (v) => `✨ Runen −${Math.round(v * 100)} % Kosten`,
+  runeGrade: () => '🔯 Runen-Grad IV',
+};
+export const bonusText = (b) => Object.entries(b || {}).map(([k, v]) => (BONUS_LABEL[k] ? BONUS_LABEL[k](v) : `${k} +${v}`));
+function workshopBlock(s, room) {
+  const def = ROOMS[room.type];
+  return h('div', { class: 'card workshop-card' },
+    h('b', {}, 'Wirkung'),
+    (def.bonus || []).map((b, i) => h('div', { class: `small workshop-lvl ${i + 1 === room.level ? 'current' : i + 1 < room.level ? 'past' : 'future'}` },
+      h('b', {}, `Stufe ${i + 1}: `), bonusText(b).join(' · '))),
+    isDamaged(s, room) && h('div', { class: 'small', style: { color: 'var(--bad)', marginTop: '6px' } }, 'Beschädigt: wirkt nur halb.'));
+}
+
+// Schaden durch eine verlorene Belagerung: halbes Tempo bis repariert
+function damageBlock(s, room) {
+  if (!isDamaged(s, room)) return null;
+  const cost = repairCost(s, room);
+  return h('div', { class: 'card damage-card' },
+    h('div', { class: 'row' }, h('b', { class: 'grow' }, '🔥 Beschädigt'), h('span', { class: 'small' }, 'heil in ', h('b', { dataset: { countdown: room.damagedUntil } }, ''))),
+    h('div', { class: 'small muted' }, 'Die Horde hat hier gewütet: Der Raum arbeitet halb so schnell (Werkstätten wirken halb). Er wird von selbst wieder heil – oder du reparierst sofort.'),
+    h('div', { class: 'btn-row' }, btn(`🔧 Reparieren (${fmt(cost.coins)} 🪙)`, () => fail(repairRoom(s, room)), { cls: 'block', disabled: (s.resources.coins || 0) < cost.coins })));
 }
 
 // Nachbarschafts-Boni (data/neighbors.js): passende Räume nebeneinander oder übereinander.
@@ -260,7 +290,10 @@ function actionsBlock(s, room) {
       ? h('div', { class: 'small muted center' }, 'Höchste Ausbaustufe erreicht.')
       : h('div', {},
         h('div', { class: 'row' }, h('b', {}, `Ausbau auf Stufe ${room.level + 1}`), h('span', { class: 'right' }, costView(s, up.cost))),
-        h('div', { class: 'small muted' }, def.kind === 'crafting' ? 'Schaltet stärkere Rezepte frei.' : 'Mehr Ertrag pro Zyklus. Nur gleiche Stufen verschmelzen.'),
+        up.mats && matsView(s, up.mats),
+        h('div', { class: 'small muted' }, def.kind === 'crafting' ? 'Schaltet stärkere Rezepte frei.'
+          : def.kind === 'workshop' ? `Danach: ${bonusText(def.bonus?.[room.level]).join(' · ')}`
+            : room.type === 'alchemielabor' ? 'Ein Elixier mehr pro Zyklus.' : 'Mehr Ertrag pro Zyklus. Nur gleiche Stufen verschmelzen.'),
         h('div', { class: 'btn-row' }, btn('⬆️ Ausbauen', () => fail(upgradeRoom(s, room)), { disabled: !up.ok }))),
     def.buildable && h('div', { class: 'btn-row', style: { marginTop: '14px' } }, btn('↔️ Verschieben', () => {
       const st = moveStatus(s, room);

@@ -8,7 +8,8 @@ import { RESOURCES } from '../../data/resources.js';
 import { getHunter } from '../../core/state.js';
 import { maxHp, injuredHunters, healAll } from '../../systems/hunters.js';
 import { siegeStatus, startSiege, reinforceSiege, retreatSiege, siegeDefenders, siegeCooldownLeft, gateMaxHp } from '../../systems/siege.js';
-import { h, btn, bar, fmtTime } from '../dom.js';
+import { h, btn, bar, fmtTime, fmt } from '../dom.js';
+import { chapterById } from '../../data/chapters.js';
 import { openSheet, toast, showModal } from '../overlays.js';
 import { registerLive } from '../live.js';
 
@@ -31,7 +32,7 @@ registerLive('[data-siege-def]', (el, s) => {
 registerLive('[data-siege-timer]', (el, s) => { if (s.siege) el.textContent = fmtTime(Math.max(0, s.siege.timer)); });
 
 function phaseText(si) {
-  if (si.phase === 'warn') return si.wave === 0 ? 'Die Horde rückt an …' : '';
+  if (si.phase === 'warn') return si.wave === 0 ? (si.chapter ? `Die Brut rückt an: ${MONSTERS[chapterById(si.chapter).monster].icon} ${MONSTERS[chapterById(si.chapter).monster].name} …` : 'Die Horde rückt an …') : '';
   if (si.phase === 'break') return `Welle ${si.wave}/${si.waves} geschafft – Atempause`;
   return `Welle ${si.wave}/${si.waves} stürmt das Tor!`;
 }
@@ -54,7 +55,7 @@ export function siegeAlert(s) {
 export function siegeView() {
   return {
     id: 'siege',
-    title: '🏯 Belagerung',
+    title: () => (game.state.siege?.chapter ? `${chapterById(game.state.siege.chapter).icon} Ansturm der Urwesen` : '🏯 Belagerung'),
     render: () => {
       const s = game.state;
       const si = s.siege;
@@ -114,13 +115,16 @@ function siegeResult(r) {
       r.coins > 0 && h('span', { class: 'tag gold' }, `🪙 ${r.coins}`),
       r.chest && h('span', { class: 'tag gold' }, `${CHESTS[r.chest].icon} ${CHESTS[r.chest].name}`),
       Object.entries(r.mats).map(([id, n]) => h('span', { class: `tag rar-${MATERIALS[id].rarity}` }, `${MATERIALS[id].icon} ×${n}`)),
-      Object.entries(r.plundered || {}).map(([res, n]) => h('span', { class: 'tag bad' }, `−${n} ${RESOURCES[res].icon}`))));
+      Object.entries(r.chapterLoot || {}).map(([id, n]) => h('span', { class: `tag rar-${MATERIALS[id].rarity}` }, `${MATERIALS[id].icon} ${MATERIALS[id].name} ×${n}`)),
+      r.chapter && r.win && h('span', { class: 'tag gold' }, `${CONFIG.siege.chapter.chests}× 💎 Ältestenkiste`),
+      Object.entries(r.plundered || {}).map(([res, n]) => h('span', { class: 'tag bad' }, `−${fmt(n)} ${RESOURCES[res].icon}`))),
+    r.damaged?.length > 0 && h('div', { class: 'small', style: { color: 'var(--bad)', marginTop: '6px' } }, `🔥 Beschädigt: ${r.damaged.join(', ')} – arbeiten halb so schnell, bis sie heil oder repariert sind.`));
 }
 
 export function showSiegeEnd(r) {
   showModal({
     icon: r.win ? '🏆' : r.retreat ? '🏳️' : '🔥',
-    title: r.win ? 'Belagerung überstanden!' : r.retreat ? 'Rückzug vom Tor' : 'Das Tor ist gefallen',
+    title: r.win ? (r.chapter ? 'Ansturm abgewehrt!' : 'Belagerung überstanden!') : r.retreat ? 'Rückzug vom Tor' : 'Das Tor ist gefallen',
     text: `${r.wavesWon} von ${r.waves} Wellen abgewehrt.${r.xp ? ` Jeder Verteidiger: +${r.xp} EP.` : ''}`,
     body: siegeResult(r),
     actions: [{ label: 'Weiter' }],

@@ -11,6 +11,7 @@ import { ELEMENTS } from '../../data/elements.js';
 import { SPECS } from '../../data/specs.js';
 import { canChooseSpec } from '../../systems/specs.js';
 import { figureEl } from '../figures.js';
+import { matChip } from '../matsource.js';
 
 export function statsMini(state, hunter, highlight) {
   return h('div', { class: 'stats-mini' }, STAT_ORDER.map((s) =>
@@ -62,10 +63,8 @@ export function gearLine(state, hunter, slot) {
 export function matsView(state, mats = {}) {
   const entries = Object.entries(mats);
   if (!entries.length) return null;
-  return h('div', { class: 'row wrap small', style: { marginTop: '4px' } }, entries.map(([id, n]) => {
-    const have = matCount(state, id);
-    return h('span', { class: `tag ${have >= n ? 'good' : 'bad'}` }, `${MATERIALS[id].icon} ${MATERIALS[id].name} ${have}/${n}`);
-  }));
+  // Antippen zeigt, welches Monster das Material liefert (Legende)
+  return h('div', { class: 'row wrap small', style: { marginTop: '4px' } }, entries.map(([id, n]) => matChip(state, id, n)));
 }
 
 // Wegleiste: Jäger laufen von zu Hause zum Ziel (back = auf dem Heimweg). Wird live über data-span bewegt.

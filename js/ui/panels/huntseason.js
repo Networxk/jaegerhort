@@ -3,6 +3,7 @@ import { CONFIG } from '../../config.js';
 import { DECOR } from '../../data/decor.js';
 import { MATERIALS } from '../../data/items.js';
 import { CHESTS } from '../../data/chests.js';
+import { COMPANIONS } from '../../data/companions.js';
 import { HUNT_SEASONS, POINTS } from '../../data/huntseasons.js';
 import {
   seasonInfo, seasonPoints, seasonReward, claimSeasonLevel, claimAllSeason, seasonClaimable,
@@ -26,6 +27,7 @@ export function rewardText(state, r) {
   for (const [k, v] of Object.entries(r.resources || {})) parts.push(`${Math.round(v * sc)} ${{ coins: '🪙', potions: '🧪' }[k] || k}`);
   for (const [k, v] of Object.entries(r.chests || {})) parts.push(`${v}× ${CHESTS[k].icon}`);
   for (const [k, v] of Object.entries(r.mats || {})) parts.push(`${v} ${MATERIALS[k].icon}`);
+  for (const k of Object.keys(r.companions || {})) parts.unshift(`${COMPANIONS[k].icon} ${COMPANIONS[k].name} (mythisch)`);
   return parts.join(' · ');
 }
 
@@ -63,13 +65,15 @@ export function huntSeasonTab(s) {
       !Object.values(parts).some((v) => v > 0) && h('div', { class: 'small muted' }, 'Noch keine Punkte – alles zählt: Jagden, Tiefe, Karawanen, Belagerungen, Forschung …'),
       h('div', { class: 'tiny muted', style: { marginTop: '6px' } }, `Je Jagd ${POINTS.hunts} × Monsterstufe, Veteran +${POINTS.vetHunts} ×, Meister +${POINTS.masterHunts} ×, Bestie ${POINTS.alphaKills}, Tiefen-Ebene ${POINTS.depthFloors}, Karawane ${POINTS.caravans}. Im Saisonthema doppelt.`)),
     h('div', { class: 'section-title' }, 'Belohnungen'),
+    seasonPetCard(s),
     h('div', { class: 'season-track' }, Array.from({ length: H.levels }, (_, i) => {
       const L = i + 1;
       const r = seasonReward(s, L);
       const reached = L <= info.level;
       const claimed = info.claimed.includes(L);
       const big = L % 5 === 0 || L === 15;
-      return h('div', { class: `st-step ${reached ? 'reached' : ''} ${claimed ? 'claimed' : ''} ${big ? 'big' : ''}` },
+      const pet = !!r.companions;
+      return h('div', { class: `st-step ${reached ? 'reached' : ''} ${claimed ? 'claimed' : ''} ${big ? 'big' : ''} ${pet ? 'pet-step' : ''}` },
         h('b', {}, L), h('div', { class: 'small' }, rewardText(s, r)),
         claimed ? h('span', { class: 'tag good tiny-tag' }, '✓')
           : reached ? btn('Abholen', (e) => { if (claimSeasonLevel(s, L).ok) confetti(e.clientX, e.clientY, 14); }, { cls: 'small' })
@@ -78,6 +82,22 @@ export function huntSeasonTab(s) {
     s.fame?.history?.length > 0 && h('div', { class: 'section-title' }, 'Frühere Saisons'),
     (s.fame?.history || []).slice(0, 6).map((x) => h('div', { class: 'row small history-row' },
       h('span', { class: 'grow' }, `${HUNT_SEASONS[x.theme]?.icon || ''} ${HUNT_SEASONS[x.theme]?.name || x.theme}`), h('b', {}, `Stufe ${x.level}`))));
+}
+
+// Hinweis auf den exklusiven Saison-Begleiter
+function seasonPetCard(s) {
+  const H = CONFIG.huntSeason;
+  const d = COMPANIONS[H.pet];
+  if (!d) return null;
+  const owned = (s.companions || []).filter((c) => c.id === H.pet);
+  const best = owned.reduce((m, c) => Math.max(m, c.stars || 0), 0);
+  return h('div', { class: 'card season-pet' },
+    h('div', { class: 'row' },
+      h('span', { class: 'big-icon' }, d.icon),
+      h('div', { class: 'grow' },
+        h('b', {}, `${d.name} · ✦✦ mythisch`),
+        h('div', { class: 'small' }, `Nur hier: Saisonstufe ${H.petLevel}. Wächst mit jedem Ruhm (+${Math.round(d.fameScale * 100)} % je Ruhmesstufe).`),
+        h('div', { class: 'tiny muted' }, owned.length ? `Du hast ${owned.length}${best ? ` (bis ${'★'.repeat(best)})` : ''} – jede weitere Saison bringt einen zum Verschmelzen.` : 'Noch keiner im Dorf.'))));
 }
 
 export function showSeasonEnd(sum) {

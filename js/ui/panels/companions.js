@@ -5,7 +5,7 @@ import { COMPANIONS } from '../../data/companions.js';
 import { getHunter } from '../../core/state.js';
 import {
   getCompanion, companionOf, assignCompanion, unassignCompanion, releaseCompanion,
-  bonusLines, companionXpToNext, companionMaxLevel, mergeCandidates, mergeCompanions,
+  bonusLines, companionXpToNext, companionMaxLevel, mergeCandidates, mergeCompanions, fameFactor,
 } from '../../systems/companions.js';
 import { attackPower } from '../../systems/hunters.js';
 import { h, btn, bar } from '../dom.js';
@@ -14,7 +14,7 @@ import { confetti } from '../fx.js';
 import { hunterRow } from './common.js';
 
 const fail = (r) => { if (!r.ok) toast(r.reason, 'warn'); return r.ok; };
-const RARITY = ['', 'häufig', 'selten', 'sehr selten', '✦ legendär'];
+const RARITY = ['', 'häufig', 'selten', 'sehr selten', '✦ legendär', '✦✦ mythisch'];
 const ownerOf = (s, c) => (c.hunterUid ? getHunter(s, c.hunterUid) : null);
 
 function companionRow(s, c, { onClick, selected } = {}) {
@@ -70,6 +70,7 @@ export function companionView(uid) {
               bar(c.xp / companionXpToNext(c.level), 'xp'))),
         h('div', { class: 'card' }, h('b', {}, 'Boni'),
           bonusLines(c.id, c.level, stars).map((t) => h('div', { class: 'small', style: { marginTop: '4px' } }, t)),
+          d.fameScale && h('div', { class: 'small', style: { marginTop: '4px', color: 'var(--gold)' } }, `🏅 Ruhm verstärkt alle Boni: ×${fameFactor(s, c.id).toFixed(2)} (+${Math.round(d.fameScale * 100)} % je Ruhmesstufe)`),
           !max && h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Nächste Stufe: ${bonusLines(c.id, c.level + 1, stars).join(' · ')}`)),
         stars < CONFIG.companions.maxStars && h('div', { class: 'card merge-card' },
           h('b', {}, `✨ Verschmelzen → ${'★'.repeat(stars + 1)}`),

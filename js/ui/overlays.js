@@ -114,3 +114,5 @@ function nextModal() {
 }
 
 export const isModalOpen = () => modalOpen;
+// Aktuellen Dialog schließen (nächster aus der Warteschlange erscheint)
+export const closeModal = () => { if (modalOpen) nextModal(); };

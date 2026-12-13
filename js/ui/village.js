@@ -15,11 +15,14 @@ import { COMPANIONS } from '../data/companions.js';
 import { h, costView, amountsView, flyText } from './dom.js';
 import { toast, openSheet } from './overlays.js';
 import { DECOR } from '../data/decor.js';
+import { isDamaged } from '../systems/bonuses.js';
 import { neighborBonus } from '../systems/neighbors.js';
 import { initParallax } from './parallax.js';
 import { rankOf } from '../systems/rank.js';
 import { rankView } from './panels/rank.js';
 import { decorView } from './panels/decor.js';
+import { wondersView } from './panels/wonders.js';
+import { WONDERS } from '../data/wonders.js';
 import { updateLive } from './live.js';
 import { flyIcons } from './fx.js';
 import { play } from './sound.js';
@@ -156,11 +159,15 @@ function updateSurface() {
   const text = [hunts && `🏹 ${hunts}`, trips && `🧭 ${trips}`, cars && `🐫 ${cars}`].filter(Boolean).join('  ');
   const rank = String(rankOf(s));
   if (sky.rankNum.textContent !== rank) sky.rankNum.textContent = rank;
-  const decorKey = (s.decor || []).join(',');
+  const built = s.wonders?.built || [];
+  const decorKey = `${(s.decor || []).join(',')}|${built.join(',')}`;
   if (decorKey !== sky.decorKey) {
     sky.decorKey = decorKey;
     sky.decor.replaceChildren(...(s.decor || []).filter((id) => DECOR[id]).map((id) =>
-      h('button', { class: `decor-item d-${id}`, style: { left: `${DECOR[id].x}%` }, title: DECOR[id].name, onClick: () => openSheet(decorView()) }, DECOR[id].icon)));
+      h('button', { class: `decor-item d-${id}`, style: { left: `${DECOR[id].x}%` }, title: DECOR[id].name, onClick: () => openSheet(decorView()) }, DECOR[id].icon)),
+    // Dorfwunder: groß am Himmel
+    ...built.filter((id) => WONDERS[id]).map((id) =>
+      h('button', { class: `wonder-item w-${id}`, style: { left: `${WONDERS[id].x}%` }, title: WONDERS[id].name, onClick: () => openSheet(wondersView()) }, WONDERS[id].icon)));
   }
   if (sky.away.textContent !== text) sky.away.textContent = text;
   const season = currentSeason(s);
@@ -272,7 +279,7 @@ function renderRoom(room) {
   const bubble = h('div', { class: 'bubble hidden', role: 'button', 'aria-label': 'Ernten' });
   const note = h('div', { class: 'room-note' }, roomNote(room, workers));
   const el = h('button', {
-    class: `room ${inc || (room.type === 'gate' && s.siege?.phase === 'fight') ? 'incident' : ''} ${isNew ? 'room-new' : ''} ${grown ? 'room-up' : ''} ${moving === room.uid ? 'moving' : ''}`,
+    class: `room ${isDamaged(s, room) ? 'damaged' : ''} ${inc || (room.type === 'gate' && s.siege?.phase === 'fight') ? 'incident' : ''} ${isNew ? 'room-new' : ''} ${grown ? 'room-up' : ''} ${moving === room.uid ? 'moving' : ''}`,
     style: { '--c': def.color, gridColumn: `${room.slot + 2} / span ${room.width}` },
     dataset: { uid: room.uid, kind: room.type },
     onClick: (e) => {
@@ -311,7 +318,9 @@ function trophyWall(s) {
 
 function roomNote(room, workers) {
   const def = ROOMS[room.type];
+  if (isDamaged(game.state, room)) return '🔥 beschädigt';
   if (def.kind === 'hall') return `🏆 ${trophyCount(game.state)}/${trophyTotal()}`;
+  if (def.kind === 'workshop') return `Stufe ${room.level} wirkt`;
   if (def.kind === 'storage') return `+${def.caps.food * room.width * room.level} Lager`;
   if (def.kind === 'gate') return '';
   if (room.blocked === 'beds') return '🛏️ Alle Betten belegt';
@@ -325,6 +334,7 @@ function bubbleIcon(room) {
   const ready = room.ready;
   if (ready.gear) return GEAR[ready.gear]?.icon || '🎁';
   if (ready.recruit) return '🧑';
+  if (ready.elixir) return '⚗️';
   const res = Object.keys(ready)[0];
   return RESOURCES[res]?.icon || '✨';
 }

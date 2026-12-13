@@ -2,18 +2,21 @@
 import { game } from '../../game.js';
 import { CARAVANS } from '../../data/caravans.js';
 import { CHESTS } from '../../data/chests.js';
-import { caravanSlots, caravanStatus, caravanOpen, sendCaravan } from '../../systems/caravans.js';
-import { h, btn, costView } from '../dom.js';
+import { caravanSlots, caravanStatus, caravanOpen, sendCaravan, caravanScale, caravanMatScale } from '../../systems/caravans.js';
+import { h, btn, costView, fmt } from '../dom.js';
 import { toast } from '../overlays.js';
 import { confetti } from '../fx.js';
 import { trail } from './common.js';
 
-function rewardText(r) {
+function rewardText(s, r) {
+  const ms = caravanMatScale(s);
   switch (r.kind) {
-    case 'coins': return `🪙 ${r.min}–${r.max}+`;
+    case 'coins': { const k = caravanScale(s); return `🪙 ${fmt(Math.round(r.min * k))}–${fmt(Math.round(r.max * k))}`; }
     case 'potions': return `🧪 ${r.n}`;
     case 'chest': return `${r.n}× ${CHESTS[r.id].icon} ${CHESTS[r.id].name}`;
-    case 'mats': return `${r.min}–${r.max} Monster-Teile`;
+    case 'mats': return `${Math.round(r.min * ms)}–${Math.round(r.max * ms)} Monster-Teile`;
+    case 'urmats': return `${Math.round(r.min * ms)}–${Math.round(r.max * ms)} Urwesen-Teile`;
+    case 'elixir': return `⚗️ ${r.n} Elixiere`;
     case 'rare': return `${r.n}× seltenes Teil`;
     case 'companion': return '🐾 Jungtier';
     default: return '';
@@ -35,7 +38,7 @@ export function caravansView() {
           const c = CARAVANS[car.id];
           return h('div', { class: 'card' },
             h('div', { class: 'row' }, h('span', { class: 'big-icon' }, c.icon),
-              h('div', { class: 'grow' }, h('b', {}, c.name), h('div', { class: 'small muted' }, c.rewards.map(rewardText).join(' · '))),
+              h('div', { class: 'grow' }, h('b', {}, c.name), h('div', { class: 'small muted' }, c.rewards.map((r) => rewardText(s, r)).join(' · '))),
               h('div', { class: 'center small' }, h('div', { class: 'muted' }, 'zurück in'), h('b', { dataset: { countdown: car.endsAt } }, ''))),
             trail(s.time, '🐫', c.icon, car.startedAt, car.endsAt));
         }),
@@ -49,7 +52,7 @@ export function caravansView() {
               h('div', { class: 'grow' }, h('b', {}, c.name), h('div', { class: 'small muted' }, c.desc)),
               h('span', { class: 'tag' }, `⏱ ${c.hours} h`)),
             h('div', { class: 'small', style: { marginTop: '6px' } }, h('span', { class: 'muted' }, 'Mitgeben: '), costView(s, c.cost)),
-            h('div', { class: 'small', style: { marginTop: '2px' } }, h('span', { class: 'muted' }, 'Bringt: '), c.rewards.map(rewardText).join(' · ')),
+            h('div', { class: 'small', style: { marginTop: '2px' } }, h('span', { class: 'muted' }, 'Bringt: '), c.rewards.map((r) => rewardText(s, r)).join(' · ')),
             h('div', { class: 'btn-row' }, btn(st.ok ? `${c.icon} Losschicken` : st.reason, (e) => {
               const r = sendCaravan(s, id);
               if (!r.ok) toast(r.reason, 'warn'); else confetti(e.clientX, e.clientY, 12);

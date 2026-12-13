@@ -19,6 +19,10 @@ import { bestiaryTotal } from '../../systems/bestiary.js';
 import { siegeView } from './siege.js';
 import { backupCard } from '../backup.js';
 import { alchemyView } from './alchemy.js';
+import { wondersView } from './wonders.js';
+import { WONDERS } from '../../data/wonders.js';
+import { wonderCurrent, wondersAvailable } from '../../systems/wonders.js';
+import { contentOpen } from '../../systems/chapteropen.js';
 import { elixirsOpen } from '../../systems/elixirs.js';
 import { checkUpdateIntegrity } from '../integrity.js';
 
@@ -53,6 +57,8 @@ export function openMenuSheet() {
           h('div', { class: 'avatar' }, '🎖️'), h('div', { class: 'grow' }, h('b', {}, `Jägerrang ${rankOf(s)}`), h('div', { class: 'small muted' }, 'Fortschritt und Freischaltungen')), h('span', { class: 'muted' }, '›')),
         h('button', { class: 'list-item', onClick: () => pushView(caravansView()) },
           h('div', { class: 'avatar' }, '🐫'), h('div', { class: 'grow' }, h('b', {}, 'Karawanen'), h('div', { class: 'small muted' }, s.rooms.some((r) => r.type === 'trade') ? `${s.caravans.length} unterwegs` : 'Braucht einen Handelsposten')), h('span', { class: 'muted' }, '›')),
+        contentOpen(s, 1) && h('button', { class: 'list-item', onClick: () => pushView(wondersView()) },
+          h('div', { class: 'avatar' }, '🏛️'), h('div', { class: 'grow' }, h('b', {}, 'Dorfwunder'), h('div', { class: 'small muted' }, wonderCurrent(s) ? `${WONDERS[wonderCurrent(s).id].icon} ${WONDERS[wonderCurrent(s).id].name} im Bau` : `Großprojekte mit Dauerboni · ${(s.wonders?.built || []).length}/${Object.keys(WONDERS).length} gebaut`)), wondersAvailable(s) > 0 && h('span', { class: 'tag gold' }, 'baubar'), h('span', { class: 'muted' }, '›')),
         elixirsOpen(s) && h('button', { class: 'list-item', onClick: () => pushView(alchemyView()) },
           h('div', { class: 'avatar' }, '⚗️'), h('div', { class: 'grow' }, h('b', {}, 'Alchemie'), h('div', { class: 'small muted' }, 'Elixiere für Jagd, Bosskampf und Tiefe')), h('span', { class: 'muted' }, '›')),
         h('button', { class: 'list-item', onClick: () => pushView(bestiaryView()) },

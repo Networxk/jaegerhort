@@ -6,6 +6,7 @@ import { brewStatus, brewElixir, elixirCount, elixirsOpen } from '../../systems/
 import { h, btn, costView } from '../dom.js';
 import { toast, refreshSheet } from '../overlays.js';
 import { confetti } from '../fx.js';
+import { matChip } from '../matsource.js';
 
 export function alchemyView() {
   return {
@@ -23,8 +24,8 @@ export function alchemyView() {
               h('span', { class: 'big-icon' }, e.icon),
               h('div', { class: 'grow' }, h('b', {}, e.name), h('div', { class: 'small muted' }, e.desc)),
               h('span', { class: 'tag' }, `${elixirCount(s, id)}× im Lager`)),
-            h('div', { class: 'small', style: { marginTop: '6px' } }, costView(s, e.cost),
-              h('span', { class: 'muted' }, ` + ${Object.entries(e.mats).map(([m, n]) => `${n}× ${MATERIALS[m].icon} ${MATERIALS[m].name} (${s.inventory.mats[m] || 0})`).join(', ')}`)),
+            h('div', { class: 'small', style: { marginTop: '6px' } }, costView(s, e.cost)),
+            h('div', { class: 'row wrap small', style: { marginTop: '4px' } }, Object.entries(e.mats).map(([m, n]) => matChip(s, m, n))),
             h('div', { class: 'btn-row' }, btn(st.ok ? '⚗️ Brauen' : st.reason, (ev) => {
               const r = brewElixir(s, id);
               if (!r.ok) toast(r.reason, 'warn'); else { confetti(ev.clientX, ev.clientY, 12); refreshSheet(); }

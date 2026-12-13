@@ -25,7 +25,7 @@ import { alphaActive } from '../../systems/alpha.js';
 import { createSquad, deleteSquad, updateSquad, sendSquad, sendAllSquads, squadStatus, readySquads, squadFood } from '../../systems/squads.js';
 import { depthTab } from './depth.js';
 import { weeklyClaimable } from '../../systems/depth.js';
-import { raidPreview } from '../../systems/expeditions.js';
+import { raidPreview, huntDuration } from '../../systems/expeditions.js';
 import { raidOpen, raidState, RAID_MONSTER } from '../../systems/raid.js';
 import { elixirCount } from '../../systems/elixirs.js';
 import { ELIXIRS } from '../../data/elixirs.js';
@@ -102,7 +102,7 @@ export function openHuntSheet(startTab) {
         h('div', { class: 'avatar' }, m.unlocked ? m.icon : '❔'),
         h('div', { class: 'grow' },
           h('div', { class: 'row' }, h('b', {}, m.unlocked ? m.name : '???'), h('span', { class: 'tag' }, `Stufe ${m.tier}`)),
-          h('div', { class: 'small muted' }, m.unlocked ? `${m.title} · ${m.region} · ${fmtDuration(m.huntSec)}${m.weak ? ' · schwach: ' + ELEMENTS[m.weak].icon : ''}` : `Erst ${MONSTERS[m.requires].name} erlegen`)),
+          h('div', { class: 'small muted' }, m.unlocked ? `${m.title} · ${m.region} · ${fmtDuration(huntDuration(s, m))}${m.weak ? ' · schwach: ' + ELEMENTS[m.weak].icon : ''}` : `Erst ${MONSTERS[m.requires].name} erlegen`)),
         m.vetUnlocked && h('span', { class: 'tag vet' }, `★ ${m.vetKills}`),
         m.kills > 0 && h('span', { class: 'tag good' }, `${m.kills}×`))));
     },
@@ -296,7 +296,7 @@ function monsterView(id) {
           elementInfo(m),
           h('div', { class: 'row wrap small' },
             h('span', { class: 'tag' }, `❤️ ${m.hp}`), h('span', { class: 'tag' }, `⚔️ ${m.atk}${m.hits > 1 ? ` ×${m.hits}` : ''}`),
-            h('span', { class: 'tag' }, `🛡️ ${m.def}`), h('span', { class: 'tag' }, `⏱ ${fmtDuration(m.huntSec)}`),
+            h('span', { class: 'tag' }, `🛡️ ${m.def}`), h('span', { class: 'tag' }, `⏱ ${fmtDuration(huntDuration(s, m))}`),
             h('span', { class: 'tag' }, `🪙 ${m.coins[0]}–${m.coins[1]}`), h('span', { class: 'tag' }, `⭐ ${m.xp} EP`)),
           h('div', { class: 'small muted', style: { marginTop: '8px' } }, 'Mögliche Beute'),
           h('div', { class: 'row wrap small' }, m.drops.map((d) => h('span', { class: `tag rar-${MATERIALS[d.item].rarity}` },

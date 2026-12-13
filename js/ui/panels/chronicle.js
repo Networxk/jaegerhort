@@ -8,8 +8,12 @@ import { ELIXIRS } from '../../data/elixirs.js';
 import { CHESTS } from '../../data/chests.js';
 import { MATERIALS } from '../../data/items.js';
 import { currentChapter, nextChapter, chapterQuests, claimChapterQuest, chapterDone, chapterDate } from '../../systems/chapters.js';
-import { h, btn, bar, fmt } from '../dom.js';
-import { showModal, toast } from '../overlays.js';
+import { h, btn, bar, fmt, fmtTime } from '../dom.js';
+import { CONFIG } from '../../config.js';
+import { chapterOpen } from '../../systems/chapteropen.js';
+import { startSiege, chapterSiegeStatus, chapterSiegeWon } from '../../systems/siege.js';
+import { siegeView } from './siege.js';
+import { showModal, toast, pushView } from '../overlays.js';
 import { confetti } from '../fx.js';
 import { portraitEl } from '../portraits.js';
 
@@ -34,6 +38,8 @@ export function chronicleBlock(s) {
   return h('div', {},
     h('div', { class: 'section-title' }, `📖 Chronik des Jägerhorts · ${doneCount}/${CHAPTERS.length} Kapitel`),
     ch ? chapterCard(s, ch) : !next && h('div', { class: 'card center chronicle-done' }, '🏆 Die Chronik ist vollendet. Alle sechs Urwesen sind bezwungen – der Weltboss kehrt jede Woche zurück.'),
+    // Anstürme abgeschlossener Kapitel, die noch offen sind
+    CHAPTERS.filter((c) => c !== ch && chapterOpen(s, c.id) && !chapterSiegeWon(s, c.id)).map((c) => h('div', { class: 'card' }, siegeBlock(s, c))),
     next && teaser(s, next));
 }
 
@@ -59,7 +65,23 @@ function chapterCard(s, ch) {
         const r = claimChapterQuest(s, q.id);
         if (!r.ok) toast(r.reason, 'warn'); else confetti(e.clientX, e.clientY, 20);
       })))),
-    h('div', { class: 'small chapter-reward' }, h('span', { class: 'muted' }, 'Kapitel-Abschluss: '), rewardLine(ch.reward)));
+    h('div', { class: 'small chapter-reward' }, h('span', { class: 'muted' }, 'Kapitel-Abschluss: '), rewardLine(ch.reward)),
+    siegeBlock(s, ch));
+}
+
+// Ansturm der Brut (einmal je Kapitel, freiwillig gestartet)
+function siegeBlock(s, ch) {
+  const m = MONSTERS[ch.monster];
+  const st = chapterSiegeStatus(s, ch.id);
+  const C = CONFIG.siege.chapter;
+  if (st.done) return h('div', { class: 'small chapter-siege done' }, `✅ Ansturm der Brut (${m.icon} ${m.name}) abgewehrt`);
+  return h('div', { class: 'chapter-siege' },
+    h('b', {}, `⚔️ Ansturm der Brut: ${m.icon} ${m.name}`),
+    h('div', { class: 'small muted' }, `${C.waves} Wellen am Jagdtor, zuletzt ${m.icon} ${m.name} selbst. Sieg: ${C.chests}× 💎 und ${C.mats} Teile des Urwesens. Fällt das Tor, werden Räume beschädigt. Nur solange die App offen ist.`),
+    h('div', { class: 'btn-row' }, btn(st.ok ? '🏯 Ansturm abwehren' : st.cooldown ? `Wieder in ${fmtTime(st.left)}` : st.reason, () => {
+      const r = startSiege(s, { chapter: ch.id });
+      if (!r.ok) toast(r.reason, 'warn'); else pushView(siegeView());
+    }, { disabled: !st.ok, cls: 'danger small' })));
 }
 
 function teaser(s, ch) {
