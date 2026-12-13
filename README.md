@@ -171,7 +171,7 @@ Für **neue Spielmechaniken**:
 Ändert sich das **Speicherformat**, `CONFIG.saveVersion` erhöhen und in `js/core/save.js` eine Migration ergänzen. Dann bleiben alte Spielstände gültig.
 
 ## Aufbau
-
+ 
 ```
 index.html, css/style.css     Seite und Aussehen
 manifest.webmanifest, sw.js   Web-App-Hülle (Home-Bildschirm, offline)
