@@ -6,6 +6,7 @@ import { toast } from './ui/overlays.js';
 import { showRescue, maybeRemindBackup } from './ui/backup.js';
 import { checkUpdateIntegrity } from './ui/integrity.js';
 import { checkHuntSeason } from './systems/huntseason.js';
+import { checkChapters } from './systems/chapters.js';
 import { createNewGame } from './core/newgame.js';
 import { simulate, catchUp } from './core/sim.js';
 import { initUI, updateUI, showWelcome, showPendingEvent } from './ui/app.js';
@@ -48,6 +49,7 @@ function loop() {
   guard('Ereignisse', () => checkSeason(s)); // neues Ereignis → Dialog
   guard('Jägerrang', () => checkRank(s)); // Rangaufstieg → Pop-up
   guard('Jagdsaison', () => checkHuntSeason(s)); // neue Jagdsaison → Abschluss der alten
+  guard('Chronik', () => checkChapters(s)); // neues Kapitel → Ankündigung
   guard('Anzeige', () => updateUI());
 }
 
