@@ -16,9 +16,18 @@ export const companionMaxLevel = (c) => C().maxLevel + C().levelsPerStar * (c.st
 export const companionXpToNext = (level) => C().xpBase * level;
 
 // Bonus eines Jägers durch seinen Begleiter (0, wenn keiner).
+// Saison-Begleiter: zusätzlich je Ruhmesstufe stärker
+export function fameFactor(state, id) {
+  const per = COMPANIONS[id]?.fameScale;
+  if (!per) return 1;
+  const H = CONFIG.huntSeason;
+  const fame = (state.fame?.past || 0) + (state.huntSeason?.lvl || 0);
+  return 1 + per * Math.min(H.fameMaxRank, Math.floor(fame / H.famePerRank));
+}
+
 export function companionBonus(state, h, key) {
   const c = companionOf(state, h);
-  return c ? (COMPANIONS[c.id]?.bonus?.[key] || 0) * companionFactor(c) * (1 + researchBonus(state, 'petPower')) : 0;
+  return c ? (COMPANIONS[c.id]?.bonus?.[key] || 0) * companionFactor(c) * (1 + researchBonus(state, 'petPower')) * fameFactor(state, c.id) : 0;
 }
 
 // Je mehr Begleiter man schon hat, desto seltener schließt sich ein neues Jungtier an.

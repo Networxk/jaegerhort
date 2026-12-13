@@ -79,6 +79,7 @@ export function seasonInfo(state) {
 export function seasonReward(state, L) {
   const theme = HUNT_SEASONS[state.huntSeason?.theme] || {};
   if (L === 15) return { decor: theme.decor };
+  if (L === C().petLevel) return { companions: { [C().pet]: 1 }, chests: { aeltesten: 1 } }; // exklusiver Saison-Begleiter
   if (L === C().levels) return { chests: { aeltesten: 3 }, mats: { alphaklaue: 2, tiefenkristall: 10 } };
   if (L % 5 === 0) return { chests: { aeltesten: L >= 20 ? 2 : 1 } };
   switch (L % 5) {

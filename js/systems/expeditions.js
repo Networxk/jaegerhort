@@ -25,7 +25,9 @@ import { runeBonus } from './runes.js';
 import { raidState, raidHit, raidOpen, RAID_MONSTER } from './raid.js';
 
 // Trupp-Größe: Grundwert + Jägerrang.
-export const huntPartyMax = (state) => CONFIG.hunt.maxParty + rankPerk(state, 'partySize');
+export const huntPartyMax = (state) => CONFIG.hunt.maxParty + rankPerk(state, 'partySize') + Math.floor(bonus(state, 'partySize'));
+// Jagddauer (Kriegsrat: kürzer)
+export const huntDuration = (state, m) => Math.round(m.huntSec * (1 - Math.min(0.5, bonus(state, 'huntTime'))));
 
 export function isUnlocked(state, monsterId) {
   const m = MONSTERS[monsterId];
@@ -244,7 +246,7 @@ export function startHunt(state, monsterId, hunterUids, potions = 0, veteran = f
   const m = monsterStats(monsterId, veteran, { night });
   const exp = {
     uid: nextUid(state), monsterId, veteran: ['master', 'alpha', 'raid'].includes(veteran) ? veteran : !!veteran, party: [...hunterUids], potions,
-    startedAt: state.time, endsAt: state.time + m.huntSec * 1000, prevRooms: {}, night, squad,
+    startedAt: state.time, endsAt: state.time + huntDuration(state, m) * 1000, prevRooms: {}, night, squad,
     elixir: elixir && useElixir(state, elixir) ? elixir : null,
   };
   for (const uid of hunterUids) {

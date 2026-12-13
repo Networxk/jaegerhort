@@ -23,7 +23,7 @@ export function startIncident(state, monsterId) {
   }
   const m = MONSTERS[monsterId];
   const hp = Math.round(m.hp * CONFIG.incidents.hpFactor);
-  state.incident = { monsterId, roomUid: gate.uid, hp, maxHp: hp, inRoom: 0, total: 0, hitTimer: 0, helpers: [], stolen: 0 };
+  state.incident = { monsterId, roomUid: gate.uid, hp, maxHp: hp, inRoom: 0, total: 0, hitTimer: 0, helpers: [], stolen: {} };
   emit('structure');
   emit('incident', state.incident);
   emit('toast', { text: `⚠️ ${m.icon} ${m.name} greift das Dorf an!`, type: 'danger' });
@@ -87,14 +87,12 @@ export function tickIncident(state, dt) {
   }
 
   // Niemand wehrt sich: Das Monster plündert und zieht weiter.
-  const steal = C.stealPerSec * dt;
-  const before = state.resources.food;
-  state.resources.food = Math.max(0, before - steal);
-  inc.stolen += before - state.resources.food;
+  plunder(state, inc, m, room, dt);
   inc.inRoom += dt;
 
   if (inc.total >= C.leaveAfterSec) {
-    emit('toast', { text: `${m.icon} ${m.name} zieht mit ${Math.round(inc.stolen)} Proviant ab.`, type: 'warn' });
+    const loot = stolenText(inc);
+    emit('toast', { text: `${m.icon} ${m.name} zieht ab${loot ? ` – geraubt: ${loot}` : ''}.`, type: 'warn' });
     state.incident = null;
     emit('structure');
     return;
@@ -107,6 +105,31 @@ export function tickIncident(state, dt) {
     inc.inRoom = 0;
     emit('structure');
   }
+}
+
+// Je Sekunde ein Anteil aller Vorräte (mindestens stealMin × Monsterstufe), Münzen etwas weniger.
+// Im Raum, in dem das Monster gerade steht, raubt es dessen Ware doppelt.
+const LOOTABLE = ['food', 'herbs', 'ore', 'potions', 'coins'];
+function plunder(state, inc, m, room, dt) {
+  const S = CONFIG.incidents.steal;
+  const roomRes = Object.keys(ROOMS[room?.type]?.produces || {});
+  if (typeof inc.stolen !== 'object') inc.stolen = { food: inc.stolen || 0 }; // ältere Spielstände
+  for (const res of LOOTABLE) {
+    const have = state.resources[res] || 0;
+    if (have <= 0) continue;
+    const pct = res === 'coins' ? S.coinPct : S.pct;
+    let n = Math.max(have * pct, res === 'potions' ? 0 : S.min * m.tier) * dt;
+    if (roomRes.includes(res)) n *= S.roomExtra;
+    n = Math.min(have, n);
+    state.resources[res] = have - n;
+    inc.stolen[res] = (inc.stolen[res] || 0) + n;
+  }
+}
+
+export function stolenText(inc) {
+  if (!inc?.stolen || typeof inc.stolen !== 'object') return inc?.stolen ? `${Math.round(inc.stolen)} 🍖` : '';
+  const icons = { food: '🍖', herbs: '🌿', ore: '🪨', potions: '🧪', coins: '🪙' };
+  return Object.entries(inc.stolen).filter(([, n]) => n >= 1).map(([k, n]) => `${Math.round(n)} ${icons[k] || k}`).join(', ');
 }
 
 function winIncident(state, defs) {

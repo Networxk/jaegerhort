@@ -8,11 +8,11 @@ export const RUNES = {
   leben:  { name: 'Lebensrune', icon: '🟢', key: 'hp', per: 0.06, desc: 'mehr Leben' },
   glueck: { name: 'Glücksrune', icon: '🟡', key: 'loot', per: 0.05, desc: 'öfter Extrabeute' },
 };
-export const RUNE_GRADES = 3;
+export const RUNE_GRADES = 3; // Grad IV zusätzlich mit der Runenschmiede Stufe 3
 export const RUNE_CHAPTER = 4;
 
 // Kosten für Grad g (Teile des Eiskraken + Tiefenkristalle)
 export const runeCost = (g) => ({
   cost: { coins: 3000 * g },
-  mats: { krakententakel: 2 * g, eistinte: g, tiefenkristall: 4 * g, ...(g >= 3 ? { tiefseeperle: 1 } : {}) },
+  mats: { krakententakel: 2 * g, eistinte: g, tiefenkristall: 4 * g, ...(g >= 3 ? { tiefseeperle: g >= 4 ? 3 : 1 } : {}), ...(g >= 4 ? { nichtsherz: 1 } : {}) },
 });

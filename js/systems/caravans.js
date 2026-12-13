@@ -6,10 +6,12 @@ import { MONSTERS } from '../data/monsters.js';
 import { MATERIALS } from '../data/items.js';
 import { CHESTS } from '../data/chests.js';
 import { COMPANIONS } from '../data/companions.js';
-import { nextUid, randInt, pick } from '../core/state.js';
+import { nextUid, randInt, pick, weightedPick } from '../core/state.js';
+import { ELIXIRS } from '../data/elixirs.js';
+import { addElixirs, elixirsOpen } from './elixirs.js';
 import { canAfford, pay, addResource } from './economy.js';
 import { addMat } from './inventory.js';
-import { addChest, rewardScale } from './chests.js';
+import { addChest } from './chests.js';
 import { addCompanion, randomCompanionId } from './companions.js';
 import { isUnlocked, maxDefeatedTier } from './expeditions.js';
 import { rankPerk } from './rank.js';
@@ -18,6 +20,13 @@ import { emit } from '../core/bus.js';
 
 export const caravanSlots = (state) => CONFIG.caravans.slots + rankPerk(state, 'caravanSlots');
 export const caravanOpen = (state, id) => maxDefeatedTier(state) >= (CARAVANS[id].minTier || 0);
+
+// Lohn wächst mit dem Fortschritt – im Spätspiel deutlich stärker als Kisten und Tagesmissionen
+export function caravanScale(state) {
+  const t = maxDefeatedTier(state);
+  return (1 + CONFIG.daily.rewardScalePerTier * t + CONFIG.caravans.tierSq * t * t) * (1 + bonus(state, 'caravanReward'));
+}
+export const caravanMatScale = (state) => (1 + CONFIG.caravans.matsPerTier * maxDefeatedTier(state)) * (1 + bonus(state, 'caravanReward'));
 
 export function caravanStatus(state, id) {
   const c = CARAVANS[id];
@@ -43,7 +52,7 @@ export function sendCaravan(state, id) {
 }
 
 function deliver(state, c) {
-  const scale = rewardScale(state) * (1 + bonus(state, 'caravanReward'));
+  const scale = caravanScale(state);
   const open = Object.keys(MONSTERS).filter((id) => isUnlocked(state, id));
   const lines = [];
   for (const r of c.rewards) {
@@ -52,7 +61,7 @@ function deliver(state, c) {
       case 'potions': { const n = addResource(state, 'potions', r.n); lines.push(`+${n || r.n} 🧪`); break; }
       case 'chest': addChest(state, r.id, r.n); lines.push(`${r.n}× ${CHESTS[r.id].icon} ${CHESTS[r.id].name}`); break;
       case 'mats': {
-        const n = Math.round(randInt(r.min, r.max) * (1 + bonus(state, 'caravanReward')));
+        const n = Math.round(randInt(r.min, r.max) * caravanMatScale(state));
         for (let i = 0; i < n; i++) {
           const drops = MONSTERS[pick(open)].drops.filter((d) => MATERIALS[d.item].rarity < 3);
           addMat(state, pick(drops).item, 1);
@@ -63,6 +72,23 @@ function deliver(state, c) {
       case 'rare': {
         const rares = open.flatMap((id) => MONSTERS[id].drops.map((d) => d.item)).filter((i) => MATERIALS[i].rarity >= 3);
         for (let i = 0; i < r.n && rares.length; i++) { const item = pick(rares); addMat(state, item, 1); lines.push(`${MATERIALS[item].icon} ${MATERIALS[item].name}`); }
+        break;
+      }
+      case 'urmats': {
+        const ur = open.filter((id) => MONSTERS[id].chapter);
+        if (!ur.length) break;
+        const n = Math.round(randInt(r.min, r.max) * caravanMatScale(state));
+        const got = {};
+        for (let i = 0; i < n; i++) { const item = weightedPick(MONSTERS[pick(ur)].drops).item; addMat(state, item, 1); got[item] = (got[item] || 0) + 1; }
+        lines.push(...Object.entries(got).map(([id, k]) => `${k}× ${MATERIALS[id].icon} ${MATERIALS[id].name}`));
+        break;
+      }
+      case 'elixir': {
+        if (!elixirsOpen(state)) break;
+        const ids = Object.keys(ELIXIRS);
+        const got = {};
+        for (let i = 0; i < r.n; i++) { const id = pick(ids); got[id] = (got[id] || 0) + 1; }
+        lines.push(...addElixirs(state, got));
         break;
       }
       case 'companion': {

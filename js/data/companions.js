@@ -71,6 +71,16 @@ Object.assign(COMPANIONS, {
   },
 });
 
+// Saison-Begleiter (Seltenheit 5, mythisch): nur aus der Jagdsaison (Stufe 25), nie aus Kisten, Karawanen oder Gebieten.
+// fameScale: wächst zusätzlich mit jeder Ruhmesstufe (je Stufe +6 % auf alle Boni).
+Object.assign(COMPANIONS, {
+  sternhirsch: {
+    name: 'Sternenhirsch', icon: '🦌', rarity: 5, exclusive: 'season', fameScale: 0.06,
+    desc: 'Mythisch – nur in der Jagdsaison zu verdienen. Sein Geweih trägt die Sterne jeder vergangenen Saison: Er wird mit jeder Ruhmesstufe stärker. Jede weitere Saison bringt einen neuen, der sich mit ihm verschmelzen lässt.',
+    bonus: { atk: 16, def: 8, hp: 45, loot: 0.3, xp: 0.15, rare: 0.3 },
+  },
+});
+
 export const PET_NAMES = [
   'Bello', 'Krümel', 'Funke', 'Schatten', 'Pfote', 'Rauch', 'Mira', 'Tapsi', 'Wolke', 'Asche',
   'Flitz', 'Kralle', 'Borste', 'Nebel', 'Sturm', 'Glut', 'Fips', 'Luna', 'Brumm', 'Zottel',

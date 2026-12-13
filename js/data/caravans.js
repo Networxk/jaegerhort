@@ -6,7 +6,9 @@
 //   cost      Vorräte, die mitgegeben werden
 //   minTier   ab welcher erlegten Monsterstufe die Route offen ist (optional)
 //   rewards   Liste: { kind, … } – coins (min,max; wächst mit dem Fortschritt), chest (id, n),
-//             mats (min,max Teile freigeschalteter Monster), rare (n seltene Teile), companion, potions (n)
+//             mats (min,max Teile freigeschalteter Monster), rare (n seltene Teile), companion, potions (n),
+//             urmats (min,max Teile der Urwesen offener Chronik-Kapitel), elixir (n zufällige Elixiere, ab Alchemie)
+// Münzen und Material-Mengen wachsen mit der höchsten erlegten Monsterstufe (CONFIG.caravans).
 
 export const CARAVANS = {
   markt: {
@@ -38,5 +40,11 @@ export const CARAVANS = {
     desc: 'Eine lange Reise in ferne Länder. Seltene Schätze, wenn sie heil zurückkommt.',
     cost: { food: 600, herbs: 300, ore: 400 },
     rewards: [{ kind: 'chest', id: 'aeltesten', n: 2 }, { kind: 'rare', n: 2 }, { kind: 'mats', min: 8, max: 12 }, { kind: 'coins', min: 1000, max: 1600 }],
+  },
+  sternenroute: {
+    name: 'Sternenroute', icon: '🌠', hours: 16, minTier: 13,
+    desc: 'Über die Wolken bis an den Rand der Welt. Bringt Teile der Urwesen, Elixiere und viele Münzen.',
+    cost: { food: 1000, herbs: 600, ore: 800, potions: 10 },
+    rewards: [{ kind: 'urmats', min: 4, max: 7 }, { kind: 'chest', id: 'aeltesten', n: 3 }, { kind: 'elixir', n: 2 }, { kind: 'rare', n: 3 }, { kind: 'coins', min: 2500, max: 4000 }],
   },
 };

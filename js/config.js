@@ -3,9 +3,9 @@
 
 export const CONFIG = {
   gameTitle: 'Jägerhort',
-  version: '0.23',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
+  version: '0.24',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
   saveKey: 'jaegerhort-save',
-  saveVersion: 11,
+  saveVersion: 12,
   autosaveSec: 10,
   backup: { everyMin: 30, keep: 5, remindDays: 7 }, // Sicherungen im Gerät; Erinnerung an eine Sicherung außerhalb
   offlineMaxHours: 8,     // so viel Abwesenheit wird maximal nachgerechnet
@@ -145,7 +145,9 @@ export const CONFIG = {
   incidents: {
     minGapSec: 480, maxGapSec: 1080, firstDelaySec: 600,
     minPop: 6, moveAfterSec: 12, leaveAfterSec: 75,
-    hpFactor: 0.6, dpsFactor: 0.35, stealPerSec: 2,
+    hpFactor: 0.6, dpsFactor: 0.35,
+    // Plündern, solange sich niemand wehrt: je Sekunde dieser Anteil der Vorräte (mindestens stealMin × Monsterstufe)
+    steal: { pct: 0.003, coinPct: 0.0012, min: 0.5, roomExtra: 2 }, // 75 s ungestört ≈ 20 % der Vorräte, ≈ 8 % der Münzen
   },
   randomEvents: { minGapSec: 240, maxGapSec: 540, firstDelaySec: 120 },
 
@@ -157,7 +159,11 @@ export const CONFIG = {
   },
 
   // Karawanen (data/caravans.js)
-  caravans: { slots: 1 },
+  caravans: {
+    slots: 1,
+    tierSq: 0.05,       // Münzen: × (1 + 0,3 × Stufe + 0,05 × Stufe²) – Stufe 13 ≈ ×13, Stufe 18 ≈ ×23
+    matsPerTier: 0.05,  // Material-Mengen: × (1 + 0,05 × Stufe)
+  },
 
   // Jägerrang (data/ranks.js): Punkte für Rang r = base × (r−1)^exp
   rank: { base: 300, exp: 1.6, productionPerRank: 0.01 },
@@ -192,7 +198,11 @@ export const CONFIG = {
   siege: {
     waves: 5, breakSec: 25, warnSec: 90, cooldownHours: 8, randomGapHours: [18, 36], minPop: 10,
     maxDefenders: 8, gateHp: [400, 800, 1300], gateDps: 1.2,
-    hpFactor: 0.55, dmgFactor: 0.35, waveGrowth: 0.12, plunder: 0.15,
+    hpFactor: 0.55, dmgFactor: 0.35, waveGrowth: 0.12, plunder: 0.15, plunderCoins: 0.06,
+    // Verlorene Belagerung beschädigt Räume (halbes Tempo, Werkstätten halb wirksam) – heilt von selbst oder per Reparatur
+    damageRooms: 2, damageHours: 8, repairBase: 4000,
+    // Ansturm der Urwesen (einmal je Chronik-Kapitel, aus der Chronik gestartet): Diener in Wellen, zuletzt das Urwesen
+    chapter: { waves: 6, minionHp: 0.22, minionAtk: 0.55, bossHp: 0.7, bossAtk: 0.8, chests: 3, mats: 6 },
   },
 
   // Grollende Tiefe (systems/depth.js): endlose Ebenen, alle 5 ein Wächter, Wochenregel
@@ -216,6 +226,7 @@ export const CONFIG = {
 
   // Jagdsaisons (Langzeit-Motor, data/huntseasons.js): Kalendermonat, 30 Stufen, Ruhm bleibt dauerhaft
   huntSeason: {
+    petLevel: 25, pet: 'sternhirsch', // exklusiver Saison-Begleiter (data/companions.js)
     levels: 30, base: 36, tierFactor: 0.5,   // Punkte bis Stufe L = base × (1 + 0,5 × Monsterstufe bei Saisonbeginn) × L(L+1)/2
     famePerRank: 20, fameMaxRank: 15,        // je 20 Ruhm eine Ruhmesstufe (höchstens 15)
     fameBonus: { production: 0.01, huntCoins: 0.01 }, // je Ruhmesstufe

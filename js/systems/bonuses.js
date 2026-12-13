@@ -8,6 +8,8 @@ import { RESEARCH } from '../data/research.js';
 import { SEASONAL, SEASON_CYCLE, BLOOD_MOON_EVERY } from '../data/seasonal.js';
 import { SPECS } from '../data/specs.js';
 import { DECOR } from '../data/decor.js';
+import { ROOMS } from '../data/rooms.js';
+import { WONDERS } from '../data/wonders.js';
 import { rankProduction } from './rank.js';
 
 export const researchLevel = (state, id) => state.research?.levels?.[id] || 0;
@@ -63,7 +65,28 @@ export function seasonBonus(state, key) {
 
 // Forschung + Ereignis zusammen (+ Jägerrang und Dekorationen beim Ertrag, + Ruhm aus den Jagdsaisons).
 export const bonus = (state, key) => researchBonus(state, key) + seasonBonus(state, key) + fameBonus(state, key)
-  + (key === 'production' ? rankProduction(state) + decorBonus(state, 'production') : decorBonus(state, key));
+  + (key === 'production' ? rankProduction(state) + decorBonus(state, 'production') : decorBonus(state, key))
+  + roomBonus(state, key) + wonderBonus(state, key);
+
+// Werkstätten (data/rooms.js → bonus je Stufe); beschädigte Räume wirken nur halb
+export const isDamaged = (state, room) => (room?.damagedUntil || 0) > state.time;
+export function roomBonus(state, key) {
+  let sum = 0;
+  for (const r of state.rooms || []) {
+    const list = ROOMS[r.type]?.bonus;
+    if (!list) continue;
+    const v = list[Math.min(r.level, list.length) - 1]?.[key] || 0;
+    if (v) sum += isDamaged(state, r) ? v / 2 : v;
+  }
+  return sum;
+}
+
+// Dorfwunder (data/wonders.js): fertig gebaute Wunder
+export function wonderBonus(state, key) {
+  let sum = 0;
+  for (const id of state.wonders?.built || []) sum += WONDERS[id]?.bonus?.[key] || 0;
+  return sum;
+}
 
 // Ruhm (systems/huntseason.js): abgeschlossene Saisons + zwischengespeicherte Stufe der laufenden
 export function fameBonus(state, key) {

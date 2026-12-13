@@ -124,4 +124,48 @@ ROOMS.trophy = {
   cost: { coins: 800, ore: 60 }, unlockPop: 8,
 };
 
+// ── Werkstätten (Spätspiel, an die Chronik gebunden) ──
+// Zusätzliche Felder:
+//   chapter      ab welchem Chronik-Kapitel baubar
+//   matCost      Material für den Bau; upgradeMats: Material für Stufe 2, 3 (Teile der Urwesen)
+//   bonus        Dauer-Boni je Stufe (systems/bonuses.js → roomBonus); beschädigt nur halb so stark
+//   kind 'workshop'  wirkt ohne Arbeiter
+//   produces.elixir  Alchemielabor: so viele zufällige Elixiere je Zyklus und Stufe
+const WORKSHOP = { kind: 'workshop', workersPerModule: 0, mergeable: false, buildable: true, maxLevel: 3, unique: true, unlockPop: 0 };
+Object.assign(ROOMS, {
+  kriegsrat: {
+    ...WORKSHOP, name: 'Kriegsrat', icon: '🗺️', color: '#5a4a7a', chapter: 1,
+    desc: 'Hier planen die Ältesten jede Jagd: Jagden gehen schneller, ab Stufe 2 passt ein Jäger mehr in jeden Trupp.',
+    cost: { coins: 30000, ore: 600 }, matCost: { wolkenhaut: 12, sturmbarte: 4 },
+    upgradeCost: [{ coins: 70000, ore: 800 }, { coins: 140000, ore: 1000 }],
+    upgradeMats: [{ sturmbarte: 8, donnerperle: 2 }, { donnerperle: 4, glutkralle: 6 }],
+    bonus: [{ huntTime: 0.05 }, { huntTime: 0.08, partySize: 1 }, { huntTime: 0.12, partySize: 1 }],
+  },
+  wachturm: {
+    ...WORKSHOP, name: 'Wachturm', icon: '🗼', color: '#4a5a6a', chapter: 1,
+    desc: 'Bogenschützen auf dem Turm: mehr Schaden bei Überfällen und Belagerungen, ein stärkeres Tor, und beschädigte Räume werden schneller wieder heil.',
+    cost: { coins: 25000, ore: 600 }, matCost: { wolkenhaut: 8, sturmbarte: 3 },
+    upgradeCost: [{ coins: 60000, ore: 800 }, { coins: 120000, ore: 1000 }],
+    upgradeMats: [{ rankenfaser: 12, giftsporen: 4 }, { krakententakel: 10, eistinte: 4 }],
+    bonus: [{ defense: 0.25, siegeGate: 0.3, repairSpeed: 0.25 }, { defense: 0.5, siegeGate: 0.6, repairSpeed: 0.5 }, { defense: 0.8, siegeGate: 1, repairSpeed: 1 }],
+  },
+  alchemielabor: {
+    ...WORKSHOP, kind: 'production', workersPerModule: undefined, stat: 'INT', name: 'Alchemielabor', icon: '⚗️', color: '#3a6a4a', chapter: 2,
+    desc: 'Braut von selbst Elixiere (zufällig Kraft, Steinhaut oder Glück) – je Ausbaustufe eins mehr pro Zyklus. Braucht Kräuter.',
+    produces: { elixir: 1 }, consumes: { herbs: 150 }, cycleSec: 2700,
+    cost: { coins: 40000, ore: 400, herbs: 400 }, matCost: { rankenfaser: 15, giftsporen: 6, bluetenherz: 1 },
+    upgradeCost: [{ coins: 80000, herbs: 600 }, { coins: 150000, herbs: 800 }],
+    upgradeMats: [{ bluetenherz: 2, giftsporen: 10 }, { bluetenherz: 4, phoenixasche: 2 }],
+  },
+  runenschmiede: {
+    ...WORKSHOP, name: 'Runenschmiede', icon: '🔯', color: '#2e4a7a', chapter: 4,
+    desc: 'Runen werden hier billiger. Auf Stufe 3 lässt sich der stärkste Grad IV schmieden.',
+    cost: { coins: 60000, ore: 800 }, matCost: { krakententakel: 12, eistinte: 5, tiefenkristall: 20 },
+    upgradeCost: [{ coins: 120000, ore: 1000 }, { coins: 220000, ore: 1000 }],
+    upgradeMats: [{ tiefseeperle: 2, eistinte: 8 }, { tiefseeperle: 4, nichtsherz: 1 }],
+    bonus: [{ runeDiscount: 0.15 }, { runeDiscount: 0.3 }, { runeDiscount: 0.4, runeGrade: 1 }],
+  },
+});
+delete ROOMS.alchemielabor.workersPerModule;
+
 export const BUILDABLE =Object.keys(ROOMS).filter((id) => ROOMS[id].buildable);

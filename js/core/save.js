@@ -68,6 +68,13 @@ const MIGRATIONS = {
     data.elixirs ||= {};
     data.raid ??= null;
   },
+  // v11 → v12: Dorfwunder, Ansturm der Urwesen
+  11: (data) => {
+    data.wonders ||= { built: [], current: null };
+    data.chapters ||= { done: [], claimed: [], seen: [] };
+    data.chapters.sieges ||= [];
+    data.chapters.siegeTry ||= {};
+  },
 };
 
 export function migrate(data) {

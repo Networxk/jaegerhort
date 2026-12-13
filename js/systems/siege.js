@@ -13,6 +13,9 @@ import { maxDefeatedTier, monsterStats } from './expeditions.js';
 import { weaponElement, armorElement, elementMult, armorMult } from './elements.js';
 import { bonus } from './bonuses.js';
 import { emit } from '../core/bus.js';
+import { chapterById } from '../data/chapters.js';
+import { chapterOpen } from './chapteropen.js';
+import { damageRooms } from './rooms.js';
 
 const S = () => CONFIG.siege;
 const H = 3600e3;
@@ -31,7 +34,38 @@ export function siegeStatus(state) {
   return { ok: true };
 }
 
+// Ansturm eines Chronik-Kapitels: Brut des Urwesens in jeder Welle, zuletzt das Urwesen selbst
+export const chapterSiegeWon = (state, id) => (state.chapters?.sieges || []).includes(id);
+export function chapterSiegeStatus(state, id) {
+  if (!chapterById(id) || !chapterOpen(state, id)) return { ok: false, reason: 'Kapitel noch nicht offen' };
+  if (chapterSiegeWon(state, id)) return { ok: false, reason: 'Schon abgewehrt', done: true };
+  if (state.siege) return { ok: false, reason: 'Eine Belagerung läuft schon' };
+  if (state.incident) return { ok: false, reason: 'Erst den Überfall abwehren' };
+  if (!gateRoom(state)) return { ok: false, reason: 'Kein Jagdtor' };
+  const left = Math.max(0, ((state.chapters?.siegeTry?.[id] || 0) + S().cooldownHours * H - state.time) / 1000);
+  if (left > 0) return { ok: false, reason: 'Die Brut sammelt sich neu', cooldown: true, left };
+  return { ok: true };
+}
+
+function chapterWave(state, si, wave) {
+  const CC = S().chapter;
+  const id = chapterById(si.chapter).monster;
+  const m = monsterStats(id, false);
+  const grow = 1 + S().waveGrowth * (wave - 1);
+  const count = 1 + Math.ceil(wave / 2);
+  const list = [];
+  for (let i = 0; i < count; i++) {
+    const boss = wave === si.waves && i === 0;
+    const hp = Math.round(m.hp * (boss ? CC.bossHp : CC.minionHp * grow));
+    list.push({ monsterId: id, boss, name: boss ? m.name : `Brut: ${m.name}`, icon: boss ? m.icon : '👾', hp, maxHp: hp,
+      atk: m.atk * (boss ? CC.bossAtk : CC.minionAtk * grow), def: m.def * (boss ? 1 : 0.6), hits: m.hits || 1, element: m.element, weak: m.weak,
+      coins: m.coins, xp: m.xp, drops: m.drops });
+  }
+  return list;
+}
+
 function waveMonsters(state, wave) {
+  if (state.siege?.chapter) return chapterWave(state, state.siege, wave);
   const top = Math.max(1, maxDefeatedTier(state));
   const pool = Object.entries(MONSTERS).filter(([id, m]) => m.tier <= top && m.tier >= top - 2 && (state.stats.hunts[id] || 0) > 0).map(([id]) => id);
   const ids = pool.length ? pool : ['dornenhauer'];
@@ -40,7 +74,7 @@ function waveMonsters(state, wave) {
   const list = [];
   for (let i = 0; i < count; i++) {
     // Letzte Welle: angeführt vom Veteranen des stärksten Monsters
-    const boss = wave === S().waves && i === 0;
+    const boss = wave === (state.siege?.waves || S().waves) && i === 0;
     const id = boss ? Object.keys(MONSTERS).filter((x) => MONSTERS[x].tier === top && (state.stats.hunts[x] || 0) > 0)[0] || pick(ids) : pick(ids);
     const m = monsterStats(id, boss);
     const hp = Math.round(m.hp * S().hpFactor * grow * (boss ? 0.6 : 1));
@@ -49,13 +83,13 @@ function waveMonsters(state, wave) {
   return list;
 }
 
-export function startSiege(state, { warn = false } = {}) {
-  const st = siegeStatus(state);
+export function startSiege(state, { warn = false, chapter = null } = {}) {
+  const st = chapter ? chapterSiegeStatus(state, chapter) : siegeStatus(state);
   if (!st.ok && !(warn && st.cooldown)) return st;
   if (state.siege || state.incident) return { ok: false, reason: 'Gerade nicht möglich' };
   const gate = gateMaxHp(state);
   state.siege = {
-    phase: 'warn', timer: warn ? S().warnSec : 8, wave: 0, waves: S().waves, enemies: [], defenders: [],
+    phase: 'warn', timer: warn ? S().warnSec : 8, wave: 0, waves: chapter ? S().chapter.waves : S().waves, enemies: [], defenders: [], chapter,
     gateHp: gate, gateMax: gate, rewards: { coins: 0, mats: {} }, startedAt: state.time, xp: 0,
   };
   emit('siege', { phase: 'warn', warn });
@@ -110,6 +144,7 @@ export function tickSiege(state, dt) {
   const C = S();
   const defs = siegeDefenders(state);
   const alive = si.enemies.filter((e) => e.hp > 0);
+  if (!alive.length) { waveWon(state); return; }
   if (defs.length) {
     // Verteidiger konzentrieren sich auf den vordersten Gegner, Überschaden geht weiter
     let dmg = 0;
@@ -181,14 +216,30 @@ function endSiege(state, win, { retreat = false } = {}) {
   }
   let chest = null;
   const plundered = {};
+  let chapterLoot = null;
+  let damaged = [];
   if (win) {
     chest = maxDefeatedTier(state) >= 5 ? 'aeltesten' : 'jagd';
     addChest(state, chest, 1);
     state.stats.siegesWon = (state.stats.siegesWon || 0) + 1;
+    if (si.chapter) {
+      // Ansturm abgewehrt: Ältestenkisten und Teile des Urwesens
+      const CC = S().chapter;
+      addChest(state, 'aeltesten', CC.chests);
+      chapterLoot = {};
+      const drops = MONSTERS[chapterById(si.chapter).monster].drops;
+      for (let i = 0; i < CC.mats; i++) { const item = weightedPick(drops).item; addMat(state, item, 1); chapterLoot[item] = (chapterLoot[item] || 0) + 1; }
+      (state.chapters ||= { done: [], claimed: [], seen: [] }).sieges ||= [];
+      state.chapters.sieges.push(si.chapter);
+    }
   } else {
+    if (si.chapter) ((state.chapters ||= { done: [], claimed: [], seen: [] }).siegeTry ||= {})[si.chapter] = state.time;
+    // Das Tor ist gefallen: Die Horde wütet in einigen Räumen (beim Aufgeben weniger)
+    damaged = damageRooms(state, retreat ? 1 : S().damageRooms, S().damageHours).map((r) => ROOMS[r.type].name);
     const p = S().plunder * (retreat ? 0.5 : 1);
-    for (const res of ['food', 'herbs', 'ore']) {
-      const n = Math.floor((state.resources[res] || 0) * p);
+    for (const res of ['food', 'herbs', 'ore', 'potions', 'coins']) {
+      const share = res === 'coins' ? S().plunderCoins * (retreat ? 0.5 : 1) : p;
+      const n = Math.floor((state.resources[res] || 0) * share);
       if (n > 0) { state.resources[res] -= n; plundered[res] = n; }
     }
   }
@@ -197,9 +248,9 @@ function endSiege(state, win, { retreat = false } = {}) {
   state.stats.bestSiege = Math.max(state.stats.bestSiege || 0, wavesWon);
   const xp = Math.round(si.xp * share);
   for (const uid of si.defenders) { const h = getHunter(state, uid); if (h && xp) addXp(state, h, xp); }
-  const report = { win, retreat, wavesWon, waves: si.waves, coins, mats, chest, plundered, xp, time: state.time };
+  const report = { win, retreat, wavesWon, waves: si.waves, coins, mats, chest, plundered, xp, time: state.time, chapter: si.chapter || null, chapterLoot, damaged };
   state.siege = null;
-  state.siegeLast = state.time;
+  if (!report.chapter) state.siegeLast = state.time;
   state.siegeReport = report;
   emit('siegeEnd', report);
   emit('structure');

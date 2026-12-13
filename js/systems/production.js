@@ -7,7 +7,9 @@ import { addResource, canAfford, pay, scaleCost, population, populationCap } fro
 import { workPower, moraleFactor, addXp, recruitHunter, assignHunter, unassignHunter, autoAssignOne } from './hunters.js';
 import { tickCraft, collectCraft } from './crafting.js';
 import { emit } from '../core/bus.js';
-import { bonus } from './bonuses.js';
+import { bonus, isDamaged } from './bonuses.js';
+import { ELIXIRS } from '../data/elixirs.js';
+import { addElixirs } from './elixirs.js';
 import { neighborBonus } from './neighbors.js';
 
 export function roomWorkPower(state, room) {
@@ -22,7 +24,7 @@ export const standardPower = (room) => CONFIG.standardStat * roomCapacity(room);
 export function cycleDuration(state, room) {
   const power = roomWorkPower(state, room);
   if (power <= 0) return Infinity;
-  return ROOMS[room.type].cycleSec * standardPower(room) / power / (1 + neighborBonus(state, room));
+  return ROOMS[room.type].cycleSec * standardPower(room) / power / (1 + neighborBonus(state, room)) * (isDamaged(state, room) ? 2 : 1);
 }
 
 export function cycleOutput(room) {
@@ -30,7 +32,7 @@ export function cycleOutput(room) {
   const factor = CONFIG.levelOutput[room.level - 1] ?? 1;
   const out = {};
   for (const [res, v] of Object.entries(def.produces || {})) {
-    out[res] = res === 'recruit' ? 1 : Math.round(v * room.width * factor);
+    out[res] = res === 'recruit' ? 1 : res === 'elixir' ? v * room.level : Math.round(v * room.width * factor);
   }
   return out;
 }
@@ -47,7 +49,7 @@ export function cycleRemaining(state, room) {
 export function trainDuration(state, room, h) {
   const def = ROOMS[room.type];
   const speed = (CONFIG.levelOutput[room.level - 1] ?? 1) * (1 + bonus(state, 'trainSpeed')) * (1 + neighborBonus(state, room));
-  return def.trainSec * Math.pow(Math.max(1, h.stats[def.stat]), CONFIG.trainCurve) / speed / moraleFactor(h);
+  return def.trainSec * Math.pow(Math.max(1, h.stats[def.stat]), CONFIG.trainCurve) / speed / moraleFactor(h) * (isDamaged(state, room) ? 2 : 1);
 }
 
 // Fortschritt eines Raums für die Anzeige (0–1).
@@ -72,7 +74,7 @@ export function tickRooms(state, dt) {
 function boostedOutput(state, room) {
   const out = cycleOutput(room);
   const mult = 1 + bonus(state, 'production');
-  for (const res of Object.keys(out)) if (res !== 'recruit') out[res] = Math.round(out[res] * mult);
+  for (const res of Object.keys(out)) if (res !== 'recruit' && res !== 'elixir') out[res] = Math.round(out[res] * mult);
   return out;
 }
 
@@ -203,6 +205,17 @@ export function collectRoom(state, room, { silent = false } = {}) {
   for (const [res, v] of Object.entries(room.ready)) {
     if (res === 'recruit') {
       if (recruitHunter(state)) gained.recruit = 1;
+      continue;
+    }
+    if (res === 'elixir') {
+      // Alchemielabor: zufällige Elixiere
+      const ids = Object.keys(ELIXIRS);
+      const got = {};
+      for (let i = 0; i < v; i++) { const id = ids[Math.floor(Math.random() * ids.length)]; got[id] = (got[id] || 0) + 1; }
+      addElixirs(state, got);
+      state.stats.elixirsBrewed = (state.stats.elixirsBrewed || 0) + v;
+      gained.elixir = v;
+      if (!silent) emit('toast', { text: `⚗️ ${Object.entries(got).map(([id, n]) => `${n}× ${ELIXIRS[id].icon} ${ELIXIRS[id].name}`).join(', ')}` });
       continue;
     }
     const added = addResource(state, res, v);

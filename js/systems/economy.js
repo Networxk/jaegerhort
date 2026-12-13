@@ -15,6 +15,9 @@ export function resourceCaps(state) {
   return caps;
 }
 
+// Kosten, die über die Lagergrenze gehen (nie bezahlbar ohne mehr Lager): Ressource oder null
+export const overCap = (state, cost = {}) => Object.keys(cost).find((res) => cost[res] > capOf(state, res)) || null;
+
 export function capOf(state, res) {
   return resourceCaps(state)[res] ?? Infinity;
 }
