@@ -3,9 +3,9 @@
 
 export const CONFIG = {
   gameTitle: 'Jägerhort',
-  version: '0.24',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
+  version: '0.25',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
   saveKey: 'jaegerhort-save',
-  saveVersion: 12,
+  saveVersion: 13,
   autosaveSec: 10,
   backup: { everyMin: 30, keep: 5, remindDays: 7 }, // Sicherungen im Gerät; Erinnerung an eine Sicherung außerhalb
   offlineMaxHours: 8,     // so viel Abwesenheit wird maximal nachgerechnet
@@ -165,14 +165,42 @@ export const CONFIG = {
     matsPerTier: 0.05,  // Material-Mengen: × (1 + 0,05 × Stufe)
   },
 
-  // Jägerrang (data/ranks.js): Punkte für Rang r = base × (r−1)^exp
-  rank: { base: 300, exp: 1.6, productionPerRank: 0.01 },
+  // Jägerrang (data/ranks.js): Punkte für Rang r = base × (r−1)^exp, ab Rang 20 steiler (Legendenränge bis 50)
+  rank: {
+    base: 300, exp: 1.6, productionPerRank: 0.01, max: 50,
+    legendFrom: 20, legendBase: 2400, legendExp: 1.6,  // Rang r > 20: Punkte(20) + 2400 × (r − 20)^1,6
+    chestFrom: 21,                                       // ab hier bringt jeder Aufstieg eine Ältestenkiste, jeder 5. Rang mehr
+  },
 
   // Meister-Varianten (★★): zusätzlich zu den Veteranen-Werten
   master: {
     unlockVet: 5,           // so viele Veteranen-Erlegungen dieses Monsters (und Jägerrang 8)
     hp: 1.8, atk: 1.35, def: 1.3, time: 1.2, coins: 2, xp: 1.7,
     extraRolls: 3, chestChance: 0.6,
+  },
+
+  // Legenden-Varianten (★★★): ab Jägerrang 25 und 5 Meister-Erlegungen, zusätzlich zu den Meister-Werten
+  legend: {
+    unlockMaster: 5,
+    hp: 1.6, atk: 1.25, def: 1.2, time: 1.15, coins: 2, xp: 1.5,
+    extraRolls: 3, chestChance: 0.8,
+    shards: [[13, 3], [10, 2], [6, 1]],   // Legendensplitter je Erlegung: ab Monsterstufe 13 drei, ab 10 zwei, ab 6 einer
+  },
+
+  // Kopfgeldbrett (systems/bounties.js): Verträge mit Bedingungen, Lohn in Jagdmarken
+  bounty: {
+    slots: 3, newEveryHours: 3, lastHours: 24, tierRange: 4,
+    rerollBase: 300, coinsPerTier: 450,
+  },
+
+  // Bestienarena (systems/arena.js): Bosskämpfe am Stück, jede Runde härter
+  arena: {
+    tickets: 3, maxPotions: 5, timeLimit: 75, heal: 0.25, revive: 0.3,
+    growth: 0.11,           // je Runde über dem stärksten Monster: +11 % Leben und Angriff
+    coinsPerTier: 220,      // Münzen je geschaffter Runde × Monsterstufe
+    marksEvery: 3,          // alle 3 Runden eine Jagdmarke
+    chests: { 5: 'jagd', 10: 'aeltesten', 15: 'aeltesten', 20: 'aeltesten' },
+    shardsFrom: 12,         // ab Runde 12 je Runde ein Legendensplitter
   },
 
   // Nachtjagd: Jagden, die zwischen from und to Uhr beginnen, sind härter und lohnender

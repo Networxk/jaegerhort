@@ -24,7 +24,7 @@ function rareFor(id) {
   return monster?.drops.find((d) => MATERIALS[d.item].rarity >= 3)?.item || null;
 }
 
-// Höchste Stufe: +5, ab Jägerrang 6 bis +10.
+// Höchste Stufe: +5, ab Jägerrang 6 bis +10, ab 30 bis +12, ab 40 bis +15.
 export const maxPlusFor = (state) => U().maxPlus + (state ? rankPerk(state, 'gearPlus') : 0);
 
 // Kosten für die nächste Stufe (oder null am Maximum). Mit state wirkt die Forschung „Schmiedekunst“.
@@ -46,6 +46,8 @@ export function upgradeCost(g, state = null, { ignoreMax = false } = {}) {
   if (GEAR[g.id].set === 'alpha' && target >= U().rareFrom) { mats.alphaklaue = Math.ceil((target - 2) / 2); if (target >= 8) mats.bestienherz = 1; }
   // Über +5 zusätzlich Tiefenkristalle aus der Grollenden Tiefe
   if (target > 5) mats.tiefenkristall = (target - 5) * G.crystalsPerLevel;
+  // Über +10 (Jägerrang 30/40): Legendensplitter von legendären Monstern ★★★, der Arena und dem Marken-Laden
+  if (target > 10) mats.legendensplitter = (target - 10) * 2;
   return { cost, mats, forgeLevel: U().forgeLevel[target - 1] ?? 3, target };
 }
 

@@ -23,6 +23,8 @@ import { contentOpen } from './chapteropen.js';
 import { applyElixir, elixirEffect, useElixir } from './elixirs.js';
 import { runeBonus } from './runes.js';
 import { raidState, raidHit, raidOpen, RAID_MONSTER } from './raid.js';
+import { newTraitState, incomingDamage, hitLands, tryRevive, rageMult, regenPerRound, broodHits, bloodMult, isSwarm, T } from './traits.js';
+import { bountyOnHunt } from './bounties.js';
 
 // Trupp-Größe: Grundwert + Jägerrang.
 export const huntPartyMax = (state) => CONFIG.hunt.maxParty + rankPerk(state, 'partySize') + Math.floor(bonus(state, 'partySize'));
@@ -42,6 +44,12 @@ export const vetUnlocked = (state, id) => (state.stats.hunts[id] || 0) >= CONFIG
 // Meister (★★): Jägerrang 8 und CONFIG.master.unlockVet Veteranen-Erlegungen. veteran = 'master' steht für Meister.
 export const masterUnlocked = (state, id) => rankPerk(state, 'master') > 0 && (state.stats.vetHunts?.[id] || 0) >= CONFIG.master.unlockVet;
 export const masterKills = (state, id) => state.stats.masterHunts?.[id] || 0;
+// Legende (★★★): Jägerrang 25 und CONFIG.legend.unlockMaster Meister-Erlegungen. veteran = 'legend'.
+export const legendUnlocked = (state, id) => rankPerk(state, 'legend') > 0 && masterKills(state, id) >= CONFIG.legend.unlockMaster;
+export const legendKills = (state, id) => state.stats.legendHunts?.[id] || 0;
+export const legendShards = (tier) => (CONFIG.legend.shards.find(([t]) => tier >= t) || [0, 0])[1];
+// Varianten, die wie Veteranen zählen (Beute, Kisten, Bosskampf)
+const STRONG = ['master', 'alpha', 'raid', 'legend'];
 export const vetKills = (state, id) => state.stats.vetHunts?.[id] || 0;
 
 // Nachtjagd: zwischen CONFIG.night.from und .to Uhr (Ortszeit des Geräts)
@@ -93,6 +101,15 @@ function variantStats(id, veteran) {
       coins: v.coins.map((c) => Math.round(c * X.coins)), xp: Math.round(v.xp * X.xp),
     };
   }
+  if (veteran === 'legend') {
+    const v = variantStats(id, 'master');
+    const X = CONFIG.legend;
+    return {
+      ...v, master: false, legend: true, name: `${m.name} ★★★`,
+      hp: Math.round(v.hp * X.hp), atk: Math.round(v.atk * X.atk), def: Math.round(v.def * X.def), huntSec: Math.round(v.huntSec * X.time),
+      coins: v.coins.map((c) => Math.round(c * X.coins)), xp: Math.round(v.xp * X.xp),
+    };
+  }
   const V = CONFIG.veteran;
   return {
     ...m, veteran: true, name: `${m.name} ★`,
@@ -106,7 +123,7 @@ export function monsterList(state) {
   return Object.entries(MONSTERS).filter(([id]) => isVisible(state, id)).map(([id, m]) => ({
     id, ...m, unlocked: isUnlocked(state, id), kills: state.stats.hunts[id] || 0,
     vetUnlocked: vetUnlocked(state, id), vetKills: vetKills(state, id),
-  }));
+  })).sort((a, b) => a.tier - b.tier); // nach Stufe (neue Bewohner reihen sich ein)
 }
 
 export function maxDefeatedTier(state) {
@@ -151,6 +168,7 @@ export function simulateCombat(fighters, monster, potions = 0, rng = Math.random
   let potionsLeft = potions;
   let round = 0;
   let enraged = false;
+  const ts = newTraitState(); // Kampf-Eigenschaft des Monsters (systems/traits.js)
 
   while (round < H.maxRounds && faints < H.faintLimit) {
     round += 1;
@@ -158,26 +176,44 @@ export function simulateCombat(fighters, monster, potions = 0, rng = Math.random
     const [s0, s1] = H.dmgSpread;
     for (const f of party) {
       const crit = rng() < H.critChance ? H.critMult : 1;
+      if (!hitLands(monster, rng)) continue; // Flink: Hieb geht ins Leere
       dmg += Math.max(1, f.atk * elementMult(f.wElem, monster) * (s0 + rng() * (s1 - s0)) * crit - monster.def) * f.mf;
     }
+    const wasBroken = ts.broken;
+    dmg = incomingDamage(monster, ts, dmg, hp);
+    if (ts.broken && !wasBroken) say(`💥 Der Panzer von ${monster.name} bricht!`);
     hp -= dmg;
-    if (hp <= 0) break;
+    if (hp <= 0) {
+      const again = tryRevive(monster, ts);
+      if (again == null) break;
+      hp = again;
+      say(`💀 ${monster.name} erhebt sich noch einmal!`);
+    }
+    const regen = regenPerRound(monster);
+    if (regen) hp = Math.min(monster.hp, hp + regen);
     if (!enraged && hp < monster.hp * 0.4) { enraged = true; say(`💢 ${monster.name} gerät in Raserei!`); }
 
-    const hits = (monster.hits || 1) + (enraged && round % 3 === 0 ? 1 : 0);
+    const brood = broodHits(monster, ts, round);
+    const hits = (monster.hits || 1) + (enraged && round % 3 === 0 ? 1 : 0) + brood;
+    const atk = monster.atk * rageMult(monster, round);
     for (let i = 0; i < hits && faints < H.faintLimit; i++) {
-      const target = party[Math.floor(rng() * party.length)];
-      const hit = monster.atk * (0.8 + rng() * 0.4) * (1 - reduction(target.def)) * armorMult(target.aElem, monster);
-      target.hp -= hit;
-      if (target.hp <= 0) {
-        faints += 1;
-        target.faints += 1;
-        say(`💫 ${target.name} wird ohnmächtig und ins Lager getragen (${faints}/${H.faintLimit}).`);
-        if (faints < H.faintLimit) target.hp = target.maxHp * 0.5;
-      } else if (target.hp < target.maxHp * H.potionThreshold && potionsLeft > 0) {
-        potionsLeft -= 1;
-        target.hp = Math.min(target.maxHp, target.hp + target.maxHp * H.potionHeal * (1 + (target.heal || 0)));
-        say(`🧪 ${target.name} trinkt einen Heiltrank.`);
+      // Schwarm: trifft alle (schwächer), sonst einen zufälligen Jäger
+      const targets = isSwarm(monster) ? party.filter((p) => p.hp > 0) : [party[Math.floor(rng() * party.length)]];
+      const share = isSwarm(monster) ? T.swarmShare : 1;
+      for (const target of targets) {
+        if (faints >= H.faintLimit) break;
+        const hit = atk * share * (0.8 + rng() * 0.4) * (1 - reduction(target.def)) * armorMult(target.aElem, monster) * bloodMult(monster, target);
+        target.hp -= hit;
+        if (target.hp <= 0) {
+          faints += 1;
+          target.faints += 1;
+          say(`💫 ${target.name} wird ohnmächtig und ins Lager getragen (${faints}/${H.faintLimit}).`);
+          if (faints < H.faintLimit) target.hp = target.maxHp * 0.5;
+        } else if (target.hp < target.maxHp * H.potionThreshold && potionsLeft > 0) {
+          potionsLeft -= 1;
+          target.hp = Math.min(target.maxHp, target.hp + target.maxHp * H.potionHeal * (1 + (target.heal || 0)));
+          say(`🧪 ${target.name} trinkt einen Heiltrank.`);
+        }
       }
     }
   }
@@ -224,6 +260,7 @@ export function huntStatus(state, monsterId, hunterUids, potions = 0, veteran = 
     if (!alphaActive(state, monsterId)) return { ok: false, reason: 'Die Bestie ist weitergezogen' };
     if (state.expeditions.some((e) => e.veteran === 'alpha')) return { ok: false, reason: 'Ein Trupp jagt sie schon' };
   } else {
+    if (veteran === 'legend' && !legendUnlocked(state, monsterId)) return { ok: false, reason: `Legende ab Jägerrang 25 und ${CONFIG.legend.unlockMaster} Meister-Erlegungen` };
     if (veteran === 'master' && !masterUnlocked(state, monsterId)) return { ok: false, reason: `Meister ab Jägerrang 8 und ${CONFIG.master.unlockVet} Veteranen` };
     if (veteran && !vetUnlocked(state, monsterId)) return { ok: false, reason: `Veteran ab ${CONFIG.veteran.unlockKills} Erlegungen` };
   }
@@ -245,7 +282,7 @@ export function startHunt(state, monsterId, hunterUids, potions = 0, veteran = f
   const night = isNight(state.time);
   const m = monsterStats(monsterId, veteran, { night });
   const exp = {
-    uid: nextUid(state), monsterId, veteran: ['master', 'alpha', 'raid'].includes(veteran) ? veteran : !!veteran, party: [...hunterUids], potions,
+    uid: nextUid(state), monsterId, veteran: STRONG.includes(veteran) ? veteran : !!veteran, party: [...hunterUids], potions,
     startedAt: state.time, endsAt: state.time + huntDuration(state, m) * 1000, prevRooms: {}, night, squad,
     elixir: elixir && useElixir(state, elixir) ? elixir : null,
   };
@@ -292,9 +329,10 @@ export function resolveHunt(state, exp, override = null) {
     report.coins = Math.round(randInt(m.coins[0], m.coins[1]) * (1 + bonus(state, 'huntCoins') + trophyBonus(state, exp.monsterId, 'coins') + (elix.coins || 0)));
     addResource(state, 'coins', report.coins);
     const isMaster = exp.veteran === 'master';
+    const isLegend = exp.veteran === 'legend';
     const isAlpha = exp.veteran === 'alpha';
-    let rolls = CONFIG.hunt.rollsBase + hunters.length + (exp.veteran && !isRaid ? CONFIG.veteran.extraRolls : 0) + (isMaster ? CONFIG.master.extraRolls : 0)
-      + (isAlpha ? CONFIG.alpha.extraRolls : 0) + (elix.rolls || 0);
+    let rolls = CONFIG.hunt.rollsBase + hunters.length + (exp.veteran && !isRaid ? CONFIG.veteran.extraRolls : 0) + (isMaster || isLegend ? CONFIG.master.extraRolls : 0)
+      + (isLegend ? CONFIG.legend.extraRolls : 0) + (isAlpha ? CONFIG.alpha.extraRolls : 0) + (elix.rolls || 0);
     rolls += bonus(state, 'huntLootRolls') + hunters.reduce((n, h) => n + specBonus(h, 'huntLootRolls'), 0);
     const runeLuck = Math.max(0, ...hunters.map((h) => runeBonus(state, h, 'loot'))); // Glücksrune: beste im Trupp
     if (Math.random() < bonus(state, 'huntLoot') + lore('loot') + runeLuck) rolls += 1;
@@ -323,6 +361,13 @@ export function resolveHunt(state, exp, override = null) {
         addMat(state, 'bestienherz', 1);
         report.loot.bestienherz = 1;
       }
+    } else if (isLegend) {
+      state.stats.legendHunts ||= {};
+      state.stats.legendHunts[exp.monsterId] = (state.stats.legendHunts[exp.monsterId] || 0) + 1;
+      if (Math.random() < CONFIG.legend.chestChance * (1 + bonus(state, 'vetChest'))) { report.chest = 'aeltesten'; addChest(state, 'aeltesten', 1); }
+      const shards = legendShards(m.tier);
+      if (shards) { addMat(state, 'legendensplitter', shards); report.loot.legendensplitter = (report.loot.legendensplitter || 0) + shards; }
+      report.legend = true;
     } else if (isMaster) {
       state.stats.masterHunts ||= {};
       state.stats.masterHunts[exp.monsterId] = (state.stats.masterHunts[exp.monsterId] || 0) + 1;
@@ -375,6 +420,7 @@ export function resolveHunt(state, exp, override = null) {
   const trophiesAfter = trophiesOf(state, exp.monsterId);
   if (trophiesAfter.length > trophiesBefore) report.trophy = trophiesAfter[trophiesAfter.length - 1].id;
   state.expeditions = state.expeditions.filter((e) => e !== exp);
+  if (result.success) report.bounties = bountyOnHunt(state, { exp, report, monster: m });
   state.reports.unshift(report);
   state.reports.length = Math.min(state.reports.length, 25);
   emit('arrive', { avatars: hunters.map((h) => withPet(state, h)) });

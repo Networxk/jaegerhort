@@ -99,6 +99,35 @@ export const MISSION_POOL = [
     type: 'explore', amount: () => 1,
     reward: { resources: { coins: 200, herbs: 30 } },
   },
+  // v0.25: Spätspiel-Missionen
+  {
+    id: 'vet', icon: '★', title: 'Veteranenjagd',
+    text: () => 'Erlege ein Veteranen-Monster (★, ★★ oder ★★★).',
+    type: 'vetTotal', amount: () => 1,
+    condition: (s) => (s.stats.vetHuntsTotal || 0) > 0,
+    reward: { resources: { coins: 300, potions: 2 } },
+  },
+  {
+    id: 'bounty', icon: '🎯', title: 'Steckbrief',
+    text: () => 'Erfülle ein Kopfgeld und hol es am Brett ab.',
+    type: 'bounties', amount: () => 1,
+    condition: (s) => (s.bounties?.list?.length || 0) > 0,
+    reward: { resources: { coins: 300 }, marks: 1 },
+  },
+  {
+    id: 'arena', icon: '🏟️', title: 'In die Arena',
+    text: () => 'Bestreite einen Lauf in der Bestienarena.',
+    type: 'arenaRuns', amount: () => 1,
+    condition: (s) => (s.stats.hunts.klingenkralle || 0) > 0,
+    reward: { resources: { coins: 250, potions: 1 } },
+  },
+  {
+    id: 'depth', icon: '🕳️', title: 'Hinab',
+    text: (n) => `Schaffe ${n} Ebenen in der Grollenden Tiefe.`,
+    type: 'depthFloors', amount: () => 5,
+    condition: (s) => (s.stats.depthFloors || 0) > 0,
+    reward: { resources: { coins: 300 } },
+  },
   {
     id: 'potions', icon: '🧪', title: 'Heiltrankbrauer',
     text: (n) => `Sammle ${n} Heiltränke aus dem Lazarett.`,

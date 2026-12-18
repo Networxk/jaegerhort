@@ -97,4 +97,18 @@ export const ACHIEVEMENTS = [
     [[1, { chests: { aeltesten: 2 } }], [4, { chests: { aeltesten: 3 } }], [12, { chests: { aeltesten: 5 } }]]),
   ...tiers({ id: 'squads', icon: '🚩', title: 'Truppführer', type: 'squadRuns', text: (n) => `Schicke ${n}-mal einen gespeicherten Trupp los.` },
     [[5, { resources: { coins: 400 } }], [50, { chests: { jagd: 2 } }], [250, { chests: { aeltesten: 2 } }]]),
+
+  // ── v0.25: Die Wilde Jagd ──
+  ...tiers({ id: 'wild', icon: '🐾', title: 'Wilde Jagd', type: 'wildKills', text: (n) => `Erlege ${n} der 8 neuen Bewohner (Monster mit Kampf-Eigenschaft).` },
+    [[2, { marks: 2 }], [5, { chests: { aeltesten: 1 }, marks: 3 }], [8, { chests: { aeltesten: 3 }, marks: 5 }]]),
+  ...tiers({ id: 'legend', icon: '★★★', title: 'Legendenjäger', type: 'legendTotal', text: (n) => `Erlege ${n} legendäre Monster ★★★.` },
+    [[1, { chests: { aeltesten: 2 } }], [15, { chests: { aeltesten: 3 }, mats: { legendensplitter: 3 } }], [75, { chests: { aeltesten: 5 }, mats: { legendensplitter: 10 } }]]),
+  ...tiers({ id: 'bounty', icon: '🎯', title: 'Kopfgeldjäger', type: 'bounties', text: (n) => `Erfülle ${n} Kopfgelder.` },
+    [[5, { marks: 3 }], [30, { chests: { aeltesten: 2 }, marks: 5 }], [150, { chests: { aeltesten: 4 }, marks: 15 }]]),
+  ...tiers({ id: 'arena', icon: '🏟️', title: 'Gladiator', type: 'arenaBest', text: (n) => `Schaffe Runde ${n} in der Bestienarena.` },
+    [[5, { chests: { jagd: 2 } }], [12, { chests: { aeltesten: 2 }, mats: { legendensplitter: 2 } }], [20, { chests: { aeltesten: 4 }, mats: { legendensplitter: 5 } }]]),
+  ...tiers({ id: 'legendrank', icon: '👑', title: 'Legendenrang', type: 'rank', text: (n) => `Erreiche Jägerrang ${n}.` },
+    [[30, { chests: { aeltesten: 3 } }], [40, { chests: { aeltesten: 5 } }], [50, { chests: { aeltesten: 8 }, mats: { legendensplitter: 10 } }]]),
+  ...tiers({ id: 'forgeplus2', icon: '🌠', title: 'Sternenschmied', type: 'maxPlus', text: (n) => `Verbessere ein Ausrüstungsteil auf +${n}.` },
+    [[11, { chests: { aeltesten: 2 } }], [13, { chests: { aeltesten: 3 } }], [15, { chests: { aeltesten: 5 } }]]),
 ];

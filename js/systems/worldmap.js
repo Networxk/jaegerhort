@@ -12,7 +12,8 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 export const regionOrder = () => Object.keys(REGIONS)
   .sort((a, b) => MONSTERS[REGIONS[a].monster].tier - MONSTERS[REGIONS[b].monster].tier);
 
-export const regionOfMonster = (monsterId) => Object.keys(REGIONS).find((id) => REGIONS[id].monster === monsterId) || null;
+export const regionOfMonster = (monsterId) => Object.keys(REGIONS).find((id) => REGIONS[id].monster === monsterId)
+  || Object.keys(REGIONS).find((id) => REGIONS[id].rivals?.includes(monsterId)) || null; // neue Bewohner (data/regions.js → rivals)
 
 // Vorgänger-Gebiet: das Gebiet des Monsters, das zum Freischalten erlegt werden muss (null = direkt vom Dorf).
 // So entstehen Abzweigungen, z. B. Glutschlund und Frostgipfel beide nach der Urzeitkluft.

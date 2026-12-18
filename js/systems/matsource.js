@@ -14,7 +14,8 @@ const SPECIAL = {
   leerenherz: ['🕳️ Grollende Tiefe: Wächter ab Ebene 15'],
   sternenstahl: ['🕳️ Grollende Tiefe ab Ebene 20', '🌍 Weltboss-Sieg'],
   alphaklaue: ['🐾 Wandernde Bestie (1–2 je Erlegung)', '🏅 Jagdsaison Stufe 30'],
-  bestienherz: ['🐾 Wandernde Bestie (Chance je Erlegung, mehr bei Wertung S)'],
+  bestienherz: ['🐾 Wandernde Bestie (Chance je Erlegung, mehr bei Wertung S)', '🎖️ Marken-Laden (25 Marken)'],
+  legendensplitter: ['★★★ Legendäre Monster (ab Stufe 6: 1–3 je Erlegung)', '🏟️ Bestienarena ab Runde 12', '🎖️ Marken-Laden (8 Marken)', '🎖️ Jägerrang: jeder 5. Aufstieg ab Rang 25'],
 };
 
 export function materialSources(state, id) {

@@ -81,6 +81,22 @@ Object.assign(COMPANIONS, {
   },
 });
 
+// Exklusive Begleiter der Wilden Jagd (v0.25): nie aus Kisten, Karawanen oder Gebieten.
+//   schattenrabe: nur im Marken-Laden des Kopfgeldbretts
+//   goldloewe:    Belohnung für Jägerrang 35, rankScale = je Rang über 35 zusätzlich +4 % auf alle Boni
+Object.assign(COMPANIONS, {
+  schattenrabe: {
+    name: 'Schattenrabe', icon: '🐦‍⬛', rarity: 4, exclusive: 'bounty',
+    desc: 'Legendär – nur für Jagdmarken. Er sitzt auf dem Kopfgeldbrett und kennt jede Fährte: mehr Beute, mehr Seltenes.',
+    bonus: { atk: 12, loot: 0.4, rare: 0.4, xp: 0.1 },
+  },
+  goldloewe: {
+    name: 'Goldlöwe', icon: '🦁', rarity: 5, exclusive: 'rank', rankScale: 0.04,
+    desc: 'Mythisch – nur für Jägerrang 35. Ein Löwe mit goldener Mähne, der nur Legenden folgt. Mit jedem weiteren Rang wird er stärker.',
+    bonus: { atk: 20, def: 10, hp: 50, loot: 0.25, xp: 0.2 },
+  },
+});
+
 export const PET_NAMES = [
   'Bello', 'Krümel', 'Funke', 'Schatten', 'Pfote', 'Rauch', 'Mira', 'Tapsi', 'Wolke', 'Asche',
   'Flitz', 'Kralle', 'Borste', 'Nebel', 'Sturm', 'Glut', 'Fips', 'Luna', 'Brumm', 'Zottel',

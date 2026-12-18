@@ -66,7 +66,11 @@ export function seasonBonus(state, key) {
 // Forschung + Ereignis zusammen (+ Jägerrang und Dekorationen beim Ertrag, + Ruhm aus den Jagdsaisons).
 export const bonus = (state, key) => researchBonus(state, key) + seasonBonus(state, key) + fameBonus(state, key)
   + (key === 'production' ? rankProduction(state) + decorBonus(state, 'production') : decorBonus(state, key))
-  + roomBonus(state, key) + wonderBonus(state, key);
+  + roomBonus(state, key) + wonderBonus(state, key) + legendBonus(state, key);
+
+// Jägerrang 50 „Lebende Legende“: +10 % Jagd-Münzen und Ertrag (nutzt den gemeldeten Rang – günstig)
+const LEGEND_BONUS = { production: 0.1, huntCoins: 0.1 };
+export const legendBonus = (state, key) => ((state.rankSeen || 0) >= CONFIG.rank.max ? LEGEND_BONUS[key] || 0 : 0);
 
 // Werkstätten (data/rooms.js → bonus je Stufe); beschädigte Räume wirken nur halb
 export const isDamaged = (state, room) => (room?.damagedUntil || 0) > state.time;

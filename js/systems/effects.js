@@ -12,6 +12,7 @@ import { addChest } from './chests.js';
 import { CHESTS } from '../data/chests.js';
 import { COMPANIONS } from '../data/companions.js';
 import { addCompanion } from './companions.js';
+import { DECOR } from '../data/decor.js';
 
 // scale: Faktor für positive Ressourcen (z. B. wachsende Tagesbelohnungen).
 export function applyEffects(state, fx = {}, { scale = 1 } = {}) {
@@ -33,6 +34,17 @@ export function applyEffects(state, fx = {}, { scale = 1 } = {}) {
       const c = addCompanion(state, id);
       if (c) log.push(`🐾 ${COMPANIONS[id].icon} ${c.name}`);
     }
+  }
+  // Jagdmarken (Kopfgeldbrett)
+  if (fx.marks) {
+    state.bounties ||= { list: [], nextAt: 0, marks: 0, done: 0, weekly: null, bought: [] };
+    state.bounties.marks = (state.bounties.marks || 0) + fx.marks;
+    log.push(`+${fx.marks} 🎖️ Jagdmarke${fx.marks > 1 ? 'n' : ''}`);
+  }
+  // Dekoration als Belohnung (einmalig)
+  if (fx.decor && DECOR[fx.decor] && !(state.decor || []).includes(fx.decor)) {
+    (state.decor ||= []).push(fx.decor);
+    log.push(`${DECOR[fx.decor].icon} ${DECOR[fx.decor].name}`);
   }
   if (fx.morale) {
     for (const h of state.hunters) h.morale = clamp(h.morale + fx.morale, 0, 100);

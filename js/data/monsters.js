@@ -96,6 +96,59 @@ export const MONSTERS = {
   },
 };
 
+// ── Die Wilde Jagd (v0.25): neue Bewohner bekannter Gebiete, jeder mit einer Kampf-Eigenschaft ──
+// trait (systems/traits.js): schwarm, panzer, wiedergeburt, raserei, flink, regeneration, blutrausch, brut
+Object.assign(MONSTERS, {
+  funkenfalter: {
+    name: 'Funkenfalter', title: 'Königin der Nachtschwärmer', icon: '🦋', region: 'Schattenforst', tier: 9, element: 'donner', weak: 'gift', trait: 'schwarm',
+    desc: 'Ein Falter so groß wie ein Segel. Ihr Flügelstaub knistert – und ihr Schwarm trifft jeden im Trupp zugleich.',
+    hp: 4100, atk: 100, def: 30, huntSec: 980, coins: [1250, 1850], xp: 820, requires: 'nachtreisser',
+    drops: [{ item: 'falterstaub', w: 6 }, { item: 'funkenfluegel', w: 3 }, { item: 'irrlichtkern', w: 1 }],
+  },
+  riffbrecher: {
+    name: 'Riffbrecher', title: 'Glutkrebs der heißen Quellen', icon: '🦀', region: 'Kristallgrotten', tier: 10, element: 'feuer', weak: 'eis', trait: 'panzer',
+    desc: 'Lebt in den kochenden Quellen unter den Grotten. Solange sein glühender Panzer hält, prallen fast alle Hiebe ab.',
+    hp: 5200, atk: 150, hits: 2, def: 44, huntSec: 1080, coins: [1550, 2250], xp: 970, requires: 'kristallwurm',
+    drops: [{ item: 'krebspanzer', w: 6 }, { item: 'scherenstachel', w: 3 }, { item: 'grottenperle', w: 1 }],
+  },
+  knochenmammut: {
+    name: 'Gebeinmammut', title: 'Der Ungestorbene', icon: '🦣', region: 'Urzeitkluft', tier: 11, element: 'eis', weak: 'feuer', trait: 'wiedergeburt',
+    desc: 'Ein Mammut aus Knochen und Frost. Fällt es, steht es noch einmal auf – wütender als zuvor.',
+    hp: 6000, atk: 170, hits: 2, def: 48, huntSec: 1200, coins: [2100, 3100], xp: 1230, requires: 'urherrscher',
+    drops: [{ item: 'gebeinsplitter', w: 6 }, { item: 'mammutzahn', w: 3 }, { item: 'seelenfeuer', w: 1 }],
+  },
+  blutmondtiger: {
+    name: 'Blutmondtiger', title: 'Jäger der roten Nacht', icon: '🐅', region: 'Aschegipfel', tier: 11, element: 'feuer', weak: 'eis', trait: 'raserei',
+    desc: 'Streift seit Kurzem über den Aschegipfel. Je länger der Kampf dauert, desto rasender schlägt er zu.',
+    hp: 6800, atk: 140, hits: 2, def: 44, huntSec: 1150, coins: [2100, 3100], xp: 1230, requires: 'urherrscher',
+    drops: [{ item: 'tigerfell', w: 6 }, { item: 'blutzahn', w: 3 }, { item: 'mondrubin', w: 1 }],
+  },
+  sturmadler: {
+    name: 'Sturmadler', title: 'Herr der Böen', icon: '🦅', region: 'Wolkenthron', tier: 12, element: 'donner', weak: 'gift', trait: 'flink',
+    desc: 'Aus dem Norden über den Wolkenthron gekommen. So schnell, dass jeder vierte Hieb ins Leere geht.',
+    hp: 7600, atk: 190, hits: 2, def: 50, huntSec: 1300, coins: [2700, 3900], xp: 1480, requires: 'frostbehemoth',
+    drops: [{ item: 'boeenfeder', w: 6 }, { item: 'adlerklaue', w: 3 }, { item: 'gewitterauge', w: 1 }],
+  },
+  moosriese: {
+    name: 'Moosriese', title: 'Der wandelnde Hügel', icon: '🐢', region: 'Nebelsumpf', tier: 12, element: 'gift', weak: 'feuer', trait: 'regeneration',
+    desc: 'Was die Dorfbewohner für einen Hügel im Nebelsumpf hielten, ist aufgestanden. Wunden wachsen ihm sofort zu.',
+    hp: 8600, atk: 175, hits: 2, def: 58, huntSec: 1350, coins: [2700, 3900], xp: 1480, requires: 'magmawyrm',
+    drops: [{ item: 'moosborke', w: 6 }, { item: 'urwurzel', w: 3 }, { item: 'smaragdherz', w: 1 }],
+  },
+  schlundhai: {
+    name: 'Schlundhai', title: 'Schrecken des Wolkenmeers', icon: '🦈', region: 'Wolkenmeer', tier: 13, element: 'eis', weak: 'donner', trait: 'blutrausch', chapter: 1,
+    desc: 'Folgt dem Sturmwal durch die Wolken. Riecht er Blut, beißt er doppelt so hart.',
+    hp: 26000, atk: 430, hits: 2, def: 68, huntSec: 1440, coins: [3300, 4700], xp: 1750, requires: 'sturmwal',
+    drops: [{ item: 'haihaut', w: 6 }, { item: 'reisszahn', w: 3 }, { item: 'blutperle', w: 1 }],
+  },
+  schattenweberin: {
+    name: 'Schattenweberin', title: 'Mutter der tausend Augen', icon: '🕷️', region: 'Schattenforst', tier: 14, element: 'gift', weak: 'eis', trait: 'brut', chapter: 1,
+    desc: 'Tief im Schattenforst spannt sie Netze zwischen den Wipfeln. Alle paar Atemzüge schlüpft neue Brut.',
+    hp: 34000, atk: 385, hits: 2, def: 74, huntSec: 1500, coins: [3900, 5500], xp: 2050, requires: 'schlundhai',
+    drops: [{ item: 'spinnenseide', w: 6 }, { item: 'giftklaue', w: 3 }, { item: 'schattenei', w: 1 }],
+  },
+});
+
 // ── Chronik: die sechs Urwesen (data/chapters.js). chapter = Kapitel, ab dem sie erscheinen. ──
 Object.assign(MONSTERS, {
   sturmwal: {

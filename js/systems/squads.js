@@ -7,14 +7,18 @@ import { nextUid, getHunter } from '../core/state.js';
 import { maxHp } from './hunters.js';
 import { huntStatus, startHunt, huntPartyMax, isNight } from './expeditions.js';
 import { emit } from '../core/bus.js';
+import { rankPerk } from './rank.js';
 
 const S = () => CONFIG.squads;
 const list = (state) => (state.squads ||= []);
 
+// Höchstzahl gespeicherter Trupps: 4, mit Jägerrang 23/37 mehr
+export const squadMax = (state) => S().max + rankPerk(state, 'squads');
+
 export const squadFood = (state, sq) => Math.round(S().foodPerHunter * sq.members.length * (MONSTERS[sq.monsterId]?.tier || 1));
 
 export function createSquad(state, { members, monsterId, veteran = false, potions = 0, name }) {
-  if (list(state).length >= S().max) return { ok: false, reason: `Höchstens ${S().max} Trupps` };
+  if (list(state).length >= squadMax(state)) return { ok: false, reason: `Höchstens ${squadMax(state)} Trupps` };
   if (!members?.length) return { ok: false, reason: 'Wähle mindestens einen Jäger' };
   if (!MONSTERS[monsterId]) return { ok: false, reason: 'Kein Ziel' };
   if (veteran === 'alpha') return { ok: false, reason: 'Die Wandernde Bestie lässt sich nicht als Trupp-Ziel speichern' };

@@ -14,6 +14,7 @@ import { tickSquads } from '../systems/squads.js';
 import { tickSiege, maybeStartSiege } from '../systems/siege.js';
 import { tickWonders } from '../systems/wonders.js';
 import { tickRoomDamage } from '../systems/rooms.js';
+import { tickBounties } from '../systems/bounties.js';
 import { setMuted } from './bus.js';
 
 // Neue Systeme mit einer tick-Funktion hier einhängen.
@@ -34,6 +35,7 @@ export function simulate(state, seconds, { offline = false } = {}) {
     tickSquads(state);
     tickWonders(state);
     tickRoomDamage(state);
+    tickBounties(state);
     if (!offline) {
       tickIncident(state, dt);
       tickSiege(state, dt);

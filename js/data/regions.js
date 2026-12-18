@@ -205,6 +205,13 @@ Object.assign(REGIONS, {
     ['ein Sternenhirsch', 'ein Kometenfalke', 'ein Funkenwesen'],
     ['Sterne fallen wie Schnee um {n} herum.', 'Ein Krater, so groß wie ein See, glüht noch.', 'Der Boden summt wie eine Glocke.']),
 });
+// Die Wilde Jagd (v0.25): neue Bewohner bekannter Gebiete – zusätzlich zum Gebietsmonster (rivals)
+const RIVALS = {
+  schattenforst: ['funkenfalter', 'schattenweberin'], kristallgrotten: ['riffbrecher'], urzeitkluft: ['knochenmammut'],
+  aschegipfel: ['blutmondtiger'], wolkenthron: ['sturmadler'], nebelsumpf: ['moosriese'], wolkenmeer: ['schlundhai'],
+};
+for (const [id, list] of Object.entries(RIVALS)) REGIONS[id].rivals = list;
+
 // Fundarten und ihre Grundgewichte. Logik in systems/explore.js.
 export const EXPLORE_FINDS = {
   forage: 5,   // Kräuter

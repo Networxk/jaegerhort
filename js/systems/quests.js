@@ -4,6 +4,8 @@ import { CONFIG } from '../config.js';
 import { QUESTS } from '../data/quests.js';
 import { applyEffects } from './effects.js';
 import { emit } from '../core/bus.js';
+import { MONSTERS } from '../data/monsters.js';
+import { rankOf } from './rank.js';
 
 export const QUEST_TYPES = {
   collect: (s, q) => s.stats.collected[q.target] || 0,
@@ -29,7 +31,20 @@ export const QUEST_TYPES = {
   runes: (s) => s.inventory.gear.filter((g) => g.rune).length,
   depthBest: (s) => s.depth?.best || 0,
   raidKills: (s) => s.stats.raidKills || 0,
+  // v0.25: Wilde Jagd, Legenden, Kopfgeld, Arena (fortlaufende Zähler – auch für Tagesmissionen)
+  rankNow: (s) => rankOf(s),
+  vetTotal: (s) => (s.stats.vetHuntsTotal || 0) + QUEST_TYPES.masterTotal(s) + QUEST_TYPES.legendTotal(s), // ★ + ★★ + ★★★
+  masterTotal: (s) => Object.values(s.stats.masterHunts || {}).reduce((a, b) => a + b, 0),
+  legendTotal: (s) => Object.values(s.stats.legendHunts || {}).reduce((a, b) => a + b, 0),
+  bounties: (s) => s.stats.bounties || 0,
+  arenaBest: (s) => s.arena?.best || 0,
+  arenaRuns: (s) => s.stats.arenaRuns || 0,
+  arenaRounds: (s) => s.stats.arenaRounds || 0,
+  depthFloors: (s) => s.stats.depthFloors || 0,
+  wildKills: (s) => WILD.filter((id) => (s.stats.hunts[id] || 0) > 0).length,
 };
+// Die neuen Bewohner der Wilden Jagd (Monster mit Kampf-Eigenschaft)
+export const WILD = Object.keys(MONSTERS).filter((id) => MONSTERS[id].trait);
 
 export function questProgress(state, q) {
   const fn = QUEST_TYPES[q.type];

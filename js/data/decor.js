@@ -31,6 +31,12 @@ Object.assign(DECOR, {
   drachenthron:   { ...CHRONIK, name: 'Drachenthron', icon: '🏛️', x: 82, desc: 'Chronik 6: der Thron der Weltenbrecher-Jäger.', bonus: { production: 0.03 } },
 });
 
+// Belohnungs-Dekorationen: Jägerrang 45 und der Marken-Laden des Kopfgeldbretts (nicht mit Münzen käuflich)
+Object.assign(DECOR, {
+  legendenstatue: { season: true, reward: 'Rang', rewardText: 'Belohnung für Jägerrang 45', cost: {}, name: 'Legendenstatue', icon: '🗽', x: 4, desc: 'Rang 45: Das Dorf ehrt seine Legende – alle arbeiten stolzer.', bonus: { production: 0.05 } },
+  kopfgeldtafel: { season: true, reward: 'Marken', rewardText: 'Im Marken-Laden des Kopfgeldbretts', cost: {}, name: 'Kopfgeldtafel', icon: '🎯', x: 98, desc: 'Steckbriefe aller erlegten Bestien – die Gilde zahlt mehr.', bonus: { huntCoins: 0.05 } },
+});
+
 // Saison-Dekorationen: nicht käuflich, nur als Belohnung der Jagdsaison (Stufe 15, data/huntseasons.js)
 const SEASONAL = { season: true, cost: {} };
 Object.assign(DECOR, {

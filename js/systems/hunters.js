@@ -11,6 +11,7 @@ import { gearAtk, gearDef, setBonus } from './gear.js';
 import { runeBonus } from './runes.js';
 import { bonus, specBonus } from './bonuses.js';
 import { emit } from '../core/bus.js';
+import { seenPerk } from './rank.js';
 
 // ── Erzeugung ────────────────────────────────────────────
 export function createHunter(state, { level = 1, statTotal = randInt(12, 17) } = {}) {
@@ -103,12 +104,15 @@ export const bestStat = (h) => STAT_ORDER.reduce((a, b) => (h.stats[b] > h.stats
 
 // ── Erfahrung ────────────────────────────────────────────
 export const xpToNext = (level) => Math.round(CONFIG.xpBase * Math.pow(level, CONFIG.xpExponent));
+// Höchststufe: 80, mit Jägerrang 26/34 bis 90/100 (Elite-Bonus wächst weiter)
+export const levelCap = (state) => CONFIG.maxLevel + seenPerk(state, 'maxLevel');
 
 export function addXp(state, h, amount) {
-  if (h.level >= CONFIG.maxLevel) return 0;
+  const cap = levelCap(state);
+  if (h.level >= cap) return 0;
   h.xp += amount;
   let ups = 0;
-  while (h.level < CONFIG.maxLevel && h.xp >= xpToNext(h.level)) {
+  while (h.level < cap && h.xp >= xpToNext(h.level)) {
     h.xp -= xpToNext(h.level);
     h.level += 1;
     ups += 1;

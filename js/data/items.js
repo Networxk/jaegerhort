@@ -67,6 +67,33 @@ export const MATERIALS = {
   sternenschuppe:  { name: 'Sternenschuppe',    icon: '✨', rarity: 1, value: 300 },
   kometenhorn:     { name: 'Kometenhorn',       icon: '🔱', rarity: 2, value: 460 },
   weltenkern:      { name: 'Weltenkern',        icon: '🌍', rarity: 3, value: 3000 },
+  // Die Wilde Jagd (neue Bewohner, v0.25)
+  falterstaub:     { name: 'Falterstaub',       icon: '✨', rarity: 1, value: 95 },
+  funkenfluegel:   { name: 'Funkenflügel',      icon: '🪽', rarity: 2, value: 150 },
+  irrlichtkern:    { name: 'Irrlichtkern',      icon: '💡', rarity: 3, value: 680 },
+  krebspanzer:     { name: 'Krebspanzer',       icon: '🦞', rarity: 1, value: 115 },
+  scherenstachel:  { name: 'Scherenstachel',    icon: '📌', rarity: 2, value: 175 },
+  grottenperle:    { name: 'Glutperle',         icon: '🟠', rarity: 3, value: 820 },
+  gebeinsplitter:  { name: 'Gebeinsplitter',    icon: '🦴', rarity: 1, value: 135 },
+  mammutzahn:      { name: 'Mammutstoßzahn',    icon: '🦷', rarity: 2, value: 215 },
+  seelenfeuer:     { name: 'Seelenfeuer',       icon: '👻', rarity: 3, value: 1020 },
+  tigerfell:       { name: 'Tigerfell',         icon: '🟧', rarity: 1, value: 135 },
+  blutzahn:        { name: 'Blutzahn',          icon: '🩸', rarity: 2, value: 215 },
+  mondrubin:       { name: 'Mondrubin',         icon: '🔴', rarity: 3, value: 1020 },
+  boeenfeder:      { name: 'Böenfeder',         icon: '🪶', rarity: 1, value: 150 },
+  adlerklaue:      { name: 'Adlerklaue',        icon: '🦅', rarity: 2, value: 240 },
+  gewitterauge:    { name: 'Gewitterauge',      icon: '🌩️', rarity: 3, value: 1200 },
+  moosborke:       { name: 'Moosborke',         icon: '🟩', rarity: 1, value: 150 },
+  urwurzel:        { name: 'Urwurzel',          icon: '🌱', rarity: 2, value: 240 },
+  smaragdherz:     { name: 'Smaragdherz',       icon: '💚', rarity: 3, value: 1200 },
+  haihaut:         { name: 'Haihaut',           icon: '🩵', rarity: 1, value: 185 },
+  reisszahn:       { name: 'Reißzahn',          icon: '🔻', rarity: 2, value: 295 },
+  blutperle:       { name: 'Blutperle',         icon: '🔴', rarity: 3, value: 1550 },
+  spinnenseide:    { name: 'Spinnenseide',      icon: '🕸️', rarity: 1, value: 205 },
+  giftklaue:       { name: 'Giftklaue',         icon: '🟣', rarity: 2, value: 325 },
+  schattenei:      { name: 'Schattenei',        icon: '🥚', rarity: 3, value: 1750 },
+  // Von legendären Monstern (★★★), der Arena und dem Marken-Laden – Verbessern über +10
+  legendensplitter: { name: 'Legendensplitter', icon: '🌠', rarity: 3, value: 3000, special: true },
   // Aus der Grollenden Tiefe (systems/depth.js) – special: von keinem Monster
   tiefenkristall:  { name: 'Tiefenkristall',    icon: '🔹', rarity: 3, value: 150, special: true },  // Verbessern über +5
   abgrundsplitter: { name: 'Abgrundsplitter',   icon: '🟣', rarity: 3, value: 400, special: true },  // Abgrund-Ausrüstung
@@ -244,6 +271,32 @@ Object.assign(GEAR,
     { w: { sternenstahl: 1 }, a: { sternenstahl: 1 } }),
 );
 for (const id of ['weltenspalter', 'sternenpanzer']) delete GEAR[id].element; // ohne Element
+
+// Die Wilde Jagd: Waffe + Rüstung je neuem Monster (gleiche Logik wie die Chronik-Sets, etwas stärker als Gleichstufige)
+const wildGear = (w, a, wv, av, elem, m, cost, sec) => ({
+  [w.id]: { name: w.name, icon: w.icon, slot: 'weapon', atk: wv, element: elem, bonus: w.bonus,
+    recipe: { cost, mats: { [m[0]]: 7, [m[1]]: 3, [m[2]]: 1 }, craftSec: sec, forgeLevel: 3 } },
+  [a.id]: { name: a.name, icon: a.icon, slot: 'armor', def: av, element: elem, bonus: a.bonus,
+    recipe: { cost, mats: { [m[0]]: 8, [m[1]]: 3 }, craftSec: sec, forgeLevel: 3 } },
+});
+Object.assign(GEAR,
+  wildGear({ id: 'funkenpeitsche', name: 'Funkenpeitsche', icon: '🪢', bonus: { DEX: 3, INT: 1 } }, { id: 'falterschleier', name: 'Falterschleier', icon: '🧣', bonus: { DEX: 2, END: 2 } },
+    93, 66, 'donner', ['falterstaub', 'funkenfluegel', 'irrlichtkern'], { coins: 5600, ore: 320 }, 720),
+  wildGear({ id: 'scherenhammer', name: 'Scherenhammer', icon: '🔨', bonus: { STR: 3, END: 1 } }, { id: 'krebsharnisch', name: 'Krebsharnisch', icon: '🛡️', bonus: { END: 4 } },
+    106, 78, 'feuer', ['krebspanzer', 'scherenstachel', 'grottenperle'], { coins: 7000, ore: 400 }, 840),
+  wildGear({ id: 'stosszahnlanze', name: 'Stoßzahnlanze', icon: '🔱', bonus: { STR: 3, END: 2 } }, { id: 'gebeinharnisch', name: 'Gebeinharnisch', icon: '🦴', bonus: { END: 4, STR: 1 } },
+    124, 88, 'eis', ['gebeinsplitter', 'mammutzahn', 'seelenfeuer'], { coins: 9000, ore: 500 }, 960),
+  wildGear({ id: 'blutmondkrallen', name: 'Blutmondkrallen', icon: '🐾', bonus: { DEX: 4, STR: 2 } }, { id: 'tigerfellmantel', name: 'Tigerfellmantel', icon: '🧥', bonus: { DEX: 3, END: 2 } },
+    127, 86, 'feuer', ['tigerfell', 'blutzahn', 'mondrubin'], { coins: 9000, ore: 500 }, 960),
+  wildGear({ id: 'boeenbogen', name: 'Böenbogen', icon: '🏹', bonus: { DEX: 4, INT: 1 } }, { id: 'adlerschwingen', name: 'Adlerschwingen', icon: '🪽', bonus: { DEX: 3, END: 2 } },
+    143, 99, 'donner', ['boeenfeder', 'adlerklaue', 'gewitterauge'], { coins: 11000, ore: 600 }, 1080),
+  wildGear({ id: 'wurzelkeule', name: 'Wurzelkeule', icon: '🪵', bonus: { STR: 4, END: 1 } }, { id: 'moospanzer', name: 'Moospanzer', icon: '🛡️', bonus: { END: 5 } },
+    141, 104, 'gift', ['moosborke', 'urwurzel', 'smaragdherz'], { coins: 11000, ore: 600 }, 1080),
+  wildGear({ id: 'haizahnklinge', name: 'Haizahnklinge', icon: '🗡️', bonus: { STR: 3, DEX: 3 } }, { id: 'haihautpanzer', name: 'Haihautpanzer', icon: '🛡️', bonus: { END: 4, DEX: 2 } },
+    153, 107, 'eis', ['haihaut', 'reisszahn', 'blutperle'], { coins: 12500, ore: 720 }, 1200),
+  wildGear({ id: 'weberinnensichel', name: 'Weberinnensichel', icon: '🪃', bonus: { DEX: 5, INT: 1 } }, { id: 'seidenmantel', name: 'Seidenmantel', icon: '🧥', bonus: { END: 4, DEX: 2 } },
+    163, 114, 'gift', ['spinnenseide', 'giftklaue', 'schattenei'], { coins: 14500, ore: 820 }, 1200),
+);
 
 // Ultimative Abgrund-Ausrüstung: nur aus Materialien der Grollenden Tiefe. Eigenes Set „abgrund“
 // (Waffe + Rüstung: Set-Bonus und zusätzlich mehr Schaden in der Tiefe).

@@ -18,6 +18,9 @@ export const companionXpToNext = (level) => C().xpBase * level;
 // Bonus eines Jägers durch seinen Begleiter (0, wenn keiner).
 // Saison-Begleiter: zusätzlich je Ruhmesstufe stärker
 export function fameFactor(state, id) {
+  // Rang-Begleiter (Goldlöwe): je Jägerrang über 35 stärker (gemeldeter Rang – günstig)
+  const rs = COMPANIONS[id]?.rankScale;
+  if (rs) return 1 + rs * Math.max(0, (state.rankSeen || 0) - 35);
   const per = COMPANIONS[id]?.fameScale;
   if (!per) return 1;
   const H = CONFIG.huntSeason;

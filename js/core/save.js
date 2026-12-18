@@ -75,6 +75,12 @@ const MIGRATIONS = {
     data.chapters.sieges ||= [];
     data.chapters.siegeTry ||= {};
   },
+  // v12 → v13: Legenden ★★★, Kopfgeldbrett, Bestienarena
+  12: (data) => {
+    data.stats.legendHunts ||= {};
+    data.bounties ||= { list: [], nextAt: 0, marks: 0, done: 0, weekly: null, bought: [] };
+    data.arena ||= { day: null, used: 0, best: 0, week: null, weekBest: 0, runs: 0, run: null };
+  },
 };
 
 export function migrate(data) {

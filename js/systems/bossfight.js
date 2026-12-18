@@ -36,6 +36,15 @@ export const BOSS_MOVES = {
   urherrscher: ['roar', 'charge', 'area', 'double', 'shield', 'feint'],
   magmawyrm: ['area', 'dot', 'charge', 'shield', 'double', 'heal'],
   frostbehemoth: ['roar', 'area', 'charge', 'shield', 'double', 'feint'],
+  // Die Wilde Jagd (v0.25)
+  funkenfalter: ['area', 'feint', 'area', 'dot', 'single'],
+  riffbrecher: ['shield', 'double', 'charge', 'single', 'shield'],
+  knochenmammut: ['charge', 'roar', 'area', 'single', 'charge'],
+  blutmondtiger: ['double', 'feint', 'double', 'charge', 'dot'],
+  sturmadler: ['feint', 'double', 'area', 'feint', 'single'],
+  moosriese: ['heal', 'charge', 'dot', 'shield', 'area'],
+  schlundhai: ['double', 'charge', 'feint', 'double', 'roar', 'dot'],
+  schattenweberin: ['dot', 'feint', 'area', 'dot', 'double', 'heal'],
   // Chronik-Urwesen
   sturmwal: ['area', 'double', 'charge', 'feint', 'area', 'roar'],
   faulbluete: ['dot', 'heal', 'area', 'dot', 'shield', 'single'],
@@ -81,9 +90,26 @@ function partyDamage(f, rng, elementBoost = 1) {
   return dmg * f.dmgMult;
 }
 
+// Kampf-Eigenschaften (systems/traits.js) im Bosskampf
+const trait = (f) => f.m.trait || null;
+function traitDamage(f, dmg) {
+  if (trait(f) === 'panzer' && !f.armorBroken) {
+    if (f.hp - dmg * 0.55 < f.maxHp * 0.5) { f.armorBroken = true; push(f, 'shieldBreak'); f.log.push(`💥 Der Panzer von ${f.m.name} bricht!`); }
+    return dmg * 0.55;
+  }
+  return dmg;
+}
+
 function damageMonster(f, dmg) {
-  f.hp = Math.max(0, f.hp - dmg);
+  f.hp = Math.max(0, f.hp - traitDamage(f, dmg));
   if (!f.enraged && f.hp < f.maxHp * 0.4) { f.enraged = true; push(f, 'enrage'); f.log.push(`💢 ${f.m.name} gerät in Raserei!`); }
+  if (f.hp <= 0 && trait(f) === 'wiedergeburt' && !f.revived) {
+    f.revived = true;
+    f.hp = f.maxHp * 0.4;
+    push(f, 'revive');
+    f.log.push(`💀 ${f.m.name} erhebt sich noch einmal!`);
+    return;
+  }
   if (f.hp <= 0) end(f, 'success');
 }
 
@@ -109,6 +135,7 @@ export const stunned = (f) => f.t < f.stunUntil;
 export function strike(f, rng = Math.random) {
   if (f.over || f.t < f.strikeReady) return 0;
   if (stunned(f)) { push(f, 'stunHit'); return 0; }
+  if (trait(f) === 'flink' && rng() < 0.2) { f.strikeReady = f.t + B().strikeCooldown; push(f, 'miss'); return 0; } // weicht aus
   const shield = f.channel?.type === 'shield';
   const dmg = partyDamage(f, rng) * B().strikeShare * (shield ? 0.3 : 1);
   f.strikeReady = f.t + B().strikeCooldown;
@@ -205,7 +232,9 @@ function startMove(f, rng) {
 
 function scheduleNext(f, rng) {
   const [a, b] = B().attackEvery;
-  f.nextAttack = f.t + (a + rng() * (b - a)) * (f.enraged ? B().enragedFactor : 1);
+  // Brut: mit der Zeit schlüpfen mehr – Angriffe kommen schneller; speed: Arena-Modifikator „Rasend“
+  const brood = trait(f) === 'brut' ? Math.max(0.6, 1 - 0.08 * Math.floor(f.t / 15)) : 1;
+  f.nextAttack = f.t + (a + rng() * (b - a)) * (f.enraged ? B().enragedFactor : 1) * brood * (f.speed || 1);
 }
 
 function resolveTelegraph(f, rng) {
@@ -222,9 +251,12 @@ function resolveTelegraph(f, rng) {
     push(f, 'stunned');
     f.log.push(`📢 ${f.m.name} brüllt – der Trupp ist kurz wie gelähmt!`);
   } else {
-    const targets = tg.area ? alive(f) : [alive(f)[Math.floor(rng() * alive(f).length)]].filter(Boolean);
+    const swarm = trait(f) === 'schwarm' && !tg.area; // Schwarm: auch Einzelangriffe treffen alle (halb so stark)
+    const targets = tg.area || swarm ? alive(f) : [alive(f)[Math.floor(rng() * alive(f).length)]].filter(Boolean);
+    const rage = trait(f) === 'raserei' ? Math.min(2, 1 + f.t / 90) : 1;
     for (const p of targets) {
-      const dmg = f.m.atk * (f.m.hits || 1) * C.hitFactor * tg.dmg * (0.85 + rng() * 0.3)
+      const blood = trait(f) === 'blutrausch' && p.hp < p.maxHp * 0.5 ? 1.6 : 1;
+      const dmg = f.m.atk * (f.m.hits || 1) * C.hitFactor * tg.dmg * (swarm ? 0.5 : 1) * rage * blood * (0.85 + rng() * 0.3)
         * (1 - p.def / (p.def + 50)) * armorMult(p.aElem, f.m);
       p.hp -= dmg;
       push(f, 'hurt', { uid: p.uid, dmg });
@@ -254,6 +286,8 @@ export function tickFight(f, dt, rng = Math.random) {
     p.hp -= p.dot.dps * dt;
     if (p.hp <= 0) { faint(f, p); if (f.over) return; }
   }
+  // Eigenschaft Regeneration: heilt ständig ein wenig
+  if (trait(f) === 'regeneration' && f.hp > 0) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.004 * dt);
   // Kanalisierung (Regeneration / Panzer)
   if (f.channel) {
     if (f.channel.type === 'heal') f.hp = Math.min(f.maxHp, f.hp + f.channel.perSec * dt);
@@ -270,7 +304,7 @@ export function tickFight(f, dt, rng = Math.random) {
   } else if (tg && f.t >= tg.hitAt) {
     resolveTelegraph(f, rng);
   }
-  if (!f.over && f.t >= B().timeLimit) end(f, 'timeout');
+  if (!f.over && f.t >= (f.timeLimit || B().timeLimit)) end(f, 'timeout');
 }
 
 // Kampf abschließen: Jagd sofort mit diesem Ergebnis auflösen (Beute, Erfahrung, Bericht).
