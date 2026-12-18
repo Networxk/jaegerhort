@@ -1029,3 +1029,43 @@ body.no-motion .cloud, body.no-motion .birds, body.no-motion .walkers { display:
 .mat-sources .mat-src { display: flex; align-items: center; flex-direction: row; }
 .mat-sources .mat-src .grow { flex: 1 1 auto; min-width: 0; }
 .modal-card .mat-sources .btn { width: auto; flex: 0 0 auto; margin: 0; padding: 7px 12px; }
+
+/* ── v0.25 Die Wilde Jagd: Legendenränge, ★★★, Kopfgeld, Arena, neue Bewohner ── */
+.gold-text { color: var(--gold); }
+.seg.seg5 button { font-size: 10.5px; padding: 7px 1px; letter-spacing: -.1px; }
+/* Rang-Farben je Titel */
+.rank-pill.r-silver { background: rgba(40,44,56,.75); box-shadow: inset 0 0 0 1px rgba(210,220,240,.7); color: #eef2fb; }
+.rank-pill.r-gold { background: rgba(70,46,8,.8); box-shadow: inset 0 0 0 1.5px #ffd45a; color: #fff0b8; }
+.rank-pill.r-ruby { background: rgba(80,10,24,.8); box-shadow: inset 0 0 0 1.5px #ff6a8a; color: #ffe0e8; }
+.rank-pill.r-myth, .rank-pill.r-legend { background: linear-gradient(90deg, rgba(90,40,140,.85), rgba(30,90,140,.85)); box-shadow: inset 0 0 0 1.5px #c8a8ff; color: #fff; }
+.rank-pill.r-legend { animation: legendGlow 2.4s ease-in-out infinite; }
+.rank-badge.r-silver { background: radial-gradient(circle at 40% 35%, #ffffff, #a8b0c0 70%, #5a6070); }
+.rank-badge.r-ruby { background: radial-gradient(circle at 40% 35%, #ffb0c0, #c02a4a 70%, #5a0a1e); color: #fff; }
+.rank-badge.r-myth { background: radial-gradient(circle at 40% 35%, #e8d8ff, #7a4ad0 70%, #2a1060); color: #fff; }
+.rank-badge.r-legend { background: conic-gradient(#ffe066, #ff6ad5, #6ae8ff, #ffe066); color: #1a0e2a; animation: legendGlow 2.4s ease-in-out infinite; }
+.rank-title { font: 700 17px/1.2 var(--serif); color: var(--gold); }
+.list-item.perk-legend .avatar { background: linear-gradient(135deg, rgba(255,210,90,.25), rgba(200,120,255,.25)); }
+@keyframes legendGlow { 0%, 100% { filter: drop-shadow(0 0 2px rgba(255,200,255,.4)); } 50% { filter: drop-shadow(0 0 8px rgba(160,220,255,.9)); } }
+/* ★★★ Legende */
+.seg .legend-btn.active { background: linear-gradient(135deg, #b8862a, #a03a9a 55%, #2a7aa8); color: #fff; }
+.tag.legend-tag { background: linear-gradient(135deg, #8a5a1a, #7a2a7a 55%, #1a5a7a); color: #fff; }
+.vet-note.legend-note { background: linear-gradient(135deg, rgba(255,200,90,.18), rgba(200,100,255,.18), rgba(90,220,255,.18)); color: #fff2d8; }
+.portrait.legend { animation: legendGlow 2.4s ease-in-out infinite; }
+#boss.legend .boss-name { background: linear-gradient(90deg, #ffe066, #ff8ae0, #8ae8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* Kampf-Eigenschaften */
+.tag.trait-tag { background: rgba(120,70,30,.35); padding: 2px 6px; }
+.trait-note { margin: 6px 0; padding: 6px 8px; border-radius: 8px; background: rgba(255,140,60,.13); color: #ffe2c8; }
+.trait-chip { padding: 1px 6px; border-radius: 8px; background: rgba(255,140,60,.25); color: #ffe2c8; font-weight: 700; }
+/* Weltkarte: neue Bewohner */
+.node-rivals { position: absolute; top: -8px; right: -12px; padding: 0 4px; border-radius: 9px; font-size: 12px; background: rgba(255,246,224,.92); box-shadow: 0 1px 2px rgba(0,0,0,.35); animation: pillPulse 2.2s infinite; }
+.rival-card { box-shadow: inset 3px 0 0 #e08a3a; }
+/* Kopfgeldbrett */
+.bounty-card .portrait, .bounty-portrait { width: 56px; height: 56px; flex-shrink: 0; margin-right: 10px; border-radius: 12px; }
+.bounty-icon { width: 56px; height: 56px; flex-shrink: 0; margin-right: 10px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 30px; background: rgba(255,255,255,.06); }
+.bounty-card { background: linear-gradient(160deg, #3a2a18, #24180e); box-shadow: inset 0 0 0 1px rgba(220,170,90,.35); }
+.bounty-weekly { background: linear-gradient(160deg, #40301a, #2a1c0c); box-shadow: inset 0 0 0 1.5px rgba(255,210,100,.55); }
+.marks-count { font-size: 22px; color: var(--gold); }
+/* Bestienarena */
+.arena-hero { background: linear-gradient(160deg, #4a2414, #24100a); box-shadow: inset 0 0 0 1px rgba(255,140,90,.45); }
+.arena-best { font-size: 26px; color: var(--gold); line-height: 1; }
+#boss.arena .boss-name { color: #ffd0a0; }
