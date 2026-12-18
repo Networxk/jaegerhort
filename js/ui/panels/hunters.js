@@ -6,7 +6,7 @@ import { GEAR, SLOT_NAMES } from '../../data/items.js';
 import { ROOMS } from '../../data/rooms.js';
 import { getHunter, roomCapacity } from '../../core/state.js';
 import {
-  maxHp, statValue, gearBonus, attackPower, defensePower, xpToNext, hunterStatus,
+  maxHp, statValue, gearBonus, attackPower, defensePower, xpToNext, hunterStatus, levelCap,
   autoAssign, assignHunter, unassignHunter, healWithPotion, dismissHunter, canWork, bestStat, injuredHunters, healAll,
   eliteBonus, isElite,
 } from '../../systems/hunters.js';
@@ -166,8 +166,8 @@ export function hunterView(startUid) {
             h('span', { class: 'right small muted' }, `Stimmung ${Math.round(x.morale)} %`)),
           h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Lebenspunkte ${Math.round(x.hp)}/${mh}`),
           bar(x.hp / mh, 'hp thick', { dataset: { hp: x.uid } }),
-          x.level < CONFIG.maxLevel && h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Erfahrung ${Math.floor(x.xp)}/${xpToNext(x.level)}`),
-          x.level < CONFIG.maxLevel && bar(x.xp / xpToNext(x.level), 'xp'),
+          x.level < levelCap(s) && h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Erfahrung ${Math.floor(x.xp)}/${xpToNext(x.level)}`),
+          x.level < levelCap(s) && bar(x.xp / xpToNext(x.level), 'xp'),
           h('div', { class: 'row small', style: { marginTop: '8px' } },
             h('span', {}, `⚔️ Angriff ${Math.round(attackPower(s, x))}`),
             h('span', { class: 'right' }, `🛡️ Schutz ${Math.round(defensePower(s, x))}`))),

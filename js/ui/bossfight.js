@@ -1,10 +1,12 @@
 // Kampfbildschirm für den selbst gesteuerten Bosskampf (Logik in systems/bossfight.js).
+// fightScreen() ist allgemein (auch für die Bestienarena), openBossFight() der Fall „Jagd“.
 import { game } from '../game.js';
 import { CONFIG } from '../config.js';
 import { MONSTERS } from '../data/monsters.js';
 import { ELEMENTS } from '../data/elements.js';
 import { getHunter } from '../core/state.js';
 import { createFight, tickFight, strike, special, dodge, drinkPotion, finishBossFight, fightResult, MOVE_INFO, stunned } from '../systems/bossfight.js';
+import { TRAITS } from '../systems/traits.js';
 import { h, fmtTime } from './dom.js';
 import { portraitEl } from './portraits.js';
 import { figureEl } from './figures.js';
@@ -19,10 +21,25 @@ export function openBossFight(expUid) {
   const exp = s.expeditions.find((e) => e.uid === expUid);
   if (!exp || active) return;
   const f = createFight(s, exp);
-  const m = MONSTERS[exp.monsterId];
+  fightScreen(f, {
+    monsterId: exp.monsterId, veteran: exp.veteran, night: exp.night,
+    quitText: 'Kampf verlassen? Der Trupp kämpft dann automatisch weiter – das Ergebnis kommt wie bei einer normalen Jagd.',
+    onClose: (resolve) => { if (resolve) finishBossFight(game.state, expUid, f); },
+  });
+}
+
+// opts: monsterId, veteran, night, title, sub, cls, quitText,
+//       onClose(resolve)       beim Schließen (resolve = Kampf zu Ende gespielt)
+//       result(r, close)       eigene Ergebnis-Anzeige (Liste von Elementen), sonst Standard
+//       onQuit()               statt Bestätigung + onClose(false)
+export function fightScreen(f, opts) {
+  if (active) return;
+  const s = game.state;
+  const m = MONSTERS[opts.monsterId];
+  const timeLimit = f.timeLimit || CONFIG.boss.timeLimit;
 
   // ── Aufbau ──
-  const portrait = portraitEl(exp.monsterId, { veteran: exp.veteran, cls: 'boss-portrait' });
+  const portrait = portraitEl(opts.monsterId, { veteran: opts.veteran, cls: 'boss-portrait' });
   const hpBar = h('div', { class: 'boss-hp' }, h('i'));
   const timer = h('b', {}, '');
   const tele = h('div', { class: 'boss-tele hidden' }, h('span', { class: 'tele-name' }), h('div', { class: 'tele-bar' }, h('i')));
@@ -40,11 +57,15 @@ export function openBossFight(expUid) {
   const btnSpecial = h('button', { class: 'boss-btn special' }, h('b', {}, '💥'), 'Spezial');
   const result = h('div', { class: 'boss-result hidden' });
   const weak = m.weak ? ` · schwach gegen ${ELEMENTS[m.weak].icon}` : '';
+  const tr = f.m.trait && TRAITS[f.m.trait];
+  const v = opts.veteran;
 
-  const root = h('div', { id: 'boss', class: `${exp.veteran ? 'vet' : ''} ${exp.veteran === 'alpha' ? 'alpha' : ''} ${exp.night ? 'night' : ''}` },
+  const root = h('div', { id: 'boss', class: `${v ? 'vet' : ''} ${v === 'alpha' ? 'alpha' : ''} ${v === 'legend' ? 'legend' : ''} ${opts.night ? 'night' : ''} ${opts.cls || ''}` },
     h('div', { class: 'boss-top' },
-      h('div', { class: 'grow' }, h('div', { class: 'boss-name' }, f.m.name), h('div', { class: 'small muted' }, `Stufe ${m.tier}${weak}`),
-        h('div', { class: 'boss-moves small' }, [...new Set(f.moves)].map((k) => h('span', { title: MOVE_INFO[k] }, MOVE_INFO[k].split(' ')[0])))),
+      h('div', { class: 'grow' }, h('div', { class: 'boss-name' }, opts.title || f.m.name),
+        h('div', { class: 'small muted' }, opts.sub || `Stufe ${m.tier}${weak}`),
+        h('div', { class: 'boss-moves small' }, [...new Set(f.moves)].map((k) => h('span', { title: MOVE_INFO[k] }, MOVE_INFO[k].split(' ')[0])),
+          tr && h('span', { class: 'trait-chip', title: tr.text }, `${tr.icon} ${tr.name}`))),
       h('div', { class: 'center small' }, h('div', { class: 'muted' }, 'Zeit'), timer),
       h('button', { class: 'boss-quit', onClick: () => quit() }, '✕')),
     h('div', { class: 'boss-stage' }, portrait, floats, tele),
@@ -52,7 +73,7 @@ export function openBossFight(expUid) {
     h('div', { class: 'boss-party' }, partyEls.map((x) => x.el)),
     h('div', { class: 'boss-gauge-row small' }, h('span', {}, '💥'), gauge),
     h('div', { class: 'boss-controls' }, btnAtk, btnDodge, btnPotion, btnSpecial),
-    h('div', { class: 'boss-hint small muted' }, 'Tippe „Angriff“. Kündigt das Monster einen Angriff an, tippe „Ausweichen“, sobald der Balken grün wird. Vorsicht vor Finten!'),
+    h('div', { class: 'boss-hint small muted' }, tr ? `${tr.icon} ${tr.text}` : 'Tippe „Angriff“. Kündigt das Monster einen Angriff an, tippe „Ausweichen“, sobald der Balken grün wird. Vorsicht vor Finten!'),
     result);
   document.body.append(root);
   setTimeout(() => root.classList.add('in'), 20); // Einblenden (Zeitgeber statt rAF: läuft auch gedrosselt)
@@ -85,6 +106,8 @@ export function openBossFight(expUid) {
   function handle(ev) {
     switch (ev.type) {
       case 'hit': floatText(`${ev.shield ? '🛡️ ' : ''}−${Math.round(ev.dmg)}`, ev.shield ? 'dmg blocked' : 'dmg'); bump(portrait, 'hit'); break;
+      case 'miss': floatText('💨 Daneben!', 'warn'); break;
+      case 'revive': floatText('💀 Steht wieder auf!', 'warn'); bump(root, 'shake'); flash('flash-gold'); play('alarmShort'); break;
       case 'feint': floatText('🎭 Finte!', 'warn'); break;
       case 'stunned': floatText('📢 Gelähmt!', 'warn', 30); bump(root, 'shake'); break;
       case 'stunHit': floatText('Gelähmt …', 'warn', 30); break;
@@ -111,7 +134,7 @@ export function openBossFight(expUid) {
 
   function render() {
     hpBar.firstChild.style.width = `${(f.hp / f.maxHp) * 100}%`;
-    timer.textContent = fmtTime(CONFIG.boss.timeLimit - f.t);
+    timer.textContent = fmtTime(timeLimit - f.t);
     gauge.firstChild.style.width = `${f.gauge}%`;
     btnSpecial.classList.toggle('ready', f.gauge >= 100);
     btnAtk.classList.toggle('cooling', f.t < f.strikeReady);
@@ -151,30 +174,35 @@ export function openBossFight(expUid) {
   function showResult() {
     const r = fightResult(game.state, f);
     const win = r.success;
-    result.replaceChildren(
+    const head = [
       h('div', { class: 'res-icon' }, win ? '🏆' : f.over === 'timeout' ? '⌛' : '💫'),
       h('h2', {}, win ? 'Sieg!' : f.over === 'timeout' ? 'Entkommen' : 'Niederlage'),
       win && h('div', { class: `grade g-${r.grade}` }, r.grade),
       h('p', { class: 'small' }, `${f.dodges} von ${f.attacks} Angriffen ausgewichen · ${Math.round(f.t)} s`),
+    ];
+    const body = opts.result ? opts.result(r, close) : [
       win && h('p', { class: 'small' }, r.grade === 'S' ? '+3 Beute und eine Kiste für einen perfekten Kampf!' : `+${r.bonusRolls} Beute für deinen Kampfstil.`),
-      h('button', { class: 'btn block', onClick: () => close(true) }, 'Weiter'));
+      h('button', { class: 'btn block', onClick: () => close(true) }, 'Weiter'),
+    ];
+    result.replaceChildren(...[...head, ...body].filter(Boolean));
     result.classList.remove('hidden');
     if (win) { confetti(window.innerWidth / 2, window.innerHeight * 0.3, 40); play('success'); } else play('fail');
   }
 
-  // Aufgeben: Der Trupp kämpft automatisch weiter (Ergebnis wie bei einer normalen Jagd).
   function quit() {
-    if (f.over) { close(true); return; }
-    if (!confirm('Kampf verlassen? Der Trupp kämpft dann automatisch weiter – das Ergebnis kommt wie bei einer normalen Jagd.')) return;
+    if (f.over) { if (!opts.result) close(true); return; }
+    if (opts.onQuit) { if (!confirm(opts.quitText || 'Kampf verlassen?')) return; clearInterval(loop); close(false, true); opts.onQuit(); return; }
+    if (!confirm(opts.quitText || 'Kampf verlassen?')) return;
     clearInterval(loop);
     close(false);
   }
 
-  function close(resolve) {
+  function close(resolve, silent = false) {
+    if (!active) return;
     root.classList.remove('in');
     setTimeout(() => root.remove(), 250);
     active = null;
-    if (resolve) finishBossFight(game.state, expUid, f);
+    if (!silent) opts.onClose?.(resolve);
   }
 
   active = { f, root };

@@ -4,6 +4,7 @@ import { LOGIN_REWARDS, MISSION_BONUS } from '../../data/daily.js';
 import { CHESTS } from '../../data/chests.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { RESOURCES } from '../../data/resources.js';
+import { MATERIALS } from '../../data/items.js';
 import {
   claimLogin, loginDayIndex, missionViews, claimMission, claimMissionBonus,
   allMissionsClaimed, nextMidnight,
@@ -22,6 +23,8 @@ export function rewardLabel(state, reward, scaled = true) {
   const parts = Object.entries(reward.resources || {}).map(([k, v]) => `${fmt(Math.round(v * scale))} ${RESOURCES[k]?.icon || k}`);
   for (const [id, n] of Object.entries(reward.chests || {})) parts.push(`${n > 1 ? `${n}× ` : ''}${CHESTS[id]?.icon} ${CHESTS[id]?.name}`);
   for (const id of Object.keys(reward.companions || {})) parts.push(`🐾 ${COMPANIONS[id]?.icon} ${COMPANIONS[id]?.name}`);
+  for (const [id, n] of Object.entries(reward.mats || {})) parts.push(`${n}× ${MATERIALS[id]?.icon || ''} ${MATERIALS[id]?.name || id}`);
+  if (reward.marks) parts.push(`${reward.marks} 🎖️`);
   return parts.join(' · ');
 }
 

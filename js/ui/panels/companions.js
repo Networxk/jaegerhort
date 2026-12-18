@@ -71,6 +71,7 @@ export function companionView(uid) {
         h('div', { class: 'card' }, h('b', {}, 'Boni'),
           bonusLines(c.id, c.level, stars).map((t) => h('div', { class: 'small', style: { marginTop: '4px' } }, t)),
           d.fameScale && h('div', { class: 'small', style: { marginTop: '4px', color: 'var(--gold)' } }, `🏅 Ruhm verstärkt alle Boni: ×${fameFactor(s, c.id).toFixed(2)} (+${Math.round(d.fameScale * 100)} % je Ruhmesstufe)`),
+          d.rankScale && h('div', { class: 'small', style: { marginTop: '4px', color: 'var(--gold)' } }, `🎖️ Jägerrang verstärkt alle Boni: ×${fameFactor(s, c.id).toFixed(2)} (+${Math.round(d.rankScale * 100)} % je Rang über 35)`),
           !max && h('div', { class: 'small muted', style: { marginTop: '6px' } }, `Nächste Stufe: ${bonusLines(c.id, c.level + 1, stars).join(' · ')}`)),
         stars < CONFIG.companions.maxStars && h('div', { class: 'card merge-card' },
           h('b', {}, `✨ Verschmelzen → ${'★'.repeat(stars + 1)}`),

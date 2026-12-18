@@ -13,7 +13,7 @@ import { researchView } from './research.js';
 import { rankView } from './rank.js';
 import { caravansView } from './caravans.js';
 import { decorView } from './decor.js';
-import { rankOf } from '../../systems/rank.js';
+import { rankOf, rankTitle } from '../../systems/rank.js';
 import { bestiaryView } from './bestiary.js';
 import { bestiaryTotal } from '../../systems/bestiary.js';
 import { siegeView } from './siege.js';
@@ -54,7 +54,7 @@ export function openMenuSheet() {
             refreshSheet();
           })),
         h('button', { class: 'list-item', onClick: () => pushView(rankView()) },
-          h('div', { class: 'avatar' }, '🎖️'), h('div', { class: 'grow' }, h('b', {}, `Jägerrang ${rankOf(s)}`), h('div', { class: 'small muted' }, 'Fortschritt und Freischaltungen')), h('span', { class: 'muted' }, '›')),
+          h('div', { class: 'avatar' }, '🎖️'), h('div', { class: 'grow' }, h('b', {}, `Jägerrang ${rankOf(s)} · ${rankTitle(rankOf(s)).name}`), h('div', { class: 'small muted' }, 'Fortschritt und Freischaltungen bis Rang 50')), h('span', { class: 'muted' }, '›')),
         h('button', { class: 'list-item', onClick: () => pushView(caravansView()) },
           h('div', { class: 'avatar' }, '🐫'), h('div', { class: 'grow' }, h('b', {}, 'Karawanen'), h('div', { class: 'small muted' }, s.rooms.some((r) => r.type === 'trade') ? `${s.caravans.length} unterwegs` : 'Braucht einen Handelsposten')), h('span', { class: 'muted' }, '›')),
         contentOpen(s, 1) && h('button', { class: 'list-item', onClick: () => pushView(wondersView()) },

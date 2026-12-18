@@ -243,7 +243,107 @@ Object.assign(BODIES, {
     ${eye(88, 46, 4.5, '#ff7a3a')}${eye(112, 46, 4.5, '#ff7a3a')}`,
 });
 
+// ── Die Wilde Jagd (v0.25) ──
+Object.assign(BODIES, {
+  // Funkenfalter: riesige Flügel mit Augenflecken, Funkenstaub
+  funkenfalter: `
+    <g class="p-wing"><path d="M100 96 Q60 30 18 44 Q8 80 40 100 Q14 120 30 150 Q66 156 100 112Z" fill="#5a4a9a"/><circle cx="48" cy="76" r="12" fill="#ffd84a" opacity=".85"/><circle cx="48" cy="76" r="5" fill="#2a1a4a"/><circle cx="46" cy="132" r="8" fill="#9ad4ff" opacity=".8"/></g>
+    <g class="p-wing p-wing-r"><path d="M100 96 Q140 30 182 44 Q192 80 160 100 Q186 120 170 150 Q134 156 100 112Z" fill="#5a4a9a"/><circle cx="152" cy="76" r="12" fill="#ffd84a" opacity=".85"/><circle cx="152" cy="76" r="5" fill="#2a1a4a"/><circle cx="154" cy="132" r="8" fill="#9ad4ff" opacity=".8"/></g>
+    <g class="p-breath"><ellipse cx="100" cy="112" rx="12" ry="40" fill="#3a2a5a"/><circle cx="100" cy="70" r="13" fill="#3a2a5a"/>
+      <path d="M94 60 Q80 36 70 34 M106 60 Q120 36 130 34" stroke="#c8b8f0" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+    <g class="p-glint">${[[30, 40], [170, 60], [60, 172], [150, 172], [100, 26]].map(([x, y]) => `<path d="M${x} ${y} l3 -8 l3 8 l-3 8z" fill="#ffe86a"/>`).join('')}</g>
+    ${eye(94, 68, 3.5, '#ffe86a')}${eye(106, 68, 3.5, '#ffe86a')}`,
+  // Riffbrecher: Krebs mit Eispanzer, zwei Scheren, Stielaugen
+  riffbrecher: `
+    <g class="p-breath">
+      <path d="M36 158 l-16 16 M50 164 l-10 18 M150 164 l10 18 M164 158 l16 16" stroke="#a04a2a" stroke-width="7" stroke-linecap="round"/>
+      <path d="M60 116 Q40 76 28 66 Q16 62 18 78 Q22 94 46 110" fill="#a04a2a"/>
+      <path d="M28 66 Q8 44 24 30 Q42 26 44 46Z" fill="#e07a4a"/><path d="M28 66 Q14 70 10 56" stroke="#5a1a0a" stroke-width="3" fill="none"/>
+      <path d="M140 116 Q160 76 172 66 Q184 62 182 78 Q178 94 154 110" fill="#a04a2a"/>
+      <path d="M172 66 Q192 44 176 30 Q158 26 156 46Z" fill="#e07a4a"/><path d="M172 66 Q186 70 190 56" stroke="#5a1a0a" stroke-width="3" fill="none"/>
+      <ellipse cx="100" cy="134" rx="66" ry="40" fill="#c05a30"/>
+      <path d="M44 124 Q100 86 156 124" stroke="#ffb080" stroke-width="6" fill="none"/>
+      <path d="M88 112 v-12 M112 112 v-12" stroke="#a04a2a" stroke-width="4"/>
+    </g>
+    <g class="p-glint">${[[70, 124], [100, 110], [130, 124], [100, 140]].map(([x, y]) => `<path d="M${x} ${y} l4 -9 l4 9 l-4 9z" fill="#ffd08a"/>`).join('')}</g>
+    ${eye(88, 98, 5, '#ffe08a')}${eye(112, 98, 5, '#ffe08a')}`,
+  // Gebeinmammut: Knochen, Rippen, Stoßzähne, blaues Seelenlicht
+  knochenmammut: `
+    <g class="p-breath">
+      <path d="M30 150 Q26 90 80 76 Q130 66 160 96 Q176 112 170 150 L150 150 L150 176 L134 176 L132 152 L70 152 L68 176 L52 176 L50 150Z" fill="#c8c0b0"/>
+      <path d="M64 100 v40 M80 94 v48 M96 90 v52 M112 90 v52 M128 94 v46" stroke="#6a6050" stroke-width="5" stroke-linecap="round"/>
+      <path d="M152 100 Q180 96 182 124 Q184 150 170 168" stroke="#bab2a2" stroke-width="14" fill="none" stroke-linecap="round"/>
+      <path d="M158 120 Q198 130 190 162 Q184 174 172 168" stroke="#f0ead8" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M148 124 Q174 142 164 168" stroke="#f0ead8" stroke-width="5" fill="none" stroke-linecap="round"/>
+    </g>
+    <g class="p-glow"><circle cx="150" cy="104" r="11" fill="#7ad0ff" opacity=".45"/><circle cx="96" cy="118" r="16" fill="#7ad0ff" opacity=".2"/></g>
+    ${eye(150, 104, 4.5, '#9ae4ff')}`,
+  // Blutmondtiger: Tigerkopf vor rotem Mond
+  blutmondtiger: `
+    <g class="p-glow"><circle cx="152" cy="42" r="24" fill="#ff3a3a" opacity=".6"/></g>
+    <g class="p-breath">
+      <path d="M44 92 L56 50 L82 76 Q100 68 118 76 L144 50 L156 92 Q170 132 140 162 Q120 180 100 180 Q80 180 60 162 Q30 132 44 92Z" fill="#e07a2a"/>
+      <path d="M58 56 L64 70 L76 74Z M142 56 L136 70 L124 74Z" fill="#f6e6d0"/>
+      <path d="M68 150 Q100 178 132 150 Q122 170 100 172 Q78 170 68 150Z" fill="#f6e6d0"/>
+      <path d="M58 100 l18 6 M54 118 l18 2 M62 136 l14 -2 M142 100 l-18 6 M146 118 l-18 2 M138 136 l-14 -2 M100 76 v14 M90 80 l4 10 M110 80 l-4 10" stroke="#2a1408" stroke-width="5" stroke-linecap="round"/>
+      <path d="M92 138 L100 146 L108 138Z" fill="#3a1a10"/>
+      <path d="M90 156 l4 12 l4 -12 M102 156 l4 12 l4 -12" fill="#fff"/>
+    </g>${eye(80, 118, 6, '#ffcf3a')}${eye(120, 118, 6, '#ffcf3a')}`,
+  // Sturmadler: ausgebreitete Schwingen, weißer Kopf, Blitze
+  sturmadler: `
+    <g class="p-wing"><path d="M96 104 Q50 50 8 66 Q30 80 24 96 Q44 94 48 108 Q64 104 96 120Z" fill="#5a4a3a"/><path d="M24 96 l-8 6 M48 108 l-6 8" stroke="#3a2a1a" stroke-width="3"/></g>
+    <g class="p-wing p-wing-r"><path d="M104 104 Q150 50 192 66 Q170 80 176 96 Q156 94 152 108 Q136 104 104 120Z" fill="#5a4a3a"/><path d="M176 96 l8 6 M152 108 l6 8" stroke="#3a2a1a" stroke-width="3"/></g>
+    <g class="p-breath">
+      <ellipse cx="100" cy="126" rx="24" ry="38" fill="#6a5a46"/>
+      <path d="M86 150 l14 22 l14 -22" fill="#7a6a54"/>
+      <circle cx="100" cy="80" r="20" fill="#f4f0e6"/>
+      <path d="M106 80 Q128 82 122 100 Q116 94 106 92Z" fill="#f0b83a"/>
+      <path d="M88 160 l-6 18 M112 160 l6 18" stroke="#f0b83a" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <g class="p-glint"><path d="M150 18 l-10 22 h10 l-8 20" stroke="#ffe86a" stroke-width="4" fill="none" stroke-linejoin="round"/><path d="M42 22 l-8 18 h8 l-6 16" stroke="#ffe86a" stroke-width="3" fill="none" stroke-linejoin="round"/></g>
+    ${eye(96, 76, 4, '#ffcf3a')}`,
+  // Moosriese: Schildkröte, deren Panzer ein bewaldeter Hügel ist
+  moosriese: `
+    <g class="p-breath">
+      <path d="M44 156 v18 h18 v-18 M138 156 v18 h18 v-18" fill="#5a6a40"/>
+      <path d="M20 160 Q30 80 100 70 Q170 80 180 160Z" fill="#4a6a3a"/>
+      <path d="M40 152 Q50 102 100 94 Q150 102 160 152Z" fill="#5a7a40"/>
+      <path d="M70 122 l14 -10 l14 10 v16 l-14 10 l-14 -10Z M102 122 l14 -10 l14 10 v16 l-14 10 l-14 -10Z" fill="#6a8a48" stroke="#3a5228" stroke-width="2"/>
+      <path d="M58 84 l8 -22 l8 22Z M128 80 l8 -24 l8 24Z M96 70 l6 -18 l6 18Z" fill="#2e5a26"/>
+      <path d="M160 140 Q186 130 194 150 Q192 166 172 166 Q156 164 156 152Z" fill="#7a8a5a"/>
+    </g>
+    <g class="p-glow"><circle cx="100" cy="130" r="12" fill="#7aff7a" opacity=".3"/></g>
+    ${eye(180, 146, 4, '#c8ff6a')}`,
+  // Schlundhai: Hai mit aufgerissenem Maul zwischen Wolken
+  schlundhai: `
+    <g class="p-breath">
+      <path d="M14 110 L0 82 L10 110 L0 138Z" fill="#5a7a98"/>
+      <path d="M90 82 L110 38 L126 84Z" fill="#5a7a98"/>
+      <path d="M14 110 Q60 70 130 80 Q176 86 194 110 Q176 132 130 138 Q60 146 14 110Z" fill="#6a8aa8"/>
+      <path d="M30 116 Q80 140 150 130 Q120 146 70 140Z" fill="#dfeaf2"/>
+      <path d="M92 130 L80 162 L110 136Z" fill="#5a7a98"/>
+      <path d="M150 112 Q172 118 190 110 Q178 130 150 124Z" fill="#7a1a2a"/>
+      <path d="M154 113 l3 5 l3 -5 l3 5 l3 -5 l3 5 l3 -5 l3 5 l3 -5 M156 123 l3 -5 l3 5 l3 -5 l3 5 l3 -5 l3 5" stroke="#fff" stroke-width="1.6" fill="none"/>
+      <path d="M126 96 q-4 12 0 24 M118 96 q-4 12 0 24" stroke="#4a6a88" stroke-width="2" fill="none"/>
+    </g>
+    <g class="p-glint"><ellipse cx="40" cy="170" rx="26" ry="8" fill="#e8eef6" opacity=".5"/><ellipse cx="160" cy="34" rx="22" ry="7" fill="#e8eef6" opacity=".5"/></g>
+    ${eye(160, 98, 4, '#ff4a4a')}`,
+  // Schattenweberin: Spinne im Netz, viele Augen
+  schattenweberin: `
+    <g opacity=".35"><path d="M100 0 V200 M0 100 H200 M14 14 L186 186 M186 14 L14 186" stroke="#cfc8e8" stroke-width="1"/><circle cx="100" cy="100" r="42" fill="none" stroke="#cfc8e8"/><circle cx="100" cy="100" r="72" fill="none" stroke="#cfc8e8"/></g>
+    <g class="p-breath">
+      ${[-1, 1].map((sd) => [0, 1, 2, 3].map((i) => { const y = 96 + i * 14; return `<path d="M${100 + sd * 18} ${y} Q${100 + sd * (60 + i * 6)} ${y - 40 + i * 10} ${100 + sd * (86 + i * 4)} ${y + 30 + i * 8}" stroke="#5a4280" stroke-width="6" fill="none" stroke-linecap="round"/>`; }).join('')).join('')}
+      <ellipse cx="100" cy="140" rx="34" ry="38" fill="#4a3468"/>
+      <path d="M100 118 l10 16 l-10 16 l-10 -16Z" fill="#8a2aff" opacity=".85"/>
+      <ellipse cx="100" cy="94" rx="22" ry="18" fill="#5a4478"/>
+      <path d="M92 108 q-2 10 4 12 M108 108 q2 10 -4 12" stroke="#c8f04a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g>
+    ${eye(92, 90, 3.5, '#c8f04a')}${eye(108, 90, 3.5, '#c8f04a')}${eye(86, 82, 2.5, '#c8f04a')}${eye(114, 82, 2.5, '#c8f04a')}${eye(97, 80, 2, '#c8f04a')}${eye(103, 80, 2, '#c8f04a')}`,
+});
+
 const BACK = {
+  funkenfalter: ['#6a5ab0', '#120a26'], riffbrecher: ['#c06a3a', '#2a0e06'], knochenmammut: ['#7a8a9a', '#141a22'], blutmondtiger: ['#a02a1a', '#1a0606'],
+  sturmadler: ['#8a9ac8', '#1a1e36'], moosriese: ['#6a8a4a', '#16200e'], schlundhai: ['#7a9ac0', '#0e1a2a'], schattenweberin: ['#4a2a6a', '#06020c'],
   sturmwal: ['#6a80a8', '#141c2e'], faulbluete: ['#6a8a3a', '#1a1426'], phoenix: ['#ffb04a', '#4a0e06'],
   eiskraken: ['#4a7ab0', '#081428'], leerenfresser: ['#3a1a5a', '#04020a'], weltenbrecher: ['#6a4a7a', '#0a0612'],
   nachtreisser: ['#4a3a6a', '#0e0816'], kristallwurm: ['#7ab0e0', '#142438'], urherrscher: ['#b08050', '#2a1a0a'], magmawyrm: ['#e05a1a', '#2a0804'], frostbehemoth: ['#9ad4f4', '#14283e'],
@@ -259,12 +359,15 @@ export function portraitSvg(id, { veteran = false } = {}) {
   const [a, b] = BACK[id] || ['#6a5a4a', '#2a1e14'];
   const master = veteran === 'master';
   const alpha = veteran === 'alpha';
-  return `<svg class="portrait ${veteran ? 'vet' : ''} ${master ? 'master' : ''} ${alpha ? 'alpha' : ''}" viewBox="0 0 200 200" aria-label="${MONSTERS[id]?.name || ''}">
-    <defs><radialGradient id="pb-${id}" cx=".5" cy=".42" r=".65"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs>
+  const legend = veteran === 'legend'; // ★★★: schillernder Rahmen
+  const stroke = legend ? `url(#lf-${id})` : alpha ? '#ff7a4a' : master ? '#ffcf5a' : '#c88aff';
+  return `<svg class="portrait ${veteran ? 'vet' : ''} ${master ? 'master' : ''} ${alpha ? 'alpha' : ''} ${legend ? 'legend' : ''}" viewBox="0 0 200 200" aria-label="${MONSTERS[id]?.name || ''}">
+    <defs><radialGradient id="pb-${id}" cx=".5" cy=".42" r=".65"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>
+    ${legend ? `<linearGradient id="lf-${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset=".5" stop-color="#ff6ad5"/><stop offset="1" stop-color="#6ae8ff"/></linearGradient>` : ''}</defs>
     <rect width="200" height="200" rx="28" fill="url(#pb-${id})"/>
     <ellipse cx="100" cy="184" rx="80" ry="10" fill="#000" opacity=".25"/>
     ${body}
-    ${veteran ? `<rect width="200" height="200" rx="28" fill="none" stroke="${alpha ? '#ff7a4a' : master ? '#ffcf5a' : '#c88aff'}" stroke-width="${master ? 8 : 6}" opacity=".9"/>` : ''}
+    ${veteran ? `<rect width="200" height="200" rx="28" fill="none" stroke="${stroke}" stroke-width="${legend ? 10 : master ? 8 : 6}" opacity=".95"/>` : ''}
   </svg>`;
 }
 

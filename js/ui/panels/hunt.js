@@ -22,7 +22,7 @@ import { ELEMENTS } from '../../data/elements.js';
 import { weaponElement, armorElement, elementMult, matchup } from '../../systems/elements.js';
 import { isNight } from '../../systems/expeditions.js';
 import { alphaActive } from '../../systems/alpha.js';
-import { createSquad, deleteSquad, updateSquad, sendSquad, sendAllSquads, squadStatus, readySquads, squadFood } from '../../systems/squads.js';
+import { createSquad, deleteSquad, updateSquad, sendSquad, sendAllSquads, squadStatus, readySquads, squadFood, squadMax } from '../../systems/squads.js';
 import { depthTab } from './depth.js';
 import { weeklyClaimable } from '../../systems/depth.js';
 import { raidPreview, huntDuration } from '../../systems/expeditions.js';
@@ -31,6 +31,11 @@ import { elixirCount } from '../../systems/elixirs.js';
 import { ELIXIRS } from '../../data/elixirs.js';
 import { elixirPicker } from './alchemy.js';
 import { fmt } from '../dom.js';
+import { arenaTab, arenaBadge } from './arena.js';
+import { legendUnlocked, legendKills, masterKills, legendShards } from '../../systems/expeditions.js';
+import { TRAITS } from '../../systems/traits.js';
+
+const legendShardsText = (tier) => { const n = legendShards(tier); return n ? `${n} 🌠 Legendensplitter je Erlegung` : 'Legendensplitter erst ab Monsterstufe 6'; };
 
 const el = (id) => (id ? `${ELEMENTS[id].icon} ${ELEMENTS[id].name}` : '');
 const effAtk = (s, x, m) => attackPower(s, x) * elementMult(weaponElement(s, x), m);
@@ -51,17 +56,19 @@ export function openHuntSheet(startTab) {
   if (startTab) tab = startTab;
   openSheet({
     id: 'hunt',
-    title: () => ({ map: '🗺️ Weltkarte', hunt: '🏹 Jagd', explore: '🧭 Erkundungen', depth: '🕳️ Grollende Tiefe' })[tab],
+    title: () => ({ map: '🗺️ Weltkarte', hunt: '🏹 Jagd', explore: '🧭 Erkundungen', depth: '🕳️ Grollende Tiefe', arena: '🏟️ Bestienarena' })[tab],
     render: () => {
       const s = game.state;
       const count = (n) => (n ? h('i', { class: 'seg-badge' }, n) : null);
-      const seg = h('div', { class: 'seg seg4' },
+      const seg = h('div', { class: 'seg seg4 seg5' },
         h('button', { class: tab === 'map' ? 'active' : '', onClick: () => { tab = 'map'; refreshSheet(); } }, '🗺️ Karte'),
         h('button', { class: tab === 'hunt' ? 'active' : '', onClick: () => { tab = 'hunt'; refreshSheet(); } }, '🏹 Jagd ', count(unseenReports(s) + (alphaActive(s) ? 1 : 0))),
         h('button', { class: tab === 'explore' ? 'active' : '', onClick: () => { tab = 'explore'; refreshSheet(); } },
-          `🧭 Erkund. ${s.explorations.length ? `(${s.explorations.length}) ` : ''}`, count(unseenExploreReports(s))),
+          `🧭 Erk. ${s.explorations.length ? `(${s.explorations.length}) ` : ''}`, count(unseenExploreReports(s))),
         h('button', { class: tab === 'depth' ? 'active' : '', onClick: () => { tab = 'depth'; refreshSheet(); } },
-          `🕳️ Tiefe ${s.depth?.run ? `(${s.depth.run.floor}) ` : ''}`, count(weeklyClaimable(s))));
+          `🕳️ Tiefe ${s.depth?.run ? `(${s.depth.run.floor}) ` : ''}`, count(weeklyClaimable(s))),
+        h('button', { class: tab === 'arena' ? 'active' : '', onClick: () => { tab = 'arena'; refreshSheet(); } }, '🏟️ Arena ', count(arenaBadge(s))));
+      if (tab === 'arena') return h('div', {}, seg, arenaTab(s));
       if (tab === 'explore') return h('div', {}, seg, exploreTab(s));
       if (tab === 'map') return h('div', {}, seg, mapTab(s));
       if (tab === 'depth') return h('div', {}, seg, depthTab(s));
@@ -88,7 +95,7 @@ export function openHuntSheet(startTab) {
           class: `list-item ${r.seen ? '' : 'selected'}`, onClick: () => pushView(reportView(r.uid)),
         },
         h('div', { class: 'avatar' }, MONSTERS[r.monsterId]?.icon),
-        h('div', { class: 'grow' }, h('b', {}, `${MONSTERS[r.monsterId]?.name}${r.veteran === 'raid' ? ' 🌍' : r.veteran === 'alpha' ? ' 🐾' : r.veteran === 'master' ? ' ★★' : r.veteran ? ' ★' : ''}`), h('div', { class: 'small muted' }, OUTCOME[r.outcome])),
+        h('div', { class: 'grow' }, h('b', {}, `${MONSTERS[r.monsterId]?.name}${r.veteran === 'raid' ? ' 🌍' : r.veteran === 'alpha' ? ' 🐾' : r.veteran === 'legend' ? ' ★★★' : r.veteran === 'master' ? ' ★★' : r.veteran ? ' ★' : ''}`), h('div', { class: 'small muted' }, OUTCOME[r.outcome])),
         !r.seen && h('span', { class: 'tag gold' }, 'neu'))),
         h('div', { class: 'section-title' }, 'Monster'),
         monsterList(s).map((m) => h('button', {
@@ -103,7 +110,9 @@ export function openHuntSheet(startTab) {
         h('div', { class: 'grow' },
           h('div', { class: 'row' }, h('b', {}, m.unlocked ? m.name : '???'), h('span', { class: 'tag' }, `Stufe ${m.tier}`)),
           h('div', { class: 'small muted' }, m.unlocked ? `${m.title} · ${m.region} · ${fmtDuration(huntDuration(s, m))}${m.weak ? ' · schwach: ' + ELEMENTS[m.weak].icon : ''}` : `Erst ${MONSTERS[m.requires].name} erlegen`)),
+        m.unlocked && m.trait && TRAITS[m.trait] && h('span', { class: 'tag trait-tag', title: TRAITS[m.trait].text }, TRAITS[m.trait].icon),
         m.vetUnlocked && h('span', { class: 'tag vet' }, `★ ${m.vetKills}`),
+        legendKills(s, m.id) > 0 && h('span', { class: 'tag legend-tag' }, `★★★ ${legendKills(s, m.id)}`),
         m.kills > 0 && h('span', { class: 'tag good' }, `${m.kills}×`))));
     },
   });
@@ -178,14 +187,14 @@ function squadsBlock(s) {
   const ready = readySquads(s);
   return h('div', {},
     h('div', { class: 'row', style: { margin: '6px 2px' } },
-      h('span', { class: 'section-title grow', style: { margin: 0 } }, `🚩 Trupps (${list.length}/${CONFIG.squads.max})`),
+      h('span', { class: 'section-title grow', style: { margin: 0 } }, `🚩 Trupps (${list.length}/${squadMax(s)})`),
       list.length > 0 && btn(`🚀 Alle los (${ready})`, () => { if (!sendAllSquads(s)) toast('Kein Trupp ist bereit.', 'warn'); }, { cls: 'small', disabled: !ready })),
     list.length === 0 && h('div', { class: 'card small muted' }, 'Stelle in der Jagdplanung einen Trupp zusammen und tippe „💾 Als Trupp speichern“. Dann schickst du ihn mit einem Tipp los – oder er zieht mit „Auto“ von selbst immer wieder los, sobald alle erholt sind (auch wenn die App zu ist).'),
     list.map((sq) => {
       const m = MONSTERS[sq.monsterId];
       const st = squadStatus(s, sq, { auto: sq.auto });
       const members = sq.members.map((uid) => getHunter(s, uid)).filter(Boolean);
-      const label = sq.veteran === 'master' ? ' ★★' : sq.veteran ? ' ★' : '';
+      const label = sq.veteran === 'legend' ? ' ★★★' : sq.veteran === 'master' ? ' ★★' : sq.veteran ? ' ★' : '';
       return h('div', { class: `card squad-card ${sq.auto ? 'auto' : ''}` },
         h('div', { class: 'row' },
           h('span', { class: 'big-icon', style: { fontSize: '26px' } }, m.icon),
@@ -215,6 +224,7 @@ function monsterView(id) {
       if (sel.veteran === 'raid' && (id !== RAID_MONSTER || !raidOpen(s))) sel.veteran = false;
       if (sel.elixir && elixirCount(s, sel.elixir) < 1) sel.elixir = null;
       if (sel.veteran && sel.veteran !== 'alpha' && sel.veteran !== 'raid' && !vetUnlocked(s, id)) sel.veteran = false;
+      if (sel.veteran === 'legend' && !legendUnlocked(s, id)) sel.veteran = 'master';
       if (sel.veteran === 'master' && !masterUnlocked(s, id)) sel.veteran = true;
       const night = isNight(s.time);
       const m = monsterStats(id, sel.veteran, { night });
@@ -246,6 +256,13 @@ function monsterView(id) {
               sel.veteran = 'master'; refreshTop();
             },
           }, masterUnlocked(s, id) ? '★★ Meister' : '🔒 ★★'),
+          masterUnlocked(s, id) && h('button', {
+            class: `vet-btn legend-btn ${sel.veteran === 'legend' ? 'active' : ''} ${legendUnlocked(s, id) ? '' : 'locked'}`,
+            onClick: () => {
+              if (!legendUnlocked(s, id)) { toast(`★★★ Legende ab Jägerrang 25 und ${CONFIG.legend.unlockMaster} Meister-Erlegungen (${Math.min(masterKills(s, id), CONFIG.legend.unlockMaster)}/${CONFIG.legend.unlockMaster})`); return; }
+              sel.veteran = 'legend'; refreshTop();
+            },
+          }, legendUnlocked(s, id) ? '★★★' : '🔒 ★★★'),
           alphaActive(s, id) && h('button', { class: `vet-btn alpha-btn ${sel.veteran === 'alpha' ? 'active' : ''}`, onClick: () => { sel.veteran = 'alpha'; refreshTop(); } }, '🐾 Alpha'),
           id === RAID_MONSTER && raidOpen(s) && h('button', { class: `vet-btn raid-btn ${isRaid ? 'active' : ''}`, onClick: () => { sel.veteran = 'raid'; refreshTop(); } }, '🌍 Weltboss')),
         night && h('div', { class: 'night-note small' }, `🌙 Nachtjagd: Monster +${Math.round((CONFIG.night.hp - 1) * 100)} % stärker, dafür +${Math.round((CONFIG.night.coins - 1) * 100)} % Münzen, mehr EP und doppelt so oft Seltenes.`),
@@ -267,7 +284,7 @@ function monsterView(id) {
               h('button', { onClick: () => { sel.potions = Math.min(Math.floor(s.resources.potions), sel.potions + 1); refreshTop(); } }, '+'))),
           elixirPicker(s, sel.elixir, (e) => { sel.elixir = e; refreshTop(); }),
           isRaid && h('div', { class: 'small raid-note' }, `🌍 Lebensbalken diese Woche: ${fmt(raidState(s).hp)} / ${fmt(raidState(s).maxHp)} – jeder Angriff zählt, auch ohne Sieg.`),
-          h('div', { class: 'btn-row' }, btn(status.ok ? (isRaid ? '🌍 Weltboss angreifen' : sel.veteran === 'alpha' ? '🐾 Bestie jagen' : sel.veteran === 'master' ? '★★ Meisterjagd starten' : sel.veteran ? '★ Veteranenjagd starten' : '🏹 Jagd starten') : status.reason, () => {
+          h('div', { class: 'btn-row' }, btn(status.ok ? (isRaid ? '🌍 Weltboss angreifen' : sel.veteran === 'alpha' ? '🐾 Bestie jagen' : sel.veteran === 'legend' ? '★★★ Legendenjagd starten' : sel.veteran === 'master' ? '★★ Meisterjagd starten' : sel.veteran ? '★ Veteranenjagd starten' : '🏹 Jagd starten') : status.reason, () => {
             const r = startHunt(s, id, sel.party, sel.potions, sel.veteran, { elixir: sel.elixir });
             if (r.ok) { sel.party = []; sel.potions = 0; sel.elixir = null; popView(); } else toast(r.reason, 'warn');
           }, { disabled: !status.ok }),
@@ -286,6 +303,8 @@ function monsterView(id) {
           bossEligible(s, id, sel.veteran) && h('div', { class: 'small muted', style: { marginTop: '4px' } },
             'Bosskampf: Du steuerst selbst – gutes Ausweichen bringt Extrabeute. Verlassen geht jederzeit, dann kämpft der Trupp automatisch weiter.')),
         h('div', { class: `card ${sel.veteran ? 'vet-card' : ''}` },
+          sel.veteran === 'legend' && h('div', { class: 'vet-note small legend-note' }, `★★★ Legende: die stärkste Form dieses Monsters. +${CONFIG.legend.extraRolls} Beute zusätzlich, ${Math.round(CONFIG.legend.chestChance * 100)} % Ältestenkiste und ${legendShardsText(m.tier)}.`),
+          m.trait && TRAITS[m.trait] && h('div', { class: 'trait-note small' }, h('b', {}, `${TRAITS[m.trait].icon} ${TRAITS[m.trait].name}: `), TRAITS[m.trait].text),
           sel.veteran === 'master' && h('div', { class: 'vet-note small master-note' }, `★★ Meister: noch einmal deutlich stärker als der Veteran – dafür +${CONFIG.master.extraRolls} Beute zusätzlich und ${Math.round(CONFIG.master.chestChance * 100)} % Chance auf eine Ältestenkiste.`),
           sel.veteran === true && h('div', { class: 'vet-note small' }, `★ Veteran: viel stärker, dafür doppelte Münzen, ${CONFIG.veteran.extraRolls} Extrabeute, öfter Seltenes und ${Math.round(CONFIG.veteran.chestChance * 100)} % Chance auf eine Kiste.`),
           h('div', { class: 'row', style: { alignItems: 'flex-start' } },
@@ -353,6 +372,8 @@ function reportView(uid) {
           r.pet && h('div', { class: 'tag good', style: { marginTop: '6px' } }, '🐾 Ein Jungtier ist dem Trupp gefolgt!'),
           r.night && h('div', { class: 'tag', style: { marginTop: '6px' } }, '🌙 Nachtjagd'),
           r.alpha && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, '🐾 Wandernde Bestie erlegt!'),
+          r.legend && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, '★★★ Legende erlegt!'),
+          r.bounties && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, `🎯 ${r.bounties.length > 1 ? `${r.bounties.length} Kopfgelder` : 'Kopfgeld'} erfüllt – am Brett abholen!`),
           r.squad && h('div', { class: 'tag', style: { marginTop: '6px' } }, '🚩 Trupp-Jagd'),
           r.elixir && h('div', { class: 'tag', style: { marginTop: '6px' } }, `⚗️ ${ELIXIRS[r.elixir]?.icon} ${ELIXIRS[r.elixir]?.name}`),
           r.raid && h('div', { class: 'tag gold', style: { marginTop: '6px' } }, `🌍 ${fmt(r.raid.dealt)} Schaden am Weltboss (${Math.round(r.raid.pct * 100)} % der Woche)${r.raid.killed ? ' – bezwungen!' : ''}`),

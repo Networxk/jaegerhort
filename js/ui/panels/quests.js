@@ -13,6 +13,8 @@ import { huntSeasonTab } from './huntseason.js';
 import { chronicleBlock } from './chronicle.js';
 import { chapterClaimable } from '../../systems/chapters.js';
 import { seasonClaimable } from '../../systems/huntseason.js';
+import { bountiesTab } from './bounties.js';
+import { bountyClaimable } from '../../systems/bounties.js';
 
 // Von außen einen Reiter öffnen (z. B. aus dem Erfolgs-Pop-up).
 export function openQuestsTab(name) { tab = name; openQuestsSheet(); }
@@ -50,12 +52,14 @@ export function openQuestsSheet() {
       const story = claimableCount(s) + chapterClaimable(s);
       const ach = claimableAchievements(s);
       const season = seasonClaimable(s);
-      const seg = h('div', { class: 'seg seg4' },
+      const bounty = bountyClaimable(s);
+      const seg = h('div', { class: 'seg seg4 seg5' },
         h('button', { class: tab === 'daily' ? 'active' : '', onClick: () => { tab = 'daily'; refreshSheet(); } }, `Täglich${daily ? ` (${daily})` : ''}`),
+        h('button', { class: tab === 'bounty' ? 'active' : '', onClick: () => { tab = 'bounty'; refreshSheet(); } }, `🎯 Kopfgeld${bounty ? ` (${bounty})` : ''}`),
         h('button', { class: tab === 'season' ? 'active' : '', onClick: () => { tab = 'season'; refreshSheet(); } }, `🏅 Saison${season ? ` (${season})` : ''}`),
         h('button', { class: tab === 'story' ? 'active' : '', onClick: () => { tab = 'story'; refreshSheet(); } }, `📖 Chronik${story ? ` (${story})` : ''}`),
         h('button', { class: tab === 'ach' ? 'active' : '', onClick: () => { tab = 'ach'; refreshSheet(); } }, `Erfolge${ach ? ` (${ach})` : ''}`));
-      return h('div', {}, seg, tab === 'daily' ? dailyTab(s) : tab === 'season' ? huntSeasonTab(s) : tab === 'story' ? questsTab(s) : achievementsTab(s));
+      return h('div', {}, seg, tab === 'daily' ? dailyTab(s) : tab === 'bounty' ? bountiesTab(s) : tab === 'season' ? huntSeasonTab(s) : tab === 'story' ? questsTab(s) : achievementsTab(s));
     },
   });
 }

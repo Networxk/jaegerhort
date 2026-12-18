@@ -5,7 +5,8 @@ import { MONSTERS } from '../../data/monsters.js';
 import { ELEMENTS } from '../../data/elements.js';
 import { getHunter } from '../../core/state.js';
 import { regionUnlocked } from '../../systems/explore.js';
-import { vetUnlocked } from '../../systems/expeditions.js';
+import { vetUnlocked, isUnlocked } from '../../systems/expeditions.js';
+import { TRAITS } from '../../systems/traits.js';
 import { alphaActive } from '../../systems/alpha.js';
 import { contentOpen } from '../../systems/chapteropen.js';
 import { withPet } from '../../systems/companions.js';
@@ -116,7 +117,7 @@ function node(s, id, frontierId) {
   const m = MONSTERS[r.monster];
   const open = regionUnlocked(s, id);
   const kills = s.stats.hunts[r.monster] || 0;
-  const busy = s.expeditions.some((e) => e.monsterId === r.monster) || s.explorations.some((e) => e.regionId === id);
+  const busy = s.expeditions.some((e) => e.monsterId === r.monster || r.rivals?.includes(e.monsterId)) || s.explorations.some((e) => e.regionId === id);
   const cls = ['map-node', open ? '' : 'locked', id === frontierId ? 'frontier' : '', busy ? 'busy' : ''].join(' ');
   return h('button', {
     class: cls, style: { left: `${r.map.x}%`, top: `${r.map.y}%` },
@@ -133,8 +134,12 @@ function node(s, id, frontierId) {
     vetUnlocked(s, r.monster) && ' · ★',
     m.weak && ` · ${ELEMENTS[m.weak].icon}`),
   id === frontierId && h('div', { class: 'node-new' }, 'Neu!'),
-  alphaActive(s, r.monster) && h('div', { class: 'node-alpha' }, '🐾 Alpha!'));
+  open && rivalsOf(s, id).length > 0 && h('div', { class: 'node-rivals' }, rivalsOf(s, id).map((rid) => (isUnlocked(s, rid) ? MONSTERS[rid].icon : '❔')).join('')),
+  (alphaActive(s, r.monster) || (r.rivals || []).some((rid) => alphaActive(s, rid))) && h('div', { class: 'node-alpha' }, '🐾 Alpha!'));
 }
+
+// Neue Bewohner eines Gebiets (Wilde Jagd), soweit ihr Kapitel offen ist
+const rivalsOf = (s, id) => (REGIONS[id].rivals || []).filter((rid) => contentOpen(s, MONSTERS[rid].chapter));
 
 export function mapTab(s) {
   const order = regionOrder().filter((id) => contentOpen(s, REGIONS[id].chapter)); // Chronik-Gebiete erst mit ihrem Kapitel
@@ -166,7 +171,7 @@ export function areaView(id) {
       const m = MONSTERS[r.monster];
       if (!regionUnlocked(s, id)) return null;
       const kills = s.stats.hunts[r.monster] || 0;
-      const hunts = s.expeditions.filter((e) => e.monsterId === r.monster);
+      const hunts = s.expeditions.filter((e) => e.monsterId === r.monster || r.rivals?.includes(e.monsterId));
       const trips = s.explorations.filter((e) => e.regionId === id);
       return h('div', {},
         h('div', { class: 'card area-hero', style: { '--c': r.map.color } },
@@ -183,6 +188,20 @@ export function areaView(id) {
             m.element && h('span', { class: 'tag elem-resist' }, `widersteht ${ELEMENTS[m.element].icon}`)),
           h('div', { class: 'btn-row' }, btn(`🏹 ${m.name} jagen`, () => pushView(monsterPlanView(r.monster))),
             alphaActive(s, r.monster) && btn('🐾 Alpha jagen', () => pushView(monsterPlanView(r.monster, 'alpha')), { cls: 'alpha-start' }))),
+        rivalsOf(s, id).map((rid) => {
+          const x = MONSTERS[rid];
+          const ok = isUnlocked(s, rid);
+          const t = TRAITS[x.trait];
+          return h('div', { class: 'card rival-card' },
+            h('div', { class: 'row' },
+              h('span', { class: 'big-icon' }, ok ? x.icon : '❔'),
+              h('div', { class: 'grow' }, h('b', {}, ok ? x.name : 'Unbekannte Spuren …'),
+                h('div', { class: 'small muted' }, ok ? `${x.title} · Stufe ${x.tier} · neu hier` : `Erst ${MONSTERS[x.requires]?.name} erlegen`)),
+              (s.stats.hunts[rid] || 0) > 0 && h('span', { class: 'tag good' }, `🏆 ${s.stats.hunts[rid]}`)),
+            ok && t && h('div', { class: 'small trait-note' }, h('b', {}, `${t.icon} ${t.name}: `), t.text),
+            ok && h('div', { class: 'btn-row' }, btn(`🏹 ${x.name} jagen`, () => pushView(monsterPlanView(rid))),
+              alphaActive(s, rid) && btn('🐾 Alpha jagen', () => pushView(monsterPlanView(rid, 'alpha')), { cls: 'alpha-start' })));
+        }),
         h('div', { class: 'card' },
           h('div', { class: 'row' },
             h('span', { class: 'big-icon' }, '🧭'),

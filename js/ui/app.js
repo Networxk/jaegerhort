@@ -46,6 +46,7 @@ import { showSeasonEnd } from './panels/huntseason.js';
 import { showChapterOpen, showChapterDone } from './panels/chronicle.js';
 import { showWonderBuilt } from './panels/wonders.js';
 import { chapterClaimable } from '../systems/chapters.js';
+import { bountyClaimable } from '../systems/bounties.js';
 
 // Neuer Tab in der Navigation = Eintrag hier + Button in index.html.
 const TABS = {
@@ -198,8 +199,10 @@ export function initUI() {
     banner({ icon: '☄️', title: 'Weltboss bezwungen!', sub: 'Der Weltenbrecher fällt – bis nächste Woche', kind: 'victory', ms: 3200 });
     confetti();
   });
-  on('rankUp', ({ rank, perks }) => {
-    banner({ icon: '🎖️', title: `Jägerrang ${rank}!`, sub: perks.length ? perks.map((p) => `${p.icon} ${p.text}`).join(' · ') : `+1 % Ertrag für das ganze Dorf`, kind: 'victory', ms: 3200 });
+  on('rankUp', ({ rank, perks, log = [], title }) => {
+    const sub = [title && `„${title}“`, ...perks.map((p) => `${p.icon} ${p.text}`)].filter(Boolean).join(' · ') || '+1 % Ertrag für das ganze Dorf';
+    banner({ icon: '🎖️', title: `Jägerrang ${rank}!`, sub, kind: 'victory', ms: 3600 });
+    if (log.length) toast(`🎖️ Rang-Belohnung: ${log.join(', ')}`);
     play('levelup');
     confetti();
     renderVillage();
@@ -246,7 +249,7 @@ function updateBadges() {
   };
   set('hunt', unseenReports(s) + unseenExploreReports(s) + (alphaActive(s) ? 1 : 0) + weeklyClaimable(s));
   set('hunters', openSpecCount(s));
-  set('quests', claimableCount(s) + claimableDailyCount(s) + claimableAchievements(s) + seasonClaimable(s) + huntSeasonClaimable(s) + chapterClaimable(s));
+  set('quests', claimableCount(s) + claimableDailyCount(s) + claimableAchievements(s) + seasonClaimable(s) + huntSeasonClaimable(s) + chapterClaimable(s) + bountyClaimable(s));
   set('inventory', totalChests(s));
 }
 

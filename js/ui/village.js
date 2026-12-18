@@ -18,7 +18,7 @@ import { DECOR } from '../data/decor.js';
 import { isDamaged } from '../systems/bonuses.js';
 import { neighborBonus } from '../systems/neighbors.js';
 import { initParallax } from './parallax.js';
-import { rankOf } from '../systems/rank.js';
+import { rankOf, rankTitle } from '../systems/rank.js';
 import { rankView } from './panels/rank.js';
 import { decorView } from './panels/decor.js';
 import { wondersView } from './panels/wonders.js';
@@ -158,7 +158,10 @@ function updateSurface() {
   sky.away.classList.toggle('hidden', !hunts && !trips && !cars);
   const text = [hunts && `🏹 ${hunts}`, trips && `🧭 ${trips}`, cars && `🐫 ${cars}`].filter(Boolean).join('  ');
   const rank = String(rankOf(s));
-  if (sky.rankNum.textContent !== rank) sky.rankNum.textContent = rank;
+  if (sky.rankNum.textContent !== rank) {
+    sky.rankNum.textContent = rank;
+    sky.rank.className = `rank-pill ${rankTitle(Number(rank)).cls}`; // Farbe nach Titel (Bronze … Legende)
+  }
   const built = s.wonders?.built || [];
   const decorKey = `${(s.decor || []).join(',')}|${built.join(',')}`;
   if (decorKey !== sky.decorKey) {
