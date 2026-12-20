@@ -75,6 +75,7 @@ export function sellGear(state, gearUid) {
   state.inventory.gear = state.inventory.gear.filter((g) => g !== gear);
   const value = gearValue(gear.id, gear.plus || 0);
   addResource(state, 'coins', value);
+  if (gear.oreIn) state.resources.ore = (state.resources.ore || 0) + gear.oreIn; // eingezahltes Erz zurück
   emit('structure');
   return { ok: true, value };
 }

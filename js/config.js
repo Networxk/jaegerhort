@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   gameTitle: 'Jägerhort',
-  version: '0.25',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
+  version: '0.26',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
   saveKey: 'jaegerhort-save',
   saveVersion: 13,
   autosaveSec: 10,

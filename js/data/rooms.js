@@ -7,7 +7,7 @@
 //   stat        Jäger-Wert, der die Arbeit beschleunigt (siehe data/resources.js)
 //   produces    Ertrag pro Zyklus und Modul auf Stufe 1. Sonderfall 'recruit' = ein neuer Jäger
 //   consumes    Verbrauch pro Zyklus und Modul (optional)
-//   autoCollect Ertrag geht ohne Ernten direkt ins Lager (auch offline)
+//   autoCollect Ertrag geht ohne Ernten direkt ins Lager (auch offline); Zahl = erst ab dieser Ausbaustufe
 //   cycleSec    Zyklusdauer bei voller Besetzung mit Wert 5
 //   trainSec    nur Training: Grundzeit pro Punkt (× aktueller Wert ^ CONFIG.trainCurve)
 //   workersPerModule  optional, sonst CONFIG.workersPerModule
@@ -45,8 +45,8 @@ export const ROOMS = {
   },
   mine: {
     name: 'Erzmine', icon: '⛏️', color: '#5f636b', kind: 'production', stat: 'STR',
-    desc: 'Tief im Fels wird Erz geschlagen – für die Schmiede und jeden Ausbau.',
-    produces: { ore: 10 }, cycleSec: 45,
+    desc: 'Tief im Fels wird Erz geschlagen – für die Schmiede und jeden Ausbau. Ab Ausbaustufe 4 fördert ein Förderband das Erz von selbst ins Lager, auch wenn du nicht da bist.',
+    produces: { ore: 10 }, cycleSec: 45, autoCollect: 4,
     mergeable: true, buildable: true, maxLevel: 3,
     cost: { coins: 150 }, upgradeCost: [{ coins: 350 }, { coins: 1000 }], unlockPop: 0,
   },

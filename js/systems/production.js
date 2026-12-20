@@ -78,9 +78,15 @@ function boostedOutput(state, room) {
   return out;
 }
 
+// Liefert der Raum von selbst ins Lager? autoCollect: true = immer, Zahl = ab dieser Ausbaustufe (Erzmine ab 4)
+export function autoCollects(room) {
+  const a = ROOMS[room.type]?.autoCollect;
+  return a === true || (typeof a === 'number' && room.level >= a);
+}
+
 function tickProduction(state, room, dt) {
   const def = ROOMS[room.type];
-  if (room.ready && def.autoCollect) collectRoom(state, room, { silent: true }); // ältere Spielstände
+  if (room.ready && autoCollects(room)) collectRoom(state, room, { silent: true }); // ältere Spielstände
   // Quartiere: Ohne freies Bett wartet niemand an der Tür – es geht weiter, sobald Platz ist.
   if (def.produces?.recruit && population(state) >= populationCap(state)) {
     if (room.ready?.recruit) { room.ready = null; room.progress = 1; }
@@ -102,7 +108,7 @@ function tickProduction(state, room, dt) {
   room.blocked = null;
   room.progress = 0;
   room.ready = boostedOutput(state, room);
-  if (ROOMS[room.type].autoCollect) {
+  if (autoCollects(room)) {
     const got = collectRoom(state, room, { silent: true });
     if (got) emit('autoCollect', { roomUid: room.uid, got });
   }

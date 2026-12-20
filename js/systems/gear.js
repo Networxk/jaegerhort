@@ -97,7 +97,8 @@ export function salvagePreview(state, g) {
     const c = upgradeCost({ id: g.id, plus: t - 1 }, null, { ignoreMax: true });
     if (c) for (const [id, n] of Object.entries(c.mats)) add(id, Math.floor(n * S.upgrade));
   }
-  const ore = Math.round((r?.cost.ore || 5) * S.ore * (1 + gearPlus(g) * 0.5));
+  // + eingezahltes Erz für die nächste Stufe kommt vollständig zurück
+  const ore = Math.round((r?.cost.ore || 5) * S.ore * (1 + gearPlus(g) * 0.5)) + oreDeposited(g);
   return { mats, ore };
 }
 
@@ -117,15 +118,39 @@ export function salvageGear(state, gearUid) {
 
 export const bestForgeLevel = (state) => Math.max(0, ...state.rooms.filter((r) => r.type === 'forge').map((r) => r.level));
 
+// Erz in Raten: Die Schmiede bewahrt eingezahltes Erz für die nächste Stufe auf (g.oreIn).
+// So scheitern große Verbesserungen nicht an der Lagergrenze.
+export const oreDeposited = (g) => g?.oreIn || 0;
+export const oreStillNeeded = (g, c) => Math.max(0, (c?.cost.ore || 0) - oreDeposited(g));
+
 export function upgradeGearStatus(state, g) {
   const c = upgradeCost(g, state);
   if (!c) return { ok: false, reason: 'Höchste Stufe erreicht', max: true };
   const forge = bestForgeLevel(state);
   if (!forge) return { ok: false, reason: 'Erst eine Schmiede bauen', cost: c };
   if (forge < c.forgeLevel) return { ok: false, reason: `Schmiede Stufe ${c.forgeLevel} nötig`, cost: c };
-  if (!canAfford(state, c.cost)) return { ok: false, reason: 'Zu wenig Münzen oder Erz', cost: c };
+  if ((state.resources.coins || 0) < (c.cost.coins || 0)) return { ok: false, reason: 'Zu wenig Münzen', cost: c };
   if (!Object.entries(c.mats).every(([id, n]) => (state.inventory.mats[id] || 0) >= n)) return { ok: false, reason: 'Materialien fehlen', cost: c };
+  const need = oreStillNeeded(g, c);
+  if ((state.resources.ore || 0) < need) {
+    return { ok: false, reason: `Noch ${need - Math.floor(state.resources.ore || 0)} Erz – einzahlen`, cost: c, ore: true, canDeposit: (state.resources.ore || 0) >= 1 };
+  }
   return { ok: true, cost: c };
+}
+
+// Verfügbares Erz (bis zum Bedarf) in der Schmiede für dieses Teil einzahlen
+export function depositOre(state, gearUid) {
+  const g = state.inventory.gear.find((x) => x.uid === gearUid);
+  if (!g) return { ok: false, reason: 'Nicht gefunden' };
+  const c = upgradeCost(g, state);
+  if (!c) return { ok: false, reason: 'Höchste Stufe erreicht' };
+  const n = Math.min(Math.floor(state.resources.ore || 0), oreStillNeeded(g, c));
+  if (n < 1) return { ok: false, reason: 'Kein Erz im Lager' };
+  state.resources.ore -= n;
+  g.oreIn = oreDeposited(g) + n;
+  emit('structure');
+  emit('toast', { text: `⛏️ ${n} Erz eingezahlt – ${g.oreIn}/${c.cost.ore} für +${c.target}.` });
+  return { ok: true, deposited: n };
 }
 
 export function upgradeGear(state, gearUid) {
@@ -133,7 +158,8 @@ export function upgradeGear(state, gearUid) {
   if (!g) return { ok: false, reason: 'Nicht gefunden' };
   const status = upgradeGearStatus(state, g);
   if (!status.ok) return status;
-  pay(state, status.cost.cost);
+  pay(state, { coins: status.cost.cost.coins || 0, ore: oreStillNeeded(g, status.cost) });
+  g.oreIn = 0;
   for (const [id, n] of Object.entries(status.cost.mats)) {
     state.inventory.mats[id] -= n;
     if (state.inventory.mats[id] <= 0) delete state.inventory.mats[id];
