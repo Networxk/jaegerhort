@@ -1069,3 +1069,9 @@ body.no-motion .cloud, body.no-motion .birds, body.no-motion .walkers { display:
 .arena-hero { background: linear-gradient(160deg, #4a2414, #24100a); box-shadow: inset 0 0 0 1px rgba(255,140,90,.45); }
 .arena-best { font-size: 26px; color: var(--gold); line-height: 1; }
 #boss.arena .boss-name { color: #ffd0a0; }
+/* Arena: großer Weiter-Knopf, Beenden klein und abgesetzt; nach Kampfende kurz gesperrt (Fehltipps) */
+.boss-result.arming button { opacity: .45; }
+.boss-result .arena-next { font-size: 18px; padding: 16px; margin-top: 4px; }
+.boss-result .arena-stop { display: block; margin: 26px auto 0; padding: 8px 14px; font-size: 13px; color: var(--muted); text-decoration: underline; background: none; }
+.ore-deposit { margin-top: 8px; padding: 8px; border-radius: 10px; background: rgba(120,130,150,.14); }
+.ore-deposit .bar { margin-top: 4px; }
