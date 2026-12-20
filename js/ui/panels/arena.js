@@ -57,8 +57,14 @@ function openRound() {
         return [
           h('p', { class: 'small' }, `Runde ${res.round} geschafft! ${res.log.join(' · ')}`),
           h('p', { class: 'small muted' }, `Zwischen den Runden: +${Math.round(CONFIG.arena.heal * 100)} % Leben, Ohnmächtige stehen mit ${Math.round(CONFIG.arena.revive * 100)} % wieder auf.`),
-          h('button', { class: 'btn block', onClick: () => { close(true); setTimeout(openRound, 320); } }, `⚔️ Weiter zu Runde ${res.round + 1}`),
-          h('button', { class: 'btn block secondary', onClick: () => { close(true); showSummary(endArena(game.state)); } }, '🏁 Aufhören und Lohn sichern'),
+          h('button', { class: 'btn block arena-next', onClick: () => { close(true); setTimeout(openRound, 320); } }, `⚔️ Weiter zu Runde ${res.round + 1}`),
+          h('button', {
+            class: 'arena-stop',
+            onClick: () => {
+              if (!confirm(`Lauf nach Runde ${res.round} beenden? Der Lohn bleibt, das Ticket ist verbraucht.`)) return;
+              close(true); showSummary(endArena(game.state));
+            },
+          }, '🏁 Lauf beenden'),
         ];
       }
       return [

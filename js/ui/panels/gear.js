@@ -3,12 +3,12 @@ import { game } from '../../game.js';
 import { CONFIG } from '../../config.js';
 import { GEAR, SLOT_NAMES, MATERIALS } from '../../data/items.js';
 import { equippedBy, gearValue, sellGear } from '../../systems/inventory.js';
-import { upgradeCost, upgradeGearStatus, upgradeGear, gearAtk, gearDef, gearName, gearPlus, bestForgeLevel, maxPlusFor, gearSet, setLabel, salvagePreview, salvageGear } from '../../systems/gear.js';
+import { upgradeCost, upgradeGearStatus, upgradeGear, gearAtk, gearDef, gearName, gearPlus, bestForgeLevel, maxPlusFor, gearSet, setLabel, salvagePreview, salvageGear, oreDeposited, oreStillNeeded, depositOre } from '../../systems/gear.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { RUNES, runeCost } from '../../data/runes.js';
 import { matChip } from '../matsource.js';
 import { runesOpen, runeStatus, socketRune, runeLabel, runeValue, runeCostFor, maxRuneGrade, gradeLabel } from '../../systems/runes.js';
-import { h, btn, costView } from '../dom.js';
+import { h, btn, costView, fmt, bar } from '../dom.js';
 import { popView, toast } from '../overlays.js';
 import { bump, confetti } from '../fx.js';
 import { play } from '../sound.js';
@@ -72,8 +72,16 @@ export function gearView(uid) {
               h('b', { class: 'grow' }, `Stufe +${next.target}`),
               h('span', { class: 'upgrade-arrow' }, `${isWeapon ? '⚔️' : '🛡️'} ${now} → `, h('b', { class: 'up' }, after))),
             h('div', { class: 'small muted', style: { marginTop: '6px' } }, 'Kosten'),
-            costView(s, next.cost),
+            // Erz: nur, was noch fehlt (Eingezahltes liegt schon in der Schmiede)
+            costView(s, oreStillNeeded(g, next) ? { ...next.cost, ore: oreStillNeeded(g, next) } : { coins: next.cost.coins }),
             matsView(s, next.mats),
+            next.cost.ore > 0 && h('div', { class: 'ore-deposit' },
+              h('div', { class: 'row small' }, h('span', { class: 'grow' }, `⛏️ Erz in der Schmiede: ${fmt(oreDeposited(g))} / ${fmt(next.cost.ore)}`),
+                oreStillNeeded(g, next) > 0 && h('span', { class: 'muted' }, `Lager: ${fmt(Math.floor(s.resources.ore || 0))}`)),
+              bar(oreDeposited(g) / next.cost.ore, 'thick'),
+              oreStillNeeded(g, next) > 0 && h('div', { class: 'tiny muted' }, 'Großes Erz-Paket? Zahl es in Raten ein – die Schmiede bewahrt es auf, auch über die Lagergrenze hinaus.'),
+              oreStillNeeded(g, next) > 0 && (s.resources.ore || 0) >= 1 && h('div', { class: 'btn-row' },
+                btn(`⛏️ ${fmt(Math.min(Math.floor(s.resources.ore || 0), oreStillNeeded(g, next)))} Erz einzahlen`, () => { const r = depositOre(s, uid); if (!r.ok) toast(r.reason, 'warn'); }, { cls: 'secondary' }))),
             h('div', { class: 'small muted', style: { marginTop: '6px' } },
               `Braucht Schmiede Stufe ${next.forgeLevel}${bestForgeLevel(s) ? ` (deine: Stufe ${bestForgeLevel(s)})` : ' – noch keine gebaut'}`),
             h('div', { class: 'btn-row' }, btn(status.ok ? `🔨 Auf +${next.target} verbessern` : status.reason, () => {
@@ -84,7 +92,9 @@ export function gearView(uid) {
               confetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 22);
               setTimeout(() => bump(document.querySelector('.gear-big'), 'forged'), 20);
             }, { disabled: !status.ok })))
-          : h('div', { class: 'card center' }, maxPlusFor(s) < 10 ? `✨ +${maxPlusFor(s)} erreicht – ab Jägerrang 6 geht es bis +10.` : '✨ Höchste Stufe erreicht – ein Meisterstück!'),
+          : h('div', { class: 'card center' }, maxPlusFor(s) < 15
+            ? `✨ +${maxPlusFor(s)} erreicht – mit höherem Jägerrang geht es weiter (Rang 6: +10, Rang 30: +12, Rang 40: +15).`
+            : '✨ Höchste Stufe erreicht – ein Meisterstück!'),
         set && h('div', { class: 'small muted', style: { margin: '6px 2px 0' } },
           `Set-Bonus: Waffe und Rüstung des ${setLabel(set).name}-Sets zusammen tragen → +${Math.round(CONFIG.gearSets.atk * 100)} % Angriff, +${Math.round(CONFIG.gearSets.def * 100)} % Schutz und ${setLabel(set).vs}.`),
 

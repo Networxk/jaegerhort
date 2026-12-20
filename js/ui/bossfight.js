@@ -14,6 +14,7 @@ import { bump, confetti, flash } from './fx.js';
 import { play } from './sound.js';
 
 let active = null;
+const RESULT_LOCK_MS = 1200; // so lange sind die Knöpfe nach Kampfende gesperrt
 export const bossFightOpen = () => !!active;
 
 export function openBossFight(expUid) {
@@ -186,6 +187,11 @@ export function fightScreen(f, opts) {
     ];
     result.replaceChildren(...[...head, ...body].filter(Boolean));
     result.classList.remove('hidden');
+    // Schutz vor Fehltipps: Wer eben noch auf „Angriff“ getippt hat, trifft sonst einen Ergebnis-Knopf.
+    const btns = [...result.querySelectorAll('button')];
+    btns.forEach((b) => { b.disabled = true; });
+    result.classList.add('arming');
+    setTimeout(() => { btns.forEach((b) => { b.disabled = false; }); result.classList.remove('arming'); }, RESULT_LOCK_MS);
     if (win) { confetti(window.innerWidth / 2, window.innerHeight * 0.3, 40); play('success'); } else play('fail');
   }
 
