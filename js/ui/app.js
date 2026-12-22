@@ -12,6 +12,7 @@ import { unseenExploreReports } from '../systems/explore.js';
 import { showExploreReturn, exploreReportView } from './panels/explore.js';
 import { bump, confetti, confettiAt, flash, banner } from './fx.js';
 import { play, unlockAudio } from './sound.js';
+import { initMusic } from './music.js';
 import { applySettings } from './settings.js';
 import { RESEARCH } from '../data/research.js';
 import { CONFIG } from '../config.js';
@@ -35,7 +36,8 @@ import { openHuntersSheet } from './panels/hunters.js';
 import { openHuntSheet } from './panels/hunt.js';
 import { openInventorySheet } from './panels/inventory.js';
 import { openQuestsSheet, openQuestsTab } from './panels/quests.js';
-import { openMenuSheet } from './panels/menu.js';
+import { openHubSheet } from './panels/hub.js';
+import { claimableTotal } from '../systems/hub.js';
 import { siegeAlert, showSiegeEnd } from './panels/siege.js';
 import { healAll } from '../systems/hunters.js';
 import { showDepthReport } from './panels/depth.js';
@@ -47,6 +49,13 @@ import { showChapterOpen, showChapterDone } from './panels/chronicle.js';
 import { showWonderBuilt } from './panels/wonders.js';
 import { chapterClaimable } from '../systems/chapters.js';
 import { bountyClaimable } from '../systems/bounties.js';
+import { showHeroJoined } from './panels/heroes.js';
+import { showFestivalStart } from './panels/festival.js';
+import { HEROES } from '../data/heroes.js';
+import { REGIONS } from '../data/regions.js';
+import { CHESTS } from '../data/chests.js';
+import { readyOutposts } from '../systems/outposts.js';
+import { guideBar } from './guide.js';
 
 // Neuer Tab in der Navigation = Eintrag hier + Button in index.html.
 const TABS = {
@@ -54,7 +63,7 @@ const TABS = {
   hunt: { open: openHuntSheet, view: 'hunt' },
   inventory: { open: openInventorySheet, view: 'inventory' },
   quests: { open: openQuestsSheet, view: 'quests' },
-  menu: { open: openMenuSheet, view: 'menu' },
+  menu: { open: () => openHubSheet(), view: 'hub' },
 };
 
 let pending = false;
@@ -101,6 +110,7 @@ export function initUI() {
 
   applySettings();
   unlockAudio();
+  initMusic();
   // Töne zu Spielereignissen (stumm während der Offline-Nachberechnung)
   const SOUND_EVENTS = {
     depart: 'depart', incident: 'alarm', incidentWon: 'success', exploreReport: 'success', companion: 'pet',
@@ -124,7 +134,7 @@ export function initUI() {
     if (r.squad) return; // Trupp-Jagden melden sich nur kurz (Toast), sonst gäbe es ständig Banner
     if (!r.success) { banner({ icon: '💫', title: 'Jagd gescheitert', sub: `${m.name} war zu stark`, kind: 'info', ms: 1800 }); return; }
     banner(r.alpha
-      ? { icon: m.icon, title: 'Wandernde Bestie erlegt!', sub: `Alpha-${m.name} bezwungen – mit Kiste!`, kind: 'victory', ms: 3200 }
+      ? { icon: m.icon, title: 'Wandernde Bestie erlegt!', sub: `Alpha-${m.name} bezwungen – mit Kiste!`, kind: 'victory', ms: 3200, big: true }
       : r.veteran === 'master'
       ? { icon: m.icon, title: '★★ Meister erlegt!', sub: `${m.name} bezwungen${r.chest ? ' – mit Ältestenkiste!' : ''}`, kind: 'victory', ms: 3000 }
       : r.veteran
@@ -153,7 +163,8 @@ export function initUI() {
     confetti();
   });
   on('achievement', (a) => {
-    banner({ icon: a.icon, title: 'Erfolg erreicht!', sub: `${a.title} – Belohnung unter 📜 Aufträge → Erfolge`, kind: 'gold', ms: 2600 });
+    const where = 'Belohnung unter 📜 Aufträge → Erfolge';
+    banner({ icon: a.icon, title: 'Erfolg erreicht!', sub: `${a.title} – ${where}`, kind: 'gold', ms: 2600, group: { id: 'erfolg', name: a.title, many: 'Erfolge erreicht!', where } });
     updateBadges();
   });
   on('siege', ({ phase, warn, wave, waves }) => {
@@ -196,16 +207,32 @@ export function initUI() {
   on('chapterDone', ({ id, log }) => { showChapterDone(id, log); confetti(); play('achievement'); });
   on('wonderBuilt', ({ id }) => { showWonderBuilt(id); confetti(); play('achievement'); });
   on('raidKilled', () => {
-    banner({ icon: '☄️', title: 'Weltboss bezwungen!', sub: 'Der Weltenbrecher fällt – bis nächste Woche', kind: 'victory', ms: 3200 });
+    banner({ icon: '☄️', title: 'Weltboss bezwungen!', sub: 'Der Weltenbrecher fällt – bis nächste Woche', kind: 'victory', ms: 3200, big: true });
     confetti();
   });
   on('rankUp', ({ rank, perks, log = [], title }) => {
     const sub = [title && `„${title}“`, ...perks.map((p) => `${p.icon} ${p.text}`)].filter(Boolean).join(' · ') || '+1 % Ertrag für das ganze Dorf';
-    banner({ icon: '🎖️', title: `Jägerrang ${rank}!`, sub, kind: 'victory', ms: 3600 });
+    banner({ icon: '🎖️', title: `Jägerrang ${rank}!`, sub, kind: 'victory', ms: 3600, big: true });
     if (log.length) toast(`🎖️ Rang-Belohnung: ${log.join(', ')}`);
     play('levelup');
     confetti();
     renderVillage();
+  });
+  on('festival', (e) => showFestivalStart(e));
+  on('heroJoined', (e) => showHeroJoined(e));
+  on('heroHeard', ({ ids }) => {
+    const def = HEROES[ids[0]];
+    banner({ icon: '🌟', title: ids.length > 1 ? `${ids.length} Helden wurden gesichtet!` : `Man erzählt sich von ${def.name} …`, sub: 'Ihre Sagen warten in der 🏰 Zentrale → Dorf → Helden', kind: 'gold', ms: 3400 });
+    play('achievement');
+  });
+  on('plague', ({ id }) => {
+    if (isMuted()) return;
+    banner({ icon: '⚠️', title: 'Außenposten belagert!', sub: `${MONSTERS[REGIONS[id].monster].name} in ${REGIONS[id].name} – jag es, sonst ruht der Nachschub`, kind: 'danger', ms: 3200 });
+    play('alarmShort');
+  });
+  on('outpostFreed', ({ id, chest, marks }) => {
+    if (isMuted()) return;
+    banner({ icon: '🛖', title: 'Außenposten befreit!', sub: `${REGIONS[id].name}: ${CHESTS[chest].icon} ${CHESTS[chest].name}, +${marks} 🎖️ und 12 h doppelter Ertrag`, kind: 'victory', ms: 3200 });
   });
   on('caravanBack', ({ id, lines }) => {
     const c = CARAVANS[id];
@@ -251,6 +278,7 @@ function updateBadges() {
   set('hunters', openSpecCount(s));
   set('quests', claimableCount(s) + claimableDailyCount(s) + claimableAchievements(s) + seasonClaimable(s) + huntSeasonClaimable(s) + chapterClaimable(s) + bountyClaimable(s));
   set('inventory', totalChests(s));
+  set('menu', claimableTotal(s, { rooms: false }));
 }
 
 function renderAlerts() {
@@ -284,6 +312,8 @@ function renderAlerts() {
     parts.push(h('div', { class: 'alert hunger' }, h('span', { class: 'big' }, '🍖'),
       h('div', { class: 'grow small' }, h('b', {}, 'Kein Proviant mehr! '), 'Die Jäger heilen nicht und die Stimmung sinkt. Baue oder besetze Garküchen.')));
   }
+  const guide = !inc && guideBar(s); // neue Dörfer: nächster Auftrag
+  if (guide) parts.push(guide);
   root.replaceChildren(...parts);
 }
 
@@ -315,6 +345,7 @@ export function showWelcome(summary) {
       summary.newReports.length > 0 && h('p', { class: 'small' }, `${summary.newReports.length} Jagd(en) beendet – Berichte unter 🏹 Jagd.`),
       summary.newExplorations?.length > 0 && h('p', { class: 'small' }, `🧭 ${summary.newExplorations.length} Erkundung(en) heimgekehrt – Tagebuch unter 🏹 Jagd → Erkunden.`),
       summary.caravansBack > 0 && h('p', { class: 'small' }, `🐫 ${summary.caravansBack} Karawane(n) zurück – Ware liegt im Lager.`),
+      readyOutposts(game.state) > 0 && h('p', { class: 'small' }, `🛖 ${readyOutposts(game.state)} Außenposten haben Nachschub für dich (🏰 Zentrale).`),
       summary.squadRuns > 0 && h('p', { class: 'small' }, `🚩 Deine Auto-Trupps sind ${summary.squadRuns}-mal losgezogen.`),
       summary.depthReport && h('p', { class: 'small' }, `🕳️ Der Tiefen-Trupp ist zurück: ${summary.depthReport.cleared} Ebenen, +${summary.depthReport.crystals} 🔹 (🏹 Jagd → Tiefe).`),
       summary.overflowCoins > 0 && h('p', { class: 'small' }, `💰 Lager waren voll: Der Handelsposten hat den Überschuss verkauft (+${summary.overflowCoins} 🪙).`),

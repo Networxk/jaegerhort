@@ -15,6 +15,11 @@ import { checkAchievements } from './systems/achievements.js';
 import { checkSeason } from './systems/seasonal.js';
 import { checkRank } from './systems/rank.js';
 import { showLoginModal } from './ui/panels/daily.js';
+import { checkHeroes } from './systems/heroes.js';
+import { checkFestival } from './systems/festival.js';
+import { showNews } from './ui/news.js';
+import { showIntro } from './ui/guide.js';
+import { openHubSheet } from './ui/panels/hub.js';
 
 // Fehlerschutz: Ein Fehler in einem Teil soll nicht alles anhalten. Meldung höchstens alle 30 s.
 let lastError = 0;
@@ -28,6 +33,9 @@ function guard(label, fn) {
     return null;
   }
 }
+
+// Neue Dörfer in Ruhe ankommen lassen: Ankündigungen erst nach den ersten Jagden
+const hunted = (s, n) => (s.stats.huntsTotal || 0) >= n;
 
 function loop() {
   const s = game.state;
@@ -46,10 +54,12 @@ function loop() {
   });
   guard('Tageswechsel', () => rollDay(s, now)); // Mitternacht: neuer Login-Bonus und neue Tagesmissionen
   guard('Erfolge', () => checkAchievements(s)); // neu erreichte Erfolge → Pop-up
-  guard('Ereignisse', () => checkSeason(s)); // neues Ereignis → Dialog
+  guard('Ereignisse', () => hunted(s, 1) && checkSeason(s)); // neues Ereignis → Dialog
   guard('Jägerrang', () => checkRank(s)); // Rangaufstieg → Pop-up
   guard('Jagdsaison', () => checkHuntSeason(s)); // neue Jagdsaison → Abschluss der alten
-  guard('Chronik', () => checkChapters(s)); // neues Kapitel → Ankündigung
+  guard('Chronik', () => hunted(s, 4) && checkChapters(s)); // neues Kapitel → Ankündigung
+  guard('Helden', () => checkHeroes(s)); // Gerüchte über neue Helden → Hinweis
+  guard('Jahresfest', () => hunted(s, 1) && checkFestival(s)); // Fest beginnt → Dialog
   guard('Anzeige', () => updateUI());
 }
 
@@ -79,6 +89,7 @@ function boot() {
     if (!state) { rescue = { ...loaded }; blockSaving(true); } // bis der Nutzer entscheidet: nichts überschreiben
   }
   let summary = null;
+  const fresh = !state && !rescue;
   if (state) summary = guard('Nachrechnen', () => catchUp(state));
   else state = createNewGame();
   game.state = state;
@@ -87,7 +98,9 @@ function boot() {
   initUI();
   window.__jaegerhortBooted = true; // Start-Wächter in index.html: Start hat geklappt
   if (rescue) showRescue(rescue);
+  if (fresh) showIntro();
   if (summary && summary.simulated > 60) showWelcome(summary);
+  if (state.news) { delete state.news; showNews(() => openHubSheet()); }
   showPendingEvent();
   if (!rollDay(state)) showLoginModal(); // bei neuem Tag öffnet rollDay den Dialog selbst
   guard('Jagdsaison', () => checkHuntSeason(state, { silent: true }));

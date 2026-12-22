@@ -11,6 +11,7 @@ import { DECOR } from '../data/decor.js';
 import { ROOMS } from '../data/rooms.js';
 import { WONDERS } from '../data/wonders.js';
 import { rankProduction } from './rank.js';
+import { festivalOn } from '../data/festivals.js';
 
 export const researchLevel = (state, id) => state.research?.levels?.[id] || 0;
 
@@ -66,7 +67,20 @@ export function seasonBonus(state, key) {
 // Forschung + Ereignis zusammen (+ Jägerrang und Dekorationen beim Ertrag, + Ruhm aus den Jagdsaisons).
 export const bonus = (state, key) => researchBonus(state, key) + seasonBonus(state, key) + fameBonus(state, key)
   + (key === 'production' ? rankProduction(state) + decorBonus(state, 'production') : decorBonus(state, key))
-  + roomBonus(state, key) + wonderBonus(state, key) + legendBonus(state, key);
+  + roomBonus(state, key) + wonderBonus(state, key) + legendBonus(state, key) + outpostBonus(state, key) + festivalBonus(state, key);
+
+// Netz der Außenposten (systems/outposts.js): je CONFIG.outposts.bonusEvery Posten etwas mehr
+export function outpostBonus(state, key) {
+  const v = CONFIG.outposts.bonus[key];
+  return v && state.outposts ? v * Math.floor(Object.keys(state.outposts.list).length / CONFIG.outposts.bonusEvery) : 0;
+}
+// Jahresfeste (data/festivals.js) – je Kalendertag nur einmal nachgesehen
+let festCache = { day: -1, def: null };
+export function festivalBonus(state, key) {
+  const day = dayNumber(state.time);
+  if (festCache.day !== day) festCache = { day, def: festivalOn(state.time)?.def || null };
+  return festCache.def?.bonus?.[key] || 0;
+}
 
 // Jägerrang 50 „Lebende Legende“: +10 % Jagd-Münzen und Ertrag (nutzt den gemeldeten Rang – günstig)
 const LEGEND_BONUS = { production: 0.1, huntCoins: 0.1 };

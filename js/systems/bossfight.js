@@ -312,7 +312,8 @@ export function finishBossFight(state, expUid, f) {
   const exp = state.expeditions.find((e) => e.uid === expUid);
   if (!exp) return null;
   const result = fightResult(state, f);
-  if (result.success) state.stats.bossWins = (state.stats.bossWins || 0) + 1;
+  if (result.success) { state.stats.bossWins = (state.stats.bossWins || 0) + 1; state.stats.selfWins = (state.stats.selfWins || 0) + 1; }
+  state.stats.dodges = (state.stats.dodges || 0) + f.dodges;
   exp.endsAt = state.time;
   return resolveHunt(state, exp, result);
 }

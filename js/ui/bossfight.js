@@ -12,6 +12,7 @@ import { portraitEl } from './portraits.js';
 import { figureEl } from './figures.js';
 import { bump, confetti, flash } from './fx.js';
 import { play } from './sound.js';
+import { battleMusic } from './music.js';
 
 let active = null;
 const RESULT_LOCK_MS = 1200; // so lange sind die Knöpfe nach Kampfende gesperrt
@@ -77,6 +78,7 @@ export function fightScreen(f, opts) {
     h('div', { class: 'boss-hint small muted' }, tr ? `${tr.icon} ${tr.text}` : 'Tippe „Angriff“. Kündigt das Monster einen Angriff an, tippe „Ausweichen“, sobald der Balken grün wird. Vorsicht vor Finten!'),
     result);
   document.body.append(root);
+  battleMusic(v ? 'boss' : 'battle');
   setTimeout(() => root.classList.add('in'), 20); // Einblenden (Zeitgeber statt rAF: läuft auch gedrosselt)
 
   // ── Eingaben (pointerdown reagiert schneller als click) ──
@@ -205,6 +207,7 @@ export function fightScreen(f, opts) {
 
   function close(resolve, silent = false) {
     if (!active) return;
+    battleMusic(null);
     root.classList.remove('in');
     setTimeout(() => root.remove(), 250);
     active = null;

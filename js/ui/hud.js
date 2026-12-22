@@ -7,6 +7,9 @@ import { h, fmt } from './dom.js';
 import { toast } from './overlays.js';
 import { bump } from './fx.js';
 
+// In der schmalen Leiste ab 100.000 ohne Nachkommastelle („487k“), sonst wie überall
+const hudNum = (n) => (n >= 1e5 && n < 1e6 ? `${Math.floor(n / 1000)}k` : fmt(n));
+
 const refs = {};
 const shown = {};   // angezeigter Wert je Ressource (zählt sichtbar hoch/runter)
 const tweens = {};
@@ -23,11 +26,11 @@ function showValue(res, target) {
   if (tw && now - tw.start > 900) { // Animation hängt (Browser drosselt) → Endwert direkt zeigen
     delete tweens[res];
     shown[res] = target;
-    r.val.textContent = fmt(target);
+    r.val.textContent = hudNum(target);
     return;
   }
   if (shown[res] == null || Math.abs(target - shown[res]) < 3) {
-    if (!tweens[res]) { shown[res] = target; r.val.textContent = fmt(target); }
+    if (!tweens[res]) { shown[res] = target; r.val.textContent = hudNum(target); }
     else tweens[res].to = target;
     return;
   }
@@ -40,9 +43,9 @@ function showValue(res, target) {
     const k = Math.min(1, (t - cur.start) / 500);
     const eased = 1 - Math.pow(1 - k, 3);
     shown[res] = cur.from + (cur.to - cur.from) * eased;
-    r.val.textContent = fmt(shown[res]);
+    r.val.textContent = hudNum(shown[res]);
     if (k < 1) requestAnimationFrame(step);
-    else { shown[res] = cur.to; r.val.textContent = fmt(cur.to); delete tweens[res]; }
+    else { shown[res] = cur.to; r.val.textContent = hudNum(cur.to); delete tweens[res]; }
   };
   requestAnimationFrame(step);
 }

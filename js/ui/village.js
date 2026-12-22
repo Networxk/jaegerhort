@@ -13,7 +13,7 @@ import { canWork } from '../systems/hunters.js';
 import { companionOf } from '../systems/companions.js';
 import { COMPANIONS } from '../data/companions.js';
 import { h, costView, amountsView, flyText } from './dom.js';
-import { toast, openSheet } from './overlays.js';
+import { toast, openSheet, sheetOpen, isModalOpen } from './overlays.js';
 import { DECOR } from '../data/decor.js';
 import { isDamaged } from '../systems/bonuses.js';
 import { neighborBonus } from '../systems/neighbors.js';
@@ -37,6 +37,8 @@ import { traderAvailable, traderState } from '../systems/trader.js';
 import { trophiesOf, trophyCount, trophyTotal } from '../systems/trophies.js';
 import { currentSeason } from '../systems/bonuses.js';
 import { openQuestsTab } from './panels/quests.js';
+import { festivalView, festivalSky } from './panels/festival.js';
+import { festivalInfo } from '../systems/festival.js';
 
 const roomEls = new Map();
 let moving = null; // uid des Raums, der gerade verschoben wird
@@ -116,6 +118,8 @@ function buildSurface() {
     h('span', { class: 'cart-body' }, '🐴🛒'), sky.cartBadge);
   sky.rankNum = h('b', {});
   sky.rank = h('button', { class: 'rank-pill', 'aria-label': 'Jägerrang', onClick: () => openSheet(rankView()) }, '🎖️ ', sky.rankNum);
+  sky.fest = h('button', { class: 'fest-spot hidden', 'aria-label': 'Jahresfest', onClick: () => openSheet(festivalView()) }, h('span', {}), h('i', {}, '🎁'));
+  sky.festKey = '';
   sky.decor = h('div', { class: 'decor-layer' });
   sky.decorKey = '';
   const birds = h('div', { class: 'birds' });
@@ -139,7 +143,7 @@ function buildSurface() {
   sky.el.append(
     h('span', { class: 'torch t1' }, '🔥'), h('span', { class: 'torch t2' }, '🔥'),
     h('h1', {}, CONFIG.gameTitle), h('div', { class: 'sub' }, 'Jägerdorf am Rand der Wildnis'),
-    sky.decor, sky.walkers, sky.cart, sky.away, sky.season, sky.rank);
+    sky.decor, sky.fest, sky.walkers, sky.cart, sky.away, sky.season, sky.rank);
   sky.phase = null;
   initParallax(sky.el, document.getElementById('village'));
 }
@@ -172,6 +176,21 @@ function updateSurface() {
     ...built.filter((id) => WONDERS[id]).map((id) =>
       h('button', { class: `wonder-item w-${id}`, style: { left: `${WONDERS[id].x}%` }, title: WONDERS[id].name, onClick: () => openSheet(wondersView()) }, WONDERS[id].icon)));
   }
+  // Jahresfest: Baum, Feuer oder Laterne im Dorf, dazu Schnee, Blüten …
+  const fest = festivalInfo(s);
+  const festKey = fest ? `${fest.id}|${fest.ready}` : '';
+  if (festKey !== sky.festKey) {
+    const root = document.getElementById('village');
+    const old = sky.festKey.split('|')[0];
+    if (old !== (fest?.id || '')) {
+      if (old) root.classList.remove(`fest-${old}`);
+      sky.el.querySelector('.fest-sky')?.remove();
+      if (fest) { root.classList.add(`fest-${fest.id}`); sky.el.append(festivalSky(fest.id)); sky.fest.firstChild.textContent = fest.def.spot; }
+    }
+    sky.fest.classList.toggle('hidden', !fest);
+    sky.fest.classList.toggle('ready', !!fest?.ready);
+    sky.festKey = festKey;
+  }
   if (sky.away.textContent !== text) sky.away.textContent = text;
   const season = currentSeason(s);
   sky.season.classList.toggle('hidden', !season);
@@ -195,7 +214,7 @@ function spawnWalkers(avatars, dir) {
 // Garküche liefert von selbst: Proviant fliegt sichtbar in die Leiste.
 on('autoCollect', ({ roomUid, got }) => {
   const refs = roomEls.get(roomUid);
-  if (!refs || document.hidden) return;
+  if (!refs || document.hidden || sheetOpen() || isModalOpen()) return; // nicht über offene Menüs fliegen
   const r = refs.el.getBoundingClientRect();
   if (r.bottom < 0 || r.top > window.innerHeight) return; // nicht sichtbar
   flyGains(got, { x: r.left + r.width * 0.75, y: r.top + r.height * 0.4 });

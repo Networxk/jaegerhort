@@ -42,6 +42,22 @@ export const QUEST_TYPES = {
   arenaRounds: (s) => s.stats.arenaRounds || 0,
   depthFloors: (s) => s.stats.depthFloors || 0,
   wildKills: (s) => WILD.filter((id) => (s.stats.hunts[id] || 0) > 0).length,
+  // v1.0: selbst gesteuerte Kämpfe (Jagd und Tipp-Kampf), Helden, Außenposten, Winterfest
+  selfWins: (s) => s.stats.selfWins || 0,
+  outpostHauls: (s) => s.stats.outpostHauls || 0,
+  festGifts: (s) => s.stats.festGifts || 0,
+  fieldWins: (s) => s.stats.fieldWins || 0,
+  dodges: (s) => s.stats.dodges || 0,
+  perfectDodges: (s) => s.stats.perfectDodges || 0,
+  partsBroken: (s) => s.stats.partsBroken || 0,
+  gearUps: (s) => s.stats.gearUpgrades || 0,
+  petMerges: (s) => s.stats.petMerges || 0,
+  heroes: (s) => s.hunters.filter((h) => h.hero).length,
+  heroStars: (s) => Object.values(s.heroes?.stars || {}).reduce((a, b) => a + b, 0),
+  outposts: (s) => Object.keys(s.outposts?.list || {}).length,
+  outpostLevels: (s) => Object.values(s.outposts?.list || {}).reduce((n, o) => n + o.level, 0),
+  plagues: (s) => s.stats.plagues || 0,
+  guarded: (s) => (s.stats.plagues || 0) + (s.stats.siegesWon || 0),
 };
 // Die neuen Bewohner der Wilden Jagd (Monster mit Kampf-Eigenschaft)
 export const WILD = Object.keys(MONSTERS).filter((id) => MONSTERS[id].trait);

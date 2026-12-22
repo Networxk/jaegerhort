@@ -10,6 +10,7 @@ import { rankPerk } from './rank.js';
 import { contentOpen } from './chapteropen.js';
 import { bonus, isDamaged } from './bonuses.js';
 import { MATERIALS } from '../data/items.js';
+import { refundForge } from './crafting.js';
 
 // Materialkosten (Werkstätten)
 const missingMat = (state, mats) => Object.entries(mats || {}).find(([id, n]) => (state.inventory.mats[id] || 0) < n);
@@ -185,6 +186,7 @@ export function demolishRoom(state, room) {
   if (room.craft) return { ok: false, reason: 'Die Schmiede arbeitet gerade' };
   if (state.incident?.roomUid === room.uid) return { ok: false, reason: 'Hier tobt gerade ein Kampf' };
   for (const hid of [...room.workers]) unassignHunter(state, hid, { silent: true });
+  if (def.kind === 'crafting') refundForge(state, room); // Fertiges und Vorgemerktes nicht verlieren
   const refund = Math.round((def.cost.coins || 0) * CONFIG.demolishRefund * room.width);
   addResource(state, 'coins', refund);
   state.rooms = state.rooms.filter((r) => r !== room);

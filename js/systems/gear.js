@@ -3,7 +3,7 @@ import { CONFIG } from '../config.js';
 import { GEAR, MATERIALS } from '../data/items.js';
 import { MONSTERS } from '../data/monsters.js';
 import { canAfford, pay } from './economy.js';
-import { emit } from '../core/bus.js';
+import { emit, quietly } from '../core/bus.js';
 import { bonus } from './bonuses.js';
 import { rankPerk } from './rank.js';
 
@@ -13,7 +13,8 @@ const boost = (base, plus) => (plus ? Math.max(base + plus, Math.round(base * (1
 export const gearPlus = (g) => g?.plus || 0;
 export const gearAtk = (g, plus = gearPlus(g)) => boost(GEAR[g.id]?.atk || 0, plus);
 export const gearDef = (g, plus = gearPlus(g)) => boost(GEAR[g.id]?.def || 0, plus);
-export const gearPower = (g) => gearAtk(g) || gearDef(g);
+// Stärke eines Teils: Angriff bei Waffen, Schutz bei Rüstungen (nach Platz, nicht nach „irgendein Wert > 0“)
+export const gearPower = (g) => (GEAR[g.id]?.slot === 'armor' ? gearDef(g) : gearAtk(g));
 export const gearName = (g) => `${GEAR[g.id]?.name || g.id}${gearPlus(g) ? ` +${gearPlus(g)}` : ''}`;
 
 // Seltenes Material des Monsters, aus dessen Teilen die Ausrüstung besteht.
@@ -169,4 +170,22 @@ export function upgradeGear(state, gearUid) {
   emit('structure');
   emit('toast', { text: `🔨 ${GEAR[g.id].icon} ${gearName(g)} – stärker geschmiedet!` });
   return { ok: true, plus: g.plus };
+}
+
+// Wie viele Stufen sind mit den Vorräten am Stück möglich? (rechnet auf einer Kopie)
+export function reachablePlus(state, g) {
+  const copy = { ...g };
+  const s = { ...state, resources: { ...state.resources }, stats: { ...state.stats }, inventory: { ...state.inventory, mats: { ...state.inventory.mats }, gear: [copy] } };
+  let n = 0;
+  quietly(() => { while (n < 20 && upgradeGear(s, copy.uid).ok) n += 1; });
+  return copy.plus || 0;
+}
+export function upgradeAllTheWay(state, gearUid) {
+  const g = state.inventory.gear.find((x) => x.uid === gearUid);
+  if (!g) return { ok: false, reason: 'Nicht gefunden' };
+  const before = gearPlus(g);
+  quietly(() => { while (upgradeGear(state, gearUid).ok) { /* weiter bis nichts mehr geht */ } });
+  const n = gearPlus(g) - before;
+  if (n) { emit('structure'); emit('toast', { text: `🔨 ${GEAR[g.id].icon} ${gearName(g)} – ${n} Stufe${n > 1 ? 'n' : ''} stärker!` }); }
+  return n ? { ok: true, plus: g.plus, steps: n } : { ok: false, reason: upgradeGearStatus(state, g).reason };
 }

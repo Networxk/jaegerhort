@@ -79,7 +79,8 @@ export function scaleCost(cost = {}, factor = 1) {
   return out;
 }
 
-export const population = (state) => state.hunters.length;
+// Helden wohnen im Jagdtor und brauchen kein Bett
+export const population = (state) => state.hunters.reduce((n, h) => n + (h.hero ? 0 : 1), 0);
 
 export function populationCap(state) {
   let cap = CONFIG.basePopCap;

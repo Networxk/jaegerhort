@@ -30,6 +30,7 @@ export function hunterRow(state, hunter, opts = {}) {
     h('div', { class: 'grow' },
       h('div', { class: 'row' }, h('b', { class: 'ellipsis' }, hunter.name),
         h('span', { class: 'muted small' }, `Stf. ${hunter.level}`),
+        hunter.hero && h('span', { class: 'tag gold tiny-tag' }, '🌟 Held'),
         hunter.spec && h('span', { class: 'spec-icon', title: SPECS[hunter.spec]?.name }, SPECS[hunter.spec]?.icon),
         canChooseSpec(hunter) && h('span', { class: 'tag gold tiny-tag' }, '✨ Spez.'),
         tag),

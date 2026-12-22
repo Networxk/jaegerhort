@@ -32,7 +32,7 @@ export async function shareExport(text = exportToText()) {
     toast('💾 Sicherung in die Zwischenablage kopiert – z. B. in Notizen einfügen.');
     return true;
   } catch {
-    toast('Kopieren nicht möglich – nutze das Textfeld im Menü.', 'warn');
+    toast('Kopieren nicht möglich – nutze das Textfeld unter 🏰 Zentrale → ⚙️.', 'warn');
     return false;
   }
 }
@@ -93,7 +93,7 @@ export function showRescue({ error, raw, restoredFrom }) {
   blockSaving(true);
   showModal({
     icon: '⚠️', title: 'Spielstand lässt sich nicht laden',
-    text: `Fehler: ${error}. Zur Sicherheit wird gerade NICHTS gespeichert. Kopiere den Spielstand (für eine spätere Reparatur) oder lade eine Sicherung im Menü.`,
+    text: `Fehler: ${error}. Zur Sicherheit wird gerade NICHTS gespeichert. Kopiere den Spielstand (für eine spätere Reparatur) oder lade eine Sicherung unter 🏰 Zentrale → ⚙️.`,
     actions: [
       { label: '💾 Defekten Stand sichern', onClick: () => shareExport(rawToExport(raw)) },
       { label: 'Neu beginnen (alter Stand bleibt als Sicherung)', cls: 'secondary', onClick: () => {

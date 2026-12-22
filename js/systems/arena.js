@@ -7,6 +7,7 @@ import { MONSTERS } from '../data/monsters.js';
 import { getHunter } from '../core/state.js';
 import { isUnlocked, maxDefeatedTier, huntPartyMax } from './expeditions.js';
 import { createFight, fightResult } from './bossfight.js';
+import { createField, fieldResult, countField } from './field.js';
 import { rankPerk } from './rank.js';
 import { dayKey } from './daily.js';
 import { weekNumber } from './depth.js';
@@ -95,6 +96,21 @@ export function arenaFight(state, rng = Math.random) {
   return f;
 }
 
+// Dieselbe Runde zum Selbersteuern (systems/field.js)
+export function arenaField(state, rng = Math.random) {
+  const run = arenaState(state).run;
+  if (!run) return null;
+  if (!run.spec || run.spec.round !== run.round) run.spec = { round: run.round, ...roundSpec(state, run.round, rng) };
+  const { monsterId, mult, mod } = run.spec;
+  const M = ARENA_MODS[mod] || {};
+  const full = Object.fromEntries(run.party.map((uid) => [uid, run.hp[uid] ?? Infinity])); // Lauf beginnt mit vollem Leben
+  const F = createField(state, { monsterId, veteran: false, party: run.party, potions: run.potions - run.potionsUsed, elixir: null, night: false }, {
+    scale: { hp: mult * (M.hp || 1), atk: mult * (M.atk || 1), def: M.def || 1 }, partyHp: full, timeLimit: CONFIG.field.arenaTime, speed: M.speed || 1, noHerbs: true,
+  }, rng);
+  F.arena = { round: run.round, mod, mult };
+  return F;
+}
+
 // Lohn für eine geschaffte Runde
 export function roundReward(state, round, tier) {
   const R = A();
@@ -110,7 +126,8 @@ export function finishRound(state, f) {
   const a = arenaState(state);
   const run = a.run;
   if (!run) return null;
-  const r = fightResult(state, f);
+  const r = f.field ? fieldResult(state, f) : fightResult(state, f);
+  if (f.field) countField(state, f, true); else { state.stats.dodges = (state.stats.dodges || 0) + f.dodges; if (r.success) state.stats.selfWins = (state.stats.selfWins || 0) + 1; }
   run.potionsUsed += f.potionsUsed;
   if (!r.success) return { won: false, summary: endArena(state) };
   const fx = roundReward(state, run.round, MONSTERS[run.spec.monsterId].tier);
@@ -119,7 +136,7 @@ export function finishRound(state, f) {
   run.loot.marks += fx.marks || 0;
   for (const [k, n] of Object.entries(fx.chests || {})) run.loot.chests[k] = (run.loot.chests[k] || 0) + n;
   for (const [k, n] of Object.entries(fx.mats || {})) run.loot.mats[k] = (run.loot.mats[k] || 0) + n;
-  for (const p of f.party) {
+  for (const p of f.field ? f.fighters.map((x) => ({ uid: x.uid, hp: x.out > 0 ? 0 : x.hp, maxHp: x.maxHp })) : f.party) {
     run.hp[p.uid] = p.hp <= 0 ? p.maxHp * A().revive : Math.min(p.maxHp, p.hp + p.maxHp * A().heal);
   }
   run.cleared = run.round;

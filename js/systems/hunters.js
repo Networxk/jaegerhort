@@ -49,6 +49,7 @@ export function recruitHunter(state, opts) {
 export function dismissHunter(state, uid) {
   const h = getHunter(state, uid);
   if (!h || h.expUid) return { ok: false, reason: 'Gerade nicht möglich' };
+  if (h.hero) return { ok: false, reason: 'Helden bleiben' };
   unassignHunter(state, uid, { silent: true });
   const pet = companionOf(state, h);
   if (pet) pet.hunterUid = null; // Begleiter bleibt im Dorf
@@ -183,6 +184,7 @@ export function autoAssign(state) {
 
 export function hunterStatus(state, h) {
   if (h.expUid) {
+    if (h.expUid === 'post') return { key: 'post', text: 'Außenposten' };
     if (state.explorations?.some((e) => e.uid === h.expUid)) return { key: 'exploring', text: 'Auf Erkundung' };
     if (state.depth?.run?.uid === h.expUid) return { key: 'hunting', text: 'In der Tiefe' };
     return { key: 'hunting', text: 'Auf der Jagd' };
@@ -241,7 +243,7 @@ export function tickHunters(state, dt) {
   }
 
   for (const h of state.hunters) {
-    if (h.expUid) continue;
+    if (h.expUid && h.expUid !== 'post') continue; // Kommandanten eines Außenpostens erholen sich wie daheim
     const mh = maxHp(state, h);
     if (!hungry && h.hp < mh) {
       // Heilkunde (Forschung) und Kräuterkundige (doppelt so schnell) heilen besser.

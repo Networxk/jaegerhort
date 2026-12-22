@@ -24,6 +24,9 @@ function audio() {
   return ctx;
 }
 
+// Gemeinsamer Audio-Kontext, auch für die Musik (ui/music.js)
+export const audioContext = () => audio();
+
 // Beim ersten Antippen freischalten (Safari erlaubt Ton nur nach einer Berührung).
 export function unlockAudio() {
   const unlock = () => { audio(); window.removeEventListener('pointerdown', unlock); window.removeEventListener('touchend', unlock); };
@@ -101,6 +104,19 @@ const SOUNDS = {
   boom: () => { noise({ dur: 0.5, vol: 0.7, freq: 400 }); tone(90, { to: 40, dur: 0.5, type: 'sine', vol: 0.7 }); },
   hurt: () => { tone(180, { to: 90, dur: 0.15, type: 'sawtooth', vol: 0.2, filter: 800 }); noise({ dur: 0.1, vol: 0.4, freq: 600 }); },
   alarmShort: () => tone(660, { to: 520, dur: 0.18, type: 'square', vol: 0.1, filter: 2000 }),
+  // Jagd zum Selbersteuern (ui/field.js)
+  slash: () => { noise({ dur: 0.09, vol: 0.3, freq: 3200, type: 'bandpass' }); },
+  hit: () => { noise({ dur: 0.06, vol: 0.5, freq: 1700 }); tone(200, { to: 110, dur: 0.07, type: 'square', vol: 0.13 }); },
+  heavy: () => { noise({ dur: 0.18, vol: 0.75, freq: 700 }); tone(120, { to: 50, dur: 0.22, type: 'sine', vol: 0.8 }); },
+  bow: () => { tone(520, { to: 180, dur: 0.09, type: 'triangle', vol: 0.3 }); noise({ dur: 0.12, vol: 0.22, freq: 2600, type: 'bandpass' }); },
+  roll: () => noise({ dur: 0.2, vol: 0.32, freq: 1300, type: 'bandpass' }),
+  perfect: () => { tone(1320, { to: 1980, dur: 0.16, type: 'sine', vol: 0.4 }); tone(2640, { dur: 0.3, type: 'sine', vol: 0.18, delay: 0.08 }); },
+  roarBig: () => { tone(95, { to: 62, dur: 0.9, type: 'sawtooth', vol: 0.5, filter: 700 }); tone(142, { to: 80, dur: 0.8, type: 'sawtooth', vol: 0.32, filter: 900, delay: 0.04 }); noise({ dur: 0.8, vol: 0.4, freq: 520 }); },
+  stomp: () => { noise({ dur: 0.3, vol: 0.8, freq: 260 }); tone(70, { to: 34, dur: 0.35, type: 'sine', vol: 0.9 }); },
+  breakPart: () => { noise({ dur: 0.22, vol: 0.7, freq: 2400, type: 'highpass' }); tone(330, { to: 110, dur: 0.25, type: 'square', vol: 0.2 }); arp([784, 988, 1319], { step: 0.06, delay: 0.12, vol: 0.3 }); },
+  drink: () => { [0, 0.09, 0.18].forEach((d) => tone(480 + d * 900, { to: 620 + d * 900, dur: 0.07, type: 'sine', vol: 0.3, delay: d })); },
+  charge: () => tone(180, { to: 540, dur: 0.4, type: 'sawtooth', vol: 0.1, filter: 1400 }),
+  swap: () => { tone(660, { dur: 0.06, type: 'triangle', vol: 0.3 }); tone(990, { dur: 0.1, type: 'triangle', vol: 0.3, delay: 0.05 }); },
 };
 
 // Gleichzeitige Effekte vermeiden: „claim“ (leise Belohnung) entfällt, wenn gerade ein anderer Ton lief.

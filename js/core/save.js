@@ -81,6 +81,15 @@ const MIGRATIONS = {
     data.bounties ||= { list: [], nextAt: 0, marks: 0, done: 0, weekly: null, bought: [] };
     data.arena ||= { day: null, used: 0, best: 0, week: null, weekBest: 0, runs: 0, run: null };
   },
+  // v13 → v14: Helden, Außenposten, Jahresfeste, Zähler der selbst gesteuerten Jagd
+  13: (data) => {
+    data.outposts ||= { list: {}, plague: null, plagueAt: 0 };
+    data.heroes ||= { saga: null, steps: {}, stars: {}, seen: [] };
+    data.festival ??= null;
+    for (const k of ['fieldWins', 'partsBroken', 'perfectDodges', 'dodges', 'plagues', 'outpostHauls']) data.stats[k] ??= 0;
+    data.stats.selfWins ??= data.stats.bossWins || 0;
+    data.news = '1.0'; // einmal „Neu in dieser Version“ zeigen (ui/news.js)
+  },
 };
 
 export function migrate(data) {

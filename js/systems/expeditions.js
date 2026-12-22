@@ -25,6 +25,8 @@ import { runeBonus } from './runes.js';
 import { raidState, raidHit, raidOpen, RAID_MONSTER } from './raid.js';
 import { newTraitState, incomingDamage, hitLands, tryRevive, rageMult, regenPerRound, broodHits, bloodMult, isSwarm, T } from './traits.js';
 import { bountyOnHunt } from './bounties.js';
+import { heroAura } from './heroaura.js';
+import { outpostOnHunt } from './outposts.js';
 
 // Trupp-Größe: Grundwert + Jägerrang.
 export const huntPartyMax = (state) => CONFIG.hunt.maxParty + rankPerk(state, 'partySize') + Math.floor(bonus(state, 'partySize'));
@@ -135,12 +137,15 @@ export function maxDefeatedTier(state) {
 export function fightersFor(state, hunterUids) {
   const hunters = hunterUids.map((uid) => getHunter(state, uid)).filter(Boolean);
   // Trupp-weite Effekte: Anführer (+Angriff für alle), Kräuterkundiger (stärkere Tränke für alle)
-  const aura = 1 + Math.max(0, ...hunters.map((h) => specBonus(h, 'partyAtk')));
-  const heal = bonus(state, 'heal') + Math.max(0, ...hunters.map((h) => specBonus(h, 'heal')));
+  // … und die Auren der Helden im Trupp (data/heroes.js)
+  const aura = 1 + Math.max(0, ...hunters.map((h) => specBonus(h, 'partyAtk'))) + heroAura(state, hunters, 'atk');
+  const heal = bonus(state, 'heal') + Math.max(0, ...hunters.map((h) => specBonus(h, 'heal'))) + heroAura(state, hunters, 'heal');
+  const auraDef = 1 + heroAura(state, hunters, 'def'); const pet = heroAura(state, hunters, 'pet');
   const atkR = 1 + bonus(state, 'huntAtk'); const defR = 1 + bonus(state, 'huntDef'); // Forschung Trupptaktik / Panzerkunde
   return hunters.map((h) => ({
     uid: h.uid, name: h.name, hp: h.hp, maxHp: maxHp(state, h),
-    atk: attackPower(state, h) * aura * atkR, def: defensePower(state, h) * defR, mf: moraleFactor(h), faints: 0,
+    atk: (attackPower(state, h) + (pet && pet * companionBonus(state, h, 'atk'))) * aura * atkR,
+    def: (defensePower(state, h) + (pet && pet * companionBonus(state, h, 'def'))) * defR * auraDef, mf: moraleFactor(h), faints: 0,
     wElem: weaponElement(state, h), aElem: armorElement(state, h), heal,
   }));
 }
@@ -283,7 +288,7 @@ export function startHunt(state, monsterId, hunterUids, potions = 0, veteran = f
   const m = monsterStats(monsterId, veteran, { night });
   const exp = {
     uid: nextUid(state), monsterId, veteran: STRONG.includes(veteran) ? veteran : !!veteran, party: [...hunterUids], potions,
-    startedAt: state.time, endsAt: state.time + huntDuration(state, m) * 1000, prevRooms: {}, night, squad,
+    startedAt: state.time, endsAt: state.time + huntDuration(state, m) * (1 - Math.min(0.5, heroAura(state, hunterUids.map((uid) => getHunter(state, uid)), 'time'))) * 1000, prevRooms: {}, night, squad,
     elixir: elixir && useElixir(state, elixir) ? elixir : null,
   };
   for (const uid of hunterUids) {
@@ -302,7 +307,8 @@ export function startHunt(state, monsterId, hunterUids, potions = 0, veteran = f
 }
 
 export function tickExpeditions(state) {
-  for (const exp of [...state.expeditions]) if (state.time >= exp.endsAt) resolveHunt(state, exp);
+  // hold: Der Spieler steuert diese Jagd gerade selbst (ui/field.js) – so lange nicht von selbst auflösen
+  for (const exp of [...state.expeditions]) if (state.time >= exp.endsAt && !(exp.hold > state.time)) resolveHunt(state, exp);
 }
 
 // override: Ergebnis eines selbst gesteuerten Bosskampfs (systems/bossfight.js) statt der Berechnung.
@@ -326,7 +332,7 @@ export function resolveHunt(state, exp, override = null) {
   if (isRaid) report.raid = raidHit(state, result.dealt ?? 0, result.success);
 
   if (result.success) {
-    report.coins = Math.round(randInt(m.coins[0], m.coins[1]) * (1 + bonus(state, 'huntCoins') + trophyBonus(state, exp.monsterId, 'coins') + (elix.coins || 0)));
+    report.coins = Math.round(randInt(m.coins[0], m.coins[1]) * (1 + bonus(state, 'huntCoins') + trophyBonus(state, exp.monsterId, 'coins') + (elix.coins || 0) + heroAura(state, hunters, 'coins')));
     addResource(state, 'coins', report.coins);
     const isMaster = exp.veteran === 'master';
     const isLegend = exp.veteran === 'legend';
@@ -336,14 +342,18 @@ export function resolveHunt(state, exp, override = null) {
     rolls += bonus(state, 'huntLootRolls') + hunters.reduce((n, h) => n + specBonus(h, 'huntLootRolls'), 0);
     const runeLuck = Math.max(0, ...hunters.map((h) => runeBonus(state, h, 'loot'))); // Glücksrune: beste im Trupp
     if (Math.random() < bonus(state, 'huntLoot') + lore('loot') + runeLuck) rolls += 1;
+    const track = heroAura(state, hunters, 'loot'); // Helden: Fährtenleser und Schattenläuferin
+    rolls += Math.floor(track) + (Math.random() < track % 1 ? 1 : 0);
     rolls += override?.bonusRolls || 0; // Bosskampf: Bonus für gutes Spiel
     if (override?.bonusChest) { report.bossChest = override.bonusChest; addChest(state, override.bonusChest, 1); }
-    for (const h of hunters) if (Math.random() < companionBonus(state, h, 'loot')) { rolls += 1; report.petLoot = (report.petLoot || 0) + 1; }
+    for (const h of hunters) if (Math.random() < companionBonus(state, h, 'loot') * (1 + heroAura(state, hunters, 'pet'))) { rolls += 1; report.petLoot = (report.petLoot || 0) + 1; }
     for (let i = 0; i < rolls; i++) {
       const item = weightedPick(m.drops).item;
       addMat(state, item, 1);
       report.loot[item] = (report.loot[item] || 0) + 1;
     }
+    // Selbst gejagt: gebrochene Körperteile geben zusätzliche Beute
+    for (const [item, n] of Object.entries(override?.extraLoot || {})) { addMat(state, item, n); report.loot[item] = (report.loot[item] || 0) + n; }
     report.firstKill = !exp.veteran && !(state.stats.hunts[exp.monsterId] > 0);
     if (isAlpha) {
       state.stats.alphaKills = (state.stats.alphaKills || 0) + 1;
@@ -416,11 +426,11 @@ export function resolveHunt(state, exp, override = null) {
     if (prev && !h.down) assignHunter(state, h.uid, prev, { silent: true });
   });
 
-  if (override) { report.manual = true; report.grade = override.grade; }
+  if (override) { report.manual = true; report.grade = override.grade; report.mode = override.mode || 'tap'; report.bonusRolls = override.bonusRolls || 0; }
   const trophiesAfter = trophiesOf(state, exp.monsterId);
   if (trophiesAfter.length > trophiesBefore) report.trophy = trophiesAfter[trophiesAfter.length - 1].id;
   state.expeditions = state.expeditions.filter((e) => e !== exp);
-  if (result.success) report.bounties = bountyOnHunt(state, { exp, report, monster: m });
+  if (result.success) { report.bounties = bountyOnHunt(state, { exp, report, monster: m }); report.freed = outpostOnHunt(state, exp.monsterId); }
   state.reports.unshift(report);
   state.reports.length = Math.min(state.reports.length, 25);
   emit('arrive', { avatars: hunters.map((h) => withPet(state, h)) });

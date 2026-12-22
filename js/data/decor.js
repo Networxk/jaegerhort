@@ -37,6 +37,15 @@ Object.assign(DECOR, {
   kopfgeldtafel: { season: true, reward: 'Marken', rewardText: 'Im Marken-Laden des Kopfgeldbretts', cost: {}, name: 'Kopfgeldtafel', icon: '🎯', x: 98, desc: 'Steckbriefe aller erlegten Bestien – die Gilde zahlt mehr.', bonus: { huntCoins: 0.05 } },
 });
 
+// Fest-Dekorationen (data/festivals.js): zehntes Geschenk eines Jahresfests
+const fest = (name) => ({ season: true, reward: 'Fest', rewardText: `Zehntes Geschenk: ${name}`, cost: {} });
+Object.assign(DECOR, {
+  rodelschlitten: { ...fest('Winterfest (20. Dezember bis 6. Januar)'), name: 'Rodelschlitten', icon: '🛷', x: 41, desc: 'Vom Winterfest: Die Kinder rodeln, die Großen arbeiten beschwingt.', bonus: { production: 0.03 } },
+  bluetenbogen:   { ...fest('Blütenfest (20. März bis 6. April)'), name: 'Blütenbogen', icon: '💐', x: 70, desc: 'Vom Blütenfest: Wer hindurchgeht, findet unterwegs mehr.', bonus: { exploreFinds: 0.05 } },
+  sonnenrad:      { ...fest('Sonnwendfeuer (19. Juni bis 6. Juli)'), name: 'Sonnenrad', icon: '🌞', x: 52, desc: 'Vom Sonnwendfeuer: Es dreht sich, wenn die Jäger heimkommen.', bonus: { huntCoins: 0.04 } },
+  ahnenstein:     { ...fest('Ahnennacht (24. Oktober bis 10. November)'), name: 'Ahnenstein', icon: '🪦', x: 92, desc: 'Von der Ahnennacht: Die alten Jäger wachen über das Dorf.', bonus: { vetXp: 0.05, defense: 0.04 } },
+});
+
 // Saison-Dekorationen: nicht käuflich, nur als Belohnung der Jagdsaison (Stufe 15, data/huntseasons.js)
 const SEASONAL = { season: true, cost: {} };
 Object.assign(DECOR, {

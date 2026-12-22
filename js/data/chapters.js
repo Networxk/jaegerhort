@@ -27,7 +27,7 @@ export const CHAPTERS = [
     feature: 'Neu: Alchemie – Elixiere für Jagd, Bosskampf und Tiefe (Angriff, Schutz, Glück).',
     quests: [
       { id: 'c2_1', title: 'Der Geruch der Fäulnis', text: 'Erlege die Faulblüte im Faulen Garten.', type: 'hunt', target: 'faulbluete', amount: 1, reward: { resources: { coins: 10000 } } },
-      { id: 'c2_2', title: 'Erste Mixturen', text: 'Braue 3 Elixiere (Menü → Alchemie).', type: 'elixirs', amount: 3, reward: { elixirs: { kraft: 2, stein: 2 } } },
+      { id: 'c2_2', title: 'Erste Mixturen', text: 'Braue 3 Elixiere (🏰 Zentrale → Dorf → Alchemie).', type: 'elixirs', amount: 3, reward: { elixirs: { kraft: 2, stein: 2 } } },
       { id: 'c2_3', title: 'Gegen die Seuche', text: 'Erlege die Faulblüte 5-mal.', type: 'hunt', target: 'faulbluete', amount: 5, reward: { chests: { aeltesten: 2 } } },
     ],
     reward: { decor: 'alchemiekessel', elixirs: { glueck: 3 }, resources: { coins: 12000 } },

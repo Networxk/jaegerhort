@@ -5,11 +5,12 @@ import { CHESTS } from '../../data/chests.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { RESOURCES } from '../../data/resources.js';
 import { MATERIALS } from '../../data/items.js';
+import { DECOR } from '../../data/decor.js';
 import {
   claimLogin, loginDayIndex, missionViews, claimMission, claimMissionBonus,
   allMissionsClaimed, nextMidnight,
 } from '../../systems/daily.js';
-import { openChest, chestCount, rewardScale } from '../../systems/chests.js';
+import { openChest, openAllChests, chestCount, totalChests, rewardScale } from '../../systems/chests.js';
 import { h, btn, bar, fmt } from '../dom.js';
 import { showModal, toast } from '../overlays.js';
 import { confetti } from '../fx.js';
@@ -25,6 +26,8 @@ export function rewardLabel(state, reward, scaled = true) {
   for (const id of Object.keys(reward.companions || {})) parts.push(`🐾 ${COMPANIONS[id]?.icon} ${COMPANIONS[id]?.name}`);
   for (const [id, n] of Object.entries(reward.mats || {})) parts.push(`${n}× ${MATERIALS[id]?.icon || ''} ${MATERIALS[id]?.name || id}`);
   if (reward.marks) parts.push(`${reward.marks} 🎖️`);
+  if (reward.randomStat) parts.push(`💪 ${reward.randomStat} Wertpunkte für zufällige Jäger`);
+  if (reward.decor) parts.push(`${DECOR[reward.decor]?.icon} ${DECOR[reward.decor]?.name}`);
   return parts.join(' · ');
 }
 
@@ -91,8 +94,24 @@ export function openChestUI(id) {
     onShow: () => setTimeout(() => confetti(window.innerWidth / 2, window.innerHeight * 0.35, 34), 650),
     actions: [
       more > 0 && { label: `Nächste öffnen (${more})`, onClick: () => { openChestUI(id); } },
+      totalChests(game.state) > 1 && { label: `🎁 Alle ${totalChests(game.state)} öffnen`, cls: 'secondary', onClick: () => { openAllChestsUI(); } },
       { label: 'Super!', cls: more > 0 ? 'secondary' : '' },
     ].filter(Boolean),
+  });
+}
+
+// Alle Kisten auf einmal: ein Dialog mit allem, was drin war (Seltenes zuerst).
+export function openAllChestsUI() {
+  const r = openAllChests(game.state);
+  if (!r.ok) { toast(r.reason, 'warn'); return; }
+  play('chest');
+  showModal({
+    icon: '🎁', iconClass: 'chest-open',
+    title: `${r.opened} Kisten geöffnet`,
+    body: h('div', { class: 'loot-list loot-grid' }, r.items.map((it) => h('div', { class: `loot ${it.rarity >= 3 ? 'loot-rare' : ''}` },
+      it.key ? `+${fmt(it.n)} ${it.icon} ${it.name}` : `${it.text}${it.n > 1 ? ` ×${it.n}` : ''}`))),
+    onShow: () => setTimeout(() => confetti(window.innerWidth / 2, window.innerHeight * 0.3, 44), 400),
+    actions: [{ label: 'Großartig!' }],
   });
 }
 

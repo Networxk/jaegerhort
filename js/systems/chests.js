@@ -9,7 +9,7 @@ import { addResource, freePop } from './economy.js';
 import { addMat, addGear } from './inventory.js';
 import { recruitHunter } from './hunters.js';
 import { isUnlocked, maxDefeatedTier } from './expeditions.js';
-import { emit } from '../core/bus.js';
+import { emit, quietly } from '../core/bus.js';
 import { COMPANIONS } from '../data/companions.js';
 import { addCompanion, randomCompanionId } from './companions.js';
 
@@ -36,18 +36,20 @@ function gearTier(id) {
   return tier;
 }
 
+// results: Texte für die Anzeige; results.items: dieselben Funde zählbar (für „Alle öffnen“)
 function rollEntry(state, entry, results) {
   const scale = rewardScale(state);
-  const add = (text) => results.push(text);
+  const add = (text, item = null) => { results.push(text); (results.items ||= []).push(item || { text, n: 1 }); };
   switch (entry.kind) {
     case 'coins': {
       const n = addResource(state, 'coins', Math.round(randInt(entry.min, entry.max) * scale));
-      add(`+${n} ${RESOURCES.coins.icon} ${RESOURCES.coins.name}`);
+      add(`+${n} ${RESOURCES.coins.icon} ${RESOURCES.coins.name}`, { key: 'coins', icon: RESOURCES.coins.icon, name: RESOURCES.coins.name, n, rank: 5 });
       break;
     }
     case 'resource': {
       const n = addResource(state, entry.res, randInt(entry.min, entry.max));
-      add(n > 0 ? `+${n} ${RESOURCES[entry.res].icon} ${RESOURCES[entry.res].name}` : `${RESOURCES[entry.res].icon} Lager voll`);
+      add(n > 0 ? `+${n} ${RESOURCES[entry.res].icon} ${RESOURCES[entry.res].name}` : `${RESOURCES[entry.res].icon} Lager voll`,
+        { key: entry.res, icon: RESOURCES[entry.res].icon, name: RESOURCES[entry.res].name, n, rank: 6 });
       break;
     }
     case 'mats': {
@@ -55,14 +57,14 @@ function rollEntry(state, entry, results) {
       const item = weightedPick(m.drops).item;
       const n = randInt(entry.min, entry.max);
       addMat(state, item, n);
-      add(`+${n} ${MATERIALS[item].icon} ${MATERIALS[item].name}`);
+      add(`+${n} ${MATERIALS[item].icon} ${MATERIALS[item].name}`, { key: item, icon: MATERIALS[item].icon, name: MATERIALS[item].name, n, rarity: MATERIALS[item].rarity, rank: 4 - MATERIALS[item].rarity + 1 });
       break;
     }
     case 'rareMat': {
       const rares = unlockedMonsters(state).flatMap((id) => MONSTERS[id].drops.map((d) => d.item)).filter((i) => MATERIALS[i].rarity >= 3);
       const item = pick(rares);
       addMat(state, item, 1);
-      add(`+1 ${MATERIALS[item].icon} ${MATERIALS[item].name} (selten!)`);
+      add(`+1 ${MATERIALS[item].icon} ${MATERIALS[item].name} (selten!)`, { key: item, icon: MATERIALS[item].icon, name: MATERIALS[item].name, n: 1, rarity: 3, rank: 2 });
       break;
     }
     case 'gear': {
@@ -87,6 +89,29 @@ function rollEntry(state, entry, results) {
     default:
       break;
   }
+}
+
+// Alle Kisten auf einmal öffnen (id = nur eine Sorte). Funde werden zusammengezählt.
+export function openAllChests(state, id = null) {
+  const sum = new Map();
+  let opened = 0;
+  quietly(() => {
+    for (const cid of id ? [id] : Object.keys(CHESTS)) {
+      while (chestCount(state, cid) > 0 && opened < 500) {
+        const r = openChest(state, cid);
+        if (!r.ok) break;
+        opened += 1;
+        for (const it of r.results.items || []) {
+          const key = it.key || it.text;
+          const cur = sum.get(key);
+          if (cur) cur.n += it.n; else sum.set(key, { ...it });
+        }
+      }
+    }
+  });
+  if (opened) emit('structure');
+  const items = [...sum.values()].filter((x) => x.n > 0).sort((a, b) => (a.rank ?? 1) - (b.rank ?? 1) || b.n - a.n);
+  return { ok: opened > 0, opened, items, reason: opened ? '' : 'Keine Kiste vorhanden' };
 }
 
 // Öffnet eine Kiste und gibt die Liste der Funde (Texte) zurück.

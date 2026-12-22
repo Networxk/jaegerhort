@@ -39,7 +39,7 @@ export const ROOMS = {
   garden: {
     name: 'Kräutergarten', icon: '🌿', color: '#4f7f34', kind: 'production', stat: 'INT',
     desc: 'Heilkräuter für das Lazarett. Verletzte Jäger heilen mit Kräutern im Lager dreimal so schnell.',
-    produces: { herbs: 6 }, cycleSec: 40,
+    produces: { herbs: 6 }, cycleSec: 40, autoCollect: 5,
     mergeable: true, buildable: true, maxLevel: 3,
     cost: { coins: 120 }, upgradeCost: [{ coins: 300 }, { coins: 900, ore: 30 }], unlockPop: 0,
   },
@@ -74,7 +74,7 @@ export const ROOMS = {
   infirmary: {
     name: 'Lazarett', icon: '🩹', color: '#2f7f77', kind: 'production', stat: 'INT',
     desc: 'Braut aus Kräutern Heiltränke. Tränke retten Jäger auf der Jagd und heilen Verletzte.',
-    produces: { potions: 1 }, consumes: { herbs: 6 }, cycleSec: 60,
+    produces: { potions: 1 }, consumes: { herbs: 6 }, cycleSec: 60, autoCollect: 5,
     mergeable: true, buildable: true, maxLevel: 3,
     cost: { coins: 400 }, upgradeCost: [{ coins: 700, ore: 20 }, { coins: 1600, ore: 60 }], unlockPop: 7,
   },
@@ -104,7 +104,7 @@ export const ROOMS = {
   },
   archive: {
     name: 'Archiv', icon: '📚', color: '#434f80', kind: 'training', stat: 'INT', trainSec: 150,
-    desc: 'Trainiert Wissen. Hier wird auch geforscht (Menü → Forschung): ein höheres Archiv forscht schneller und schaltet höhere Stufen frei.',
+    desc: 'Trainiert Wissen. Hier wird auch geforscht (🏰 Zentrale → Dorf → Forschung): ein höheres Archiv forscht schneller und schaltet höhere Stufen frei.',
     mergeable: true, buildable: true, maxLevel: 3,
     cost: { coins: 550 }, upgradeCost: [{ coins: 900 }, { coins: 2200, ore: 60 }], unlockPop: 10,
   },

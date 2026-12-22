@@ -371,6 +371,10 @@ export function portraitSvg(id, { veteran = false } = {}) {
   </svg>`;
 }
 
+// Nur der Körper, ohne Hintergrund – für die Leinwand der Jagd zum Selbersteuern (ui/fieldart.js)
+export const spriteSvg = (id, size = 400) => (BODIES[id]
+  ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${size}" height="${size}">${BODIES[id]}</svg>` : null);
+
 // Als DOM-Element (Porträt oder Emoji als Ersatz).
 export function portraitEl(id, opts = {}) {
   const el = document.createElement('div');

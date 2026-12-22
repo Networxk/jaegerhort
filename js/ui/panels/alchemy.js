@@ -39,7 +39,7 @@ export function alchemyView() {
 export function elixirPicker(s, selected, onPick) {
   if (!elixirsOpen(s)) return null;
   const have = Object.keys(ELIXIRS).filter((id) => elixirCount(s, id) > 0);
-  if (!have.length && !selected) return h('div', { class: 'tiny muted', style: { marginTop: '4px' } }, '⚗️ Keine Elixiere – brauen unter Menü → Alchemie.');
+  if (!have.length && !selected) return h('div', { class: 'tiny muted', style: { marginTop: '4px' } }, '⚗️ Keine Elixiere – brauen unter 🏰 Zentrale → Dorf → Alchemie.');
   return h('div', { class: 'elixir-pick' },
     h('span', { class: 'small muted' }, '⚗️ Elixier:'),
     h('button', { class: `chip ${!selected ? 'active' : ''}`, onClick: () => onPick(null) }, 'keins'),

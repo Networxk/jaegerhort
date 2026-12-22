@@ -2,17 +2,22 @@
 import { game } from '../../game.js';
 import { CONFIG } from '../../config.js';
 import { GEAR, SLOT_NAMES, MATERIALS } from '../../data/items.js';
-import { equippedBy, gearValue, sellGear } from '../../systems/inventory.js';
-import { upgradeCost, upgradeGearStatus, upgradeGear, gearAtk, gearDef, gearName, gearPlus, bestForgeLevel, maxPlusFor, gearSet, setLabel, salvagePreview, salvageGear, oreDeposited, oreStillNeeded, depositOre } from '../../systems/gear.js';
+import { equippedBy, gearValue, sellGear, equip } from '../../systems/inventory.js';
+import {
+  upgradeCost, upgradeGearStatus, upgradeGear, gearAtk, gearDef, gearName, gearPlus, bestForgeLevel, maxPlusFor, gearSet, setLabel, salvagePreview, salvageGear,
+  oreDeposited, oreStillNeeded, depositOre, gearPower, reachablePlus, upgradeAllTheWay,
+} from '../../systems/gear.js';
+import { attackPower } from '../../systems/hunters.js';
+import { toggleLock } from '../../systems/loadout.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { RUNES, runeCost } from '../../data/runes.js';
 import { matChip } from '../matsource.js';
 import { runesOpen, runeStatus, socketRune, runeLabel, runeValue, runeCostFor, maxRuneGrade, gradeLabel } from '../../systems/runes.js';
 import { h, btn, costView, fmt, bar } from '../dom.js';
-import { popView, toast } from '../overlays.js';
+import { popView, pushView, toast } from '../overlays.js';
 import { bump, confetti } from '../fx.js';
 import { play } from '../sound.js';
-import { gearStatsText, matsView } from './common.js';
+import { gearStatsText, matsView, hunterRow } from './common.js';
 
 const stars = (plus, max) => '★'.repeat(plus) + '☆'.repeat(Math.max(0, max - plus));
 
@@ -35,6 +40,30 @@ function runeBlock(s, g) {
           if (!res.ok) toast(res.reason, 'warn');
         }, { cls: 'small secondary', disabled: !st.ok, title: st.ok ? costText(gr) : st.reason });
       }))));
+}
+
+// Jäger für ein Ausrüstungsteil wählen: zeigt, was sich für jeden ändern würde
+function gearHunterPicker(uid) {
+  return {
+    id: 'gear-hunter',
+    title: 'Wem geben?',
+    render: () => {
+      const s = game.state;
+      const g = s.inventory.gear.find((x) => x.uid === uid);
+      if (!g) return null;
+      const slot = GEAR[g.id].slot;
+      const now = (x) => { const cur = s.inventory.gear.find((y) => y.uid === x[slot]); return cur ? gearPower(cur) : 0; };
+      const list = s.hunters.filter((x) => !x.expUid).sort((a, b) => attackPower(s, b) - attackPower(s, a));
+      return h('div', {}, list.map((x) => {
+        const diff = gearPower(g) - now(x);
+        return hunterRow(s, x, {
+          selected: x[slot] === uid,
+          right: h('span', { class: `sort-val ${diff > 0 ? 'good-text' : diff < 0 ? 'bad-text' : ''}` }, x[slot] === uid ? 'trägt es' : `${diff > 0 ? '▲ +' : diff < 0 ? '▼ ' : '± '}${diff}`),
+          onClick: () => { const r = equip(s, x.uid, uid); if (!r.ok) toast(r.reason, 'warn'); else popView(); },
+        });
+      }));
+    },
+  };
 }
 
 export function gearView(uid) {
@@ -63,7 +92,10 @@ export function gearView(uid) {
           h('div', { class: 'center small muted' }, `${SLOT_NAMES[def.slot]} · ${gearStatsText(g)}`),
           set && h('div', { class: 'center', style: { marginTop: '6px' } }, h('span', { class: 'tag set-tag' }, `${setLabel(set).icon} ${setLabel(set).name}-Set`)),
           def.ultimate && h('div', { class: 'center', style: { marginTop: '4px' } }, h('span', { class: 'tag ultimate-tag' }, '✦ Ultimative Ausrüstung')),
-          owner && h('div', { class: 'center', style: { marginTop: '6px' } }, h('span', { class: 'tag good' }, `getragen von ${owner.avatar} ${owner.name}`))),
+          owner && h('div', { class: 'center', style: { marginTop: '6px' } }, h('span', { class: 'tag good' }, `getragen von ${owner.avatar} ${owner.name}`)),
+          h('div', { class: 'btn-row' },
+            btn(owner ? '🔁 Anderem Jäger geben' : '👤 Einem Jäger geben', () => pushView(gearHunterPicker(uid)), { cls: 'small secondary' }),
+            btn(g.lock ? '🔒 Geschützt' : '🔓 Schützen', () => { const on = toggleLock(s, uid); toast(on ? '🔒 Dieses Teil kann nicht mehr versehentlich zerlegt oder verkauft werden.' : '🔓 Schutz aufgehoben.'); }, { cls: `small ${g.lock ? '' : 'secondary'}` }))),
 
         h('div', { class: 'section-title' }, '🔨 Verbessern'),
         next
@@ -91,7 +123,14 @@ export function gearView(uid) {
               const rect = icon.getBoundingClientRect();
               confetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 22);
               setTimeout(() => bump(document.querySelector('.gear-big'), 'forged'), 20);
-            }, { disabled: !status.ok })))
+            }, { disabled: !status.ok }),
+            status.ok && reachablePlus(s, g) > next.target && btn(`⏫ Gleich auf +${reachablePlus(s, g)}`, () => {
+              const r = upgradeAllTheWay(s, uid);
+              if (!r.ok) { toast(r.reason, 'warn'); return; }
+              play('forge');
+              confetti(undefined, window.innerHeight * 0.35, 40);
+              setTimeout(() => bump(document.querySelector('.gear-big'), 'forged'), 20);
+            }, { cls: 'secondary' })))
           : h('div', { class: 'card center' }, maxPlusFor(s) < 15
             ? `✨ +${maxPlusFor(s)} erreicht – mit höherem Jägerrang geht es weiter (Rang 6: +10, Rang 30: +12, Rang 40: +15).`
             : '✨ Höchste Stufe erreicht – ein Meisterstück!'),
@@ -108,7 +147,8 @@ export function gearView(uid) {
           return h('div', { class: 'card salvage-card', style: { marginTop: '14px' } },
             h('b', {}, '♻️ Zerlegen'),
             h('div', { class: 'small muted' }, `Bringt etwa die Hälfte der Materialien zurück – auch aus den Verbesserungen: ${list.length ? list.join(', ') : 'keine Materialien'}, +${p.ore} Erz.`),
-            owner ? h('div', { class: 'small muted', style: { marginTop: '4px' } }, `Zum Zerlegen oder Verkaufen erst bei ${owner.name} ablegen.`)
+            g.lock ? h('div', { class: 'small muted', style: { marginTop: '4px' } }, '🔒 Geschützt – oben den Schutz aufheben, um es zu zerlegen oder zu verkaufen.')
+              : owner ? h('div', { class: 'small muted', style: { marginTop: '4px' } }, `Zum Zerlegen oder Verkaufen erst bei ${owner.name} ablegen.`)
               : h('div', { class: 'btn-row' },
                 btn('♻️ Zerlegen', () => {
                   if (!confirm(`${gearName(g)} zerlegen? Das Teil ist danach weg.`)) return;

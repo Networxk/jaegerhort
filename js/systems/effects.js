@@ -18,8 +18,15 @@ import { DECOR } from '../data/decor.js';
 export function applyEffects(state, fx = {}, { scale = 1 } = {}) {
   const log = [];
   for (const [res, v] of Object.entries(fx.resources || {})) {
-    const got = addResource(state, res, v > 0 ? Math.round(v * scale) : v);
-    if (got) log.push(`${got > 0 ? '+' : ''}${Math.round(got)} ${RESOURCES[res]?.icon || res}`);
+    const want = v > 0 ? Math.round(v * scale) : v;
+    const coins = state.resources.coins;
+    const got = addResource(state, res, want);
+    const icon = RESOURCES[res]?.icon || res;
+    if (got) log.push(`${got > 0 ? '+' : ''}${Math.round(got)} ${icon}`);
+    if (want > 0 && res !== 'coins' && want - got >= 1) { // Lager voll: Überschuss wird verkauft – sagen, statt nichts zu zeigen
+      const sold = Math.round(state.resources.coins - coins);
+      log.push(sold > 0 ? `Lager voll: ${Math.round(want - got)} ${icon} für ${sold} 🪙 verkauft` : `Lager voll: ${icon}`);
+    }
   }
   for (const [id, n] of Object.entries(fx.chests || {})) {
     addChest(state, id, n);

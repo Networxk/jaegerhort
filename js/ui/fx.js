@@ -1,6 +1,8 @@
 // Optische Effekte: fliegende Symbole, Konfetti, kurze Hüpfer. Rein dekorativ – ohne
 // Einfluss auf das Spiel. Bei „Bewegung reduzieren“ (iOS) oder „Animationen aus“ (Menü) entfallen sie.
 import { play } from './sound.js';
+import { h } from './dom.js';
+import { toast, sheetOpen } from './overlays.js';
 
 const reduced = () => document.body.classList.contains('no-motion') || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const canAnimate = () => !reduced() && typeof document.body.animate === 'function';
@@ -77,18 +79,37 @@ export function confettiAt(el, count) {
 
 // Großes Pop-up-Banner mitten im Bild, verschwindet von selbst (blockiert nichts).
 // kind: 'danger' (Überfall), 'victory' (Sieg), 'gold' (Erfolg), 'info'. Mehrere stehen Schlange.
+// group: { id, name, many, where } fasst Gleichartiges zusammen („3 Erfolge erreicht!“).
+// Bei offener Ansicht erscheint nur eine schmale Meldung, damit nichts verdeckt wird – außer bei Gefahr und big: true.
 const bannerQueue = [];
 let bannerBusy = false;
-export function banner({ icon, title, sub = '', kind = 'info', ms = 2300 }) {
+export function banner({ icon, title, sub = '', kind = 'info', ms = 2300, group = null, big = false }) {
+  const same = group && bannerQueue.find((b) => b.group?.id === group.id);
+  if (same) {
+    same.names.push(group.name);
+    same.title = `${same.names.length} ${group.many}`;
+    same.sub = `${same.names.slice(0, 3).join(', ')}${same.names.length > 3 ? ' und mehr' : ''} – ${group.where}`;
+    return;
+  }
   if (bannerQueue.length >= 3) bannerQueue.shift();
-  bannerQueue.push({ icon, title, sub, kind, ms });
-  if (!bannerBusy) nextBanner();
+  bannerQueue.push({ icon, title, sub, kind, ms, group, big, names: group ? [group.name] : [] });
+  if (!bannerBusy) { bannerBusy = true; setTimeout(nextBanner, 60); } // kurz sammeln, was gleichzeitig kommt
 }
 
+// Solange ein Dialog offen ist oder selbst gejagt wird, warten Banner – nur Gefahr meldet sich sofort.
+const mustWait = (b) => b.kind !== 'danger' && !!document.querySelector('#modal:not(.hidden), #field, #boss');
+
 function nextBanner() {
-  const b = bannerQueue.shift();
-  if (!b) { bannerBusy = false; return; }
+  if (!bannerQueue.length) { bannerBusy = false; return; }
   bannerBusy = true;
+  const i = bannerQueue.findIndex((x) => !mustWait(x));
+  if (i < 0) { setTimeout(nextBanner, 400); return; }
+  const [b] = bannerQueue.splice(i, 1);
+  if (sheetOpen() && !b.big && b.kind !== 'danger') {
+    toast([h('b', {}, `${b.icon} ${b.title} `), b.sub]);
+    setTimeout(nextBanner, 700);
+    return;
+  }
   const el = document.createElement('div');
   el.className = `banner banner-${b.kind}`;
   el.innerHTML = '<div class="banner-rays"></div><div class="banner-icon"></div><div class="banner-title"></div><div class="banner-sub"></div>';

@@ -3,12 +3,12 @@
 
 export const CONFIG = {
   gameTitle: 'Jägerhort',
-  version: '0.26',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
+  version: '1.0',        // im Menü sichtbar: so erkennst du, ob ein Update angekommen ist
   saveKey: 'jaegerhort-save',
-  saveVersion: 13,
+  saveVersion: 14,
   autosaveSec: 10,
   backup: { everyMin: 30, keep: 5, remindDays: 7 }, // Sicherungen im Gerät; Erinnerung an eine Sicherung außerhalb
-  offlineMaxHours: 8,     // so viel Abwesenheit wird maximal nachgerechnet
+  offlineMaxHours: 16,     // so viel Abwesenheit wird maximal nachgerechnet
   offlineStepSec: 5,      // Schrittweite der Nachberechnung
 
   // Dorf-Raster
@@ -86,6 +86,50 @@ export const CONFIG = {
     dodgeWindow: 0.95,      // so kurz vor dem Treffer zählt „Ausweichen“
     hitFactor: 1.6,         // Monsterschaden je Treffer (× Angriff)
     potionCooldown: 2,
+  },
+
+  // Jagd zum Selbersteuern (systems/field.js): Echtzeit im Revier, Maße in Pixeln bei Zoom 1
+  field: {
+    w: 920, h: 1180,          // Größe des Reviers
+    timeLimit: 180, soloTime: 30, // Sekunden, dann zieht das Monster ab (je fehlendem Jäger unter 3 etwas mehr)
+    raidTime: 90, arenaTime: 120, // Weltboss-Angriff, Arena-Runde
+    hp: 1.45,                 // Monsterleben gegenüber der automatischen Jagd
+    lead: 0.036,              // Schaden je Treffer-Einheit: Anteil einer automatischen Kampfrunde des Trupps
+    ally: 0.15,               // Treffer der Mitjäger: Anteil ihrer eigenen Kampfrunde
+    hit: 1,                   // Monsterschaden je Treffer (× Angriff × Treffer pro Runde)
+    allyHurt: 0.5,            // Mitjäger stecken nur diesen Anteil ein
+    speed: 172,               // Laufgeschwindigkeit
+    rollCost: 27, staminaRegen: 27, rollInv: 0.34, perfect: 0.2,    // Ausweichrolle: Ausdauer, Schutzzeit, Zeitfenster „perfekt“
+    crit: 0.12, critMult: 1.7,
+    partShare: 0.19,          // so viel Leben (Anteil) muss ein Körperteil einstecken, bis es bricht
+    poise: 140, poiseGrow: 1.25, downTime: 3.6, downDmg: 1.3,       // Umwerfen
+    cool: [1.35, 2.2],        // Pause zwischen Angriffen des Monsters
+    variantSpeed: { true: 0.92, master: 0.86, alpha: 0.88, legend: 0.8, raid: 0.86 },
+    special: 9,               // Rudelangriff = so viele Treffer-Einheiten
+    returnSec: 13,            // so lange fehlt ein Ohnmächtiger
+  },
+
+  // Helden (data/heroes.js): Startstufe mindestens, je Stern +20 % Aura (und stärkere Heldenkraft)
+  heroes: {
+    minLevel: 10, statCap: 15, auraPerStar: 0.2,
+    stars: [{ marks: 8, coins: 15000 }, { marks: 15, coins: 40000 }, { marks: 25, coins: 100000 }, { marks: 40, coins: 250000 }, { marks: 60, coins: 500000 }],
+  },
+
+  // Außenposten in eroberten Gebieten (systems/outposts.js)
+  outposts: {
+    kills: 10,                          // so oft muss das Gebietsmonster erlegt sein
+    slotsBase: 2, ranksPerSlot: 2,      // erlaubte Außenposten = 2 + Jägerrang / 2
+    maxLevel: 5,
+    output: [1, 1.7, 2.6, 3.7, 5],      // Ertrag je Ausbaustufe
+    capHours: 24, readyHours: 6,        // Lager fasst 24 h; ab 6 h meldet er sich zum Abholen
+    coins: 9, coinsExp: 1.3,            // Münzen je Stunde = 9 × Stufe^1,3
+    res: { ore: 16, herbs: 16, food: 30 }, resPerTier: 1.2, // Vorrat des Gebiets je Stunde + 1,2 × Stufe
+    mats: [0.5, 0.2, 0.014],            // Material je Stunde: gewöhnlich, ungewöhnlich, selten
+    costCoins: 1500, costGrowth: 1.6, costOre: 35, costMats: [8, 3, 1],
+    warden: 0.4, wardenPerLevel: 0.005, wardenHero: 0.2, // Kommandant: +40 % und +0,5 % je Stufe, Helden zusätzlich +20 %
+    wardenXp: 2.5,                      // Erfahrung je Stunde × Gebietsstufe
+    plagueHours: [20, 32], boostHours: 12, boost: 1,     // Plage alle 20–32 h; danach 12 h doppelter Ertrag
+    bonusEvery: 3, bonus: { production: 0.02, huntCoins: 0.02 }, // je 3 Außenposten
   },
 
   // Spezialisierung (data/specs.js)
@@ -219,6 +263,9 @@ export const CONFIG = {
   // Bestiarium: Wissen je Monster aus Erlegungen; je Stufe Bonus auf EP und Extrabeute gegen dieses Monster
   bestiary: { kills: [1, 5, 15, 40, 100], xp: 0.04, loot: 0.04 },
 
+  // Schmiede: so viele Teile lassen sich zusätzlich vormerken, während sie arbeitet
+  forge: { queue: 4 },
+
   // Trupps (systems/squads.js): gespeicherte Jagdtrupps, optional automatisch
   squads: { max: 4, autoMinHp: 0.75, foodPerHunter: 6 },  // Auto-Jagd: alle ≥ 75 % LP; Proviant je Jäger × Monsterstufe
 
@@ -302,7 +349,7 @@ export const CONFIG = {
   // Zerlegen von Ausrüstung: Anteil der Rezept- und Verbesserungs-Materialien, die zurückkommen
   salvage: { mats: 0.5, upgrade: 0.5, ore: 0.3 },
 
-  quests: { activeCount: 3 },
+  quests: { activeCount: 3, guideUntil: 14 }, // guideUntil: so viele Aufträge lang zeigt eine Leiste den nächsten Schritt
 
   // Login-Bonus, Tagesmissionen, Kisten
   daily: {

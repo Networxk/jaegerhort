@@ -18,6 +18,8 @@ import { pushView, toast } from '../overlays.js';
 import { registerLive } from '../live.js';
 import { monsterPlanView } from './hunt.js';
 import { regionPlanView } from './explore.js';
+import { outpostCard, outpostsView } from './outposts.js';
+import { postInfo, outpostCount, outpostSlots } from '../../systems/outposts.js';
 
 const W = 300;
 const H = 900; // höher seit der Chronik (oben „Hinter dem Horizont“)
@@ -134,6 +136,7 @@ function node(s, id, frontierId) {
     vetUnlocked(s, r.monster) && ' · ★',
     m.weak && ` · ${ELEMENTS[m.weak].icon}`),
   id === frontierId && h('div', { class: 'node-new' }, 'Neu!'),
+  (() => { const p = postInfo(s, id); return p && h('div', { class: `node-post ${p.plagued ? 'bad' : p.ready ? 'ready' : ''}` }, p.plagued ? '⚠️' : `🛖${p.level}`); })(),
   open && rivalsOf(s, id).length > 0 && h('div', { class: 'node-rivals' }, rivalsOf(s, id).map((rid) => (isUnlocked(s, rid) ? MONSTERS[rid].icon : '❔')).join('')),
   (alphaActive(s, r.monster) || (r.rivals || []).some((rid) => alphaActive(s, rid))) && h('div', { class: 'node-alpha' }, '🐾 Alpha!'));
 }
@@ -156,8 +159,11 @@ export function mapTab(s) {
   return h('div', {},
     h('div', { class: 'small muted', style: { margin: '0 2px 8px' } },
       away ? `${away} Trupp${away > 1 ? 's' : ''} unterwegs – sie laufen live über die Karte.` : 'Tippe ein Gebiet an, um dort zu jagen oder zu erkunden.'),
+    h('button', { class: 'list-item post-link', onClick: () => pushView(outpostsView()) }, h('div', { class: 'avatar' }, '🛖'),
+      h('div', { class: 'grow' }, h('b', {}, 'Außenposten'), h('div', { class: 'small muted' }, outpostCount(s) ? `${outpostCount(s)} von ${outpostSlots(s)} besetzt${s.outposts?.plague ? ' · ⚠️ einer wird belagert' : ''}` : 'Eroberte Gebiete liefern dir Nachschub')),
+      h('span', { class: 'muted' }, '›')),
     map,
-    h('div', { class: 'map-legend small muted' }, '🏆 Erlegungen · ★ Veteran frei · 🔥❄️☠️⚡ Schwäche · 🌫️ unerforscht'));
+    h('div', { class: 'map-legend small muted' }, '🏆 Erlegungen · ★ Veteran frei · 🔥❄️☠️⚡ Schwäche · 🛖 Außenposten · 🌫️ unerforscht'));
 }
 
 // ── Gebietsansicht ───────────────────────────────────────
@@ -202,12 +208,13 @@ export function areaView(id) {
             ok && h('div', { class: 'btn-row' }, btn(`🏹 ${x.name} jagen`, () => pushView(monsterPlanView(rid))),
               alphaActive(s, rid) && btn('🐾 Alpha jagen', () => pushView(monsterPlanView(rid, 'alpha')), { cls: 'alpha-start' })));
         }),
+        outpostCard(s, id),
         h('div', { class: 'card' },
           h('div', { class: 'row' },
             h('span', { class: 'big-icon' }, '🧭'),
             h('div', { class: 'grow' }, h('b', {}, 'Erkunden'), h('div', { class: 'small muted' }, 'Funde, Abenteuer und manchmal ein Jungtier – 15 min bis 8 h.'))),
           h('div', { class: 'btn-row' }, btn('🧭 Erkundung planen', () => pushView(regionPlanView(id)), { cls: 'secondary' }))),
-        (hunts.length || trips.length) && h('div', { class: 'section-title' }, 'Gerade hier unterwegs'),
+        hunts.length + trips.length > 0 && h('div', { class: 'section-title' }, 'Gerade hier unterwegs'),
         hunts.map((e) => h('div', { class: 'card row small' }, h('span', {}, `🏹 ${e.party.map((uid) => getHunter(s, uid)?.avatar).join('')}`),
           h('span', { class: 'grow' }, e.veteran === 'master' ? 'Meisterjagd' : e.veteran ? 'Veteranenjagd' : 'Jagd'), 'zurück in ', h('b', { dataset: { countdown: e.endsAt } }, ''))),
         trips.map((e) => h('div', { class: 'card row small' }, h('span', {}, `🧭 ${e.party.map((uid) => getHunter(s, uid)?.avatar).join('')}`),

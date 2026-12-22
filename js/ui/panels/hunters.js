@@ -19,15 +19,22 @@ import { hunterRow, gearStatsText, gearLine } from './common.js';
 import { companionsView, hunterPetPicker } from './companions.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { companionOf, bonusLines } from '../../systems/companions.js';
-import { gearPower, gearName, activeSet, gearSet, setLabel } from '../../systems/gear.js';
+import { gearPower, gearName, gearPlus, activeSet, gearSet, setLabel } from '../../systems/gear.js';
+import { equipBest } from '../../systems/loadout.js';
+import { ELEMENTS } from '../../data/elements.js';
+import { chipRow, pref } from '../listtools.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { SPECS } from '../../data/specs.js';
 import { specUnlocked, respecCost, chooseSpec } from '../../systems/specs.js';
 import { confetti } from '../fx.js';
 import { figureEl } from '../figures.js';
+import { HEROES } from '../../data/heroes.js';
+import { heroView, auraLines } from './heroes.js';
+import { wardenPost, setWarden } from '../../systems/outposts.js';
+import { REGIONS } from '../../data/regions.js';
 
 const fail = (r) => { if (!r.ok) toast(r.reason, 'warn'); return r.ok; };
-const ORDER = { down: 0, idle: 1, working: 2, hunting: 3, exploring: 3 };
+const ORDER = { down: 0, idle: 1, working: 2, hunting: 3, exploring: 3, post: 4 };
 
 // Sortierungen der Jägerliste: Schlüssel → [Beschriftung, Wert (größer = weiter oben), Anzeige rechts]
 const SORTS = {
@@ -179,7 +186,20 @@ export function hunterView(startUid) {
         })),
         h('div', { class: 'small muted', style: { marginBottom: '8px' } }, `★ = bester Wert. In passenden Räumen steigt die Stimmung.`),
 
-        h('div', { class: 'section-title' }, 'Ausrüstung'),
+        x.hero && h('button', { class: 'list-item hero-link', onClick: () => pushView(heroView(x.hero)) },
+          h('div', { class: 'avatar' }, HEROES[x.hero].icon),
+          h('div', { class: 'grow' }, h('b', {}, `Held: ${HEROES[x.hero].title}`), h('div', { class: 'small good-text' }, auraLines(s, x.hero).join(' · '))),
+          h('span', { class: 'muted' }, 'Sterne ›')),
+        x.expUid === 'post' && h('div', { class: 'list-item' }, h('div', { class: 'avatar' }, '🛖'),
+          h('div', { class: 'grow' }, h('b', {}, 'Kommandant im Außenposten'), h('div', { class: 'small muted' }, REGIONS[wardenPost(s, uid)]?.name || '')),
+          btn('Abziehen', () => { const post = wardenPost(s, uid); if (post) fail(setWarden(s, post, null)); else { x.expUid = null; refreshSheet(); } }, { cls: 'small secondary' })),
+
+        h('div', { class: 'row', style: { margin: '14px 2px 6px' } }, h('span', { class: 'section-title grow', style: { margin: 0 } }, 'Ausrüstung'),
+          btn('⚡ Beste anlegen', (e) => {
+            const r = equipBest(s, uid);
+            if (!r.ok) { toast(r.reason, 'warn'); return; }
+            if (r.changed) { confetti(e.clientX, e.clientY, 16); toast(`⚡ ${x.name}: +${r.gain} Kampfkraft.`); } else toast(`${x.name} trägt schon das beste freie Teil.`);
+          }, { cls: 'small secondary', disabled: !!x.expUid })),
         ['weapon', 'armor'].map((slot) => h('button', {
           class: 'list-item', onClick: () => pushView(gearPickerView(uid, slot)),
         },
@@ -207,7 +227,7 @@ export function hunterView(startUid) {
           x.roomUid && btn('Aus Raum nehmen', () => unassignHunter(s, uid), { cls: 'secondary' })),
         h('div', { class: 'btn-row' },
           btn(`🧪 Heiltrank (${s.resources.potions})`, () => fail(healWithPotion(s, uid)), { disabled: x.hp >= mh || s.resources.potions < 1 || !!x.expUid }),
-          btn('Fortschicken', () => {
+          !x.hero && btn('Fortschicken', () => {
             if (confirm(`${x.name} wirklich aus dem Dorf fortschicken? Angelegte Ausrüstung bleibt im Lager.`) && fail(dismissHunter(s, uid))) popView();
           }, { cls: 'danger', disabled: !!x.expUid })))].filter(Boolean));
       return root;
@@ -272,21 +292,31 @@ function gearPickerView(uid, slot) {
       const s = game.state;
       const x = getHunter(s, uid);
       if (!x) return null;
-      const items = s.inventory.gear.filter((g) => GEAR[g.id].slot === slot)
-        .sort((a, b) => gearPower(b) - gearPower(a));
+      const el = pref('pickElement', 'all');
+      const all = s.inventory.gear.filter((g) => GEAR[g.id].slot === slot);
+      const current = all.find((g) => g.uid === x[slot]);
+      const items = all.filter((g) => el === 'all' || GEAR[g.id].element === el).sort((a, b) => gearPower(b) - gearPower(a));
+      const row = (g) => {
+        const owner = equippedBy(s, g.uid);
+        const diff = gearPower(g) - (current ? gearPower(current) : 0);
+        return h('button', {
+          class: `list-item ${x[slot] === g.uid ? 'selected' : ''} ${owner?.expUid ? 'disabled' : ''}`,
+          onClick: () => { if (fail(equip(s, uid, g.uid))) popView(); },
+        },
+        h('div', { class: `avatar plus-${gearPlus(g)}` }, GEAR[g.id].icon),
+        h('div', { class: 'grow' }, h('b', {}, gearName(g)), h('div', { class: 'small muted' }, gearStatsText(g)),
+          owner && owner.uid !== uid && h('div', { class: 'tiny muted' }, `trägt ${owner.avatar} ${owner.name}${owner.expUid ? ' (unterwegs)' : ' – wird getauscht'}`)),
+        h('span', { class: `sort-val ${diff > 0 ? 'good-text' : diff < 0 ? 'bad-text' : ''}` }, g === current ? 'angelegt' : `${diff > 0 ? '▲ +' : diff < 0 ? '▼ ' : '± '}${diff}`));
+      };
+      const free = items.filter((g) => !equippedBy(s, g.uid) || g === current);
+      const worn = items.filter((g) => equippedBy(s, g.uid) && g !== current);
       return h('div', {},
         x[slot] && btn('Ablegen', () => { if (fail(unequip(s, uid, slot))) popView(); }, { cls: 'secondary block' }),
-        !items.length && h('div', { class: 'card muted' }, 'Keine passende Ausrüstung im Lager. Baue eine Schmiede!'),
-        items.map((g) => {
-          const owner = equippedBy(s, g.uid);
-          return h('button', {
-            class: `list-item ${x[slot] === g.uid ? 'selected' : ''}`,
-            onClick: () => { if (fail(equip(s, uid, g.uid))) popView(); },
-          },
-          h('div', { class: 'avatar' }, GEAR[g.id].icon),
-          h('div', { class: 'grow' }, h('b', {}, gearName(g)), h('div', { class: 'small muted' }, gearStatsText(g))),
-          owner && h('span', { class: 'tag' }, owner.uid === uid ? 'angelegt' : owner.name));
-        }));
+        !all.length && h('div', { class: 'card muted' }, 'Keine passende Ausrüstung im Lager. Baue eine Schmiede!'),
+        all.length > 1 && h('div', { style: { marginTop: '8px' } }, chipRow('pickElement', [['all', 'Alle'], ...Object.entries(ELEMENTS).map(([id, e]) => [id, `${e.icon} ${e.name}`])], 'all')),
+        free.map(row),
+        worn.length > 0 && h('div', { class: 'section-title' }, 'Tragen andere'),
+        worn.map(row));
     },
   };
 }

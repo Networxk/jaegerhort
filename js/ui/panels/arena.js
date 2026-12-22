@@ -5,15 +5,19 @@ import { MATERIALS } from '../../data/items.js';
 import { CHESTS } from '../../data/chests.js';
 import { getHunter } from '../../core/state.js';
 import {
-  arenaOpen, arenaState, ticketsLeft, arenaTickets, weekBest, startArena, arenaStatus, arenaFight, finishRound, endArena, ARENA_MODS,
+  arenaOpen, arenaState, ticketsLeft, arenaTickets, weekBest, startArena, arenaStatus, arenaFight, arenaField, finishRound, endArena, ARENA_MODS,
 } from '../../systems/arena.js';
 import { huntPartyMax } from '../../systems/expeditions.js';
 import { canWork, attackPower } from '../../systems/hunters.js';
+import { strongestParty } from '../../systems/loadout.js';
+import { MONSTERS } from '../../data/monsters.js';
 import { nextMidnight } from '../../systems/daily.js';
 import { h, btn, fmt } from '../dom.js';
 import { refreshSheet, closeSheet, toast, showModal } from '../overlays.js';
 import { hunterRow } from './common.js';
 import { fightScreen } from '../bossfight.js';
+import { fieldScreen } from '../field.js';
+import { pref, segRow } from '../listtools.js';
 import { confetti } from '../fx.js';
 
 const sel = { party: [], potions: 0 };
@@ -37,22 +41,25 @@ function showSummary(sum) {
 }
 
 // Eine Runde im Kampfbildschirm spielen; danach weiter, aufhören oder Ende
+const selfSteer = () => pref('arenaMode', 'field') === 'field';
 function openRound() {
   const s = game.state;
-  const f = arenaFight(s);
+  const field = selfSteer();
+  const f = field ? arenaField(s) : arenaFight(s);
   if (!f) return;
   closeSheet();
   const run = arenaState(s).run;
   const mod = ARENA_MODS[f.arena.mod];
-  fightScreen(f, {
+  (field ? fieldScreen : fightScreen)(f, {
     monsterId: run.spec.monsterId, veteran: false, cls: 'arena',
     title: `🏟️ Runde ${f.arena.round} · ${f.m.name}`,
-    sub: `${mod ? `${mod.icon} ${mod.name}: ${mod.text}` : 'Aufwärmrunde'}${f.arena.mult > 1.001 ? ` · Stärke ×${f.arena.mult.toFixed(2)}` : ''} · ${CONFIG.arena.timeLimit} s`,
+    sub: `${mod ? `${mod.icon} ${mod.name}: ${mod.text}` : 'Aufwärmrunde'}${f.arena.mult > 1.001 ? ` · Stärke ×${f.arena.mult.toFixed(2)}` : ''} · ${field ? CONFIG.field.arenaTime : CONFIG.arena.timeLimit} s`,
     quitText: 'Lauf beenden? Diese Runde zählt als verloren – den Lohn der geschafften Runden behältst du.',
     onQuit: () => showSummary(endArena(game.state)),
     result: (r, close) => {
       const res = finishRound(game.state, f);
       if (!res) return [h('button', { class: 'btn block', onClick: () => close(true) }, 'Weiter')];
+      if (res.won && field) res.log = res.log.length ? res.log : ['Weiter so!'];
       if (res.won) {
         return [
           h('p', { class: 'small' }, `Runde ${res.round} geschafft! ${res.log.join(' · ')}`),
@@ -85,6 +92,9 @@ function rewardsCard() {
     h('div', { class: 'muted', style: { marginTop: '4px' } }, `Gegner: anfangs 5 Stufen unter deinem stärksten Monster, alle 2 Runden stärker; ab Runde 12 +${Math.round(R.growth * 100)} % je Runde. Ab Runde 3 mit Modifikator (${Object.values(ARENA_MODS).map((m) => m.icon).join(' ')}).`));
 }
 
+// Steuern (Revier) oder Tippen – jederzeit umschaltbar, auch mitten im Lauf
+const modeRow = () => h('div', { style: { margin: '8px 0 2px' } }, segRow('arenaMode', [['field', '🎮 Selbst steuern'], ['tap', '👆 Tipp-Kampf']], 'field'));
+
 export function arenaTab(s) {
   if (!arenaOpen(s)) {
     return h('div', { class: 'card center' }, h('div', { class: 'big-icon' }, '🏟️'), h('b', {}, 'Die Bestienarena ist noch geschlossen'),
@@ -98,6 +108,7 @@ export function arenaTab(s) {
         h('div', { class: 'row' }, h('span', { class: 'big-icon' }, '🏟️'),
           h('div', { class: 'grow' }, h('b', {}, `Lauf offen: Runde ${run.round}`), h('div', { class: 'small muted' }, `${run.cleared} geschafft · ${run.party.map((uid) => getHunter(s, uid)?.avatar).join(' ')} · 🧪 ${run.potions - run.potionsUsed}`))),
         run.cleared > 0 && h('div', { class: 'small', style: { marginTop: '6px' } }, `Bisher: ${lootText(run.loot)}`),
+        modeRow(),
         h('div', { class: 'btn-row' }, btn(`⚔️ Runde ${run.round} kämpfen`, () => openRound()),
           btn('🏁 Beenden', () => { if (confirm('Lauf beenden und Lohn sichern?')) showSummary(endArena(s)); }, { cls: 'secondary' }))));
   }
@@ -129,6 +140,12 @@ export function arenaTab(s) {
           h('button', { onClick: () => { sel.potions = Math.max(0, sel.potions - 1); refreshSheet(); } }, '−'),
           h('span', { class: 'v' }, sel.potions),
           h('button', { onClick: () => { sel.potions = Math.min(maxPot, sel.potions + 1); refreshSheet(); } }, '+'))),
+      h('div', { class: 'btn-row' }, btn('⭐ Stärkster Trupp', () => {
+        const top = Object.keys(s.stats.hunts).filter((id) => MONSTERS[id]).sort((x, y) => MONSTERS[y].tier - MONSTERS[x].tier)[0];
+        if (top) sel.party = strongestParty(s, top);
+        sel.potions = maxPot; refreshSheet();
+      }, { cls: 'secondary small' })),
+      modeRow(),
       h('div', { class: 'btn-row' }, btn(status.ok ? '🏟️ Lauf starten (1 Ticket)' : status.reason, () => {
         const r = startArena(s, sel.party, sel.potions);
         if (!r.ok) { toast(r.reason, 'warn'); return; }

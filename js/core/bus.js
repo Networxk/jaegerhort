@@ -11,7 +11,14 @@ export function on(name, fn) {
   return () => { listeners[name] = listeners[name].filter((f) => f !== fn); };
 }
 
+// Sammel-Aktionen (alles abholen, alle Kisten öffnen …): währenddessen keine Einzelmeldungen, Dialoge und
+// Neuzeichnungen. Der Aufrufer meldet danach einmal zusammengefasst (und emit('structure')).
+let quiet = 0;
+const QUIET = new Set(['toast', 'autoCollect', 'companion', 'levelup', 'structure']);
+export function quietly(fn) { quiet += 1; try { return fn(); } finally { quiet -= 1; } }
+
 export function emit(name, data) {
+  if (quiet && QUIET.has(name)) return;
   if (muted && (name === 'toast' || name === 'autoCollect')) return;
   for (const fn of listeners[name] || []) fn(data);
 }

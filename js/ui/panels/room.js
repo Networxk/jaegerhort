@@ -3,7 +3,6 @@ import { game } from '../../game.js';
 import { CONFIG } from '../../config.js';
 import { ROOMS } from '../../data/rooms.js';
 import { STATS, RESOURCES } from '../../data/resources.js';
-import { GEAR, SLOT_NAMES } from '../../data/items.js';
 import { MONSTERS } from '../../data/monsters.js';
 import { getRoom, getHunter, roomCapacity } from '../../core/state.js';
 import { cycleDuration, cycleOutput, cycleConsumption, collectRoom, trainDuration, trainCap, isTrainedOut, setAutoTrain } from '../../systems/production.js';
@@ -11,11 +10,12 @@ import { upgradeStatus, upgradeRoom, demolishRoom, moveStatus, roomMaxLevel, rep
 import { isDamaged } from '../../systems/bonuses.js';
 import { startMove } from '../village.js';
 import { assignHunter, unassignHunter, statValue, canWork } from '../../systems/hunters.js';
-import { recipeList, craftStatus, craftDuration, startCraft } from '../../systems/crafting.js';
+import { forgeStatus, recipesView } from './forge.js';
+import { setPref } from '../listtools.js';
 import { sendHelpers, defenders } from '../../systems/incidents.js';
 import { h, btn, costView, amountsView, fmtTime, bar, fmt } from '../dom.js';
 import { openSheet, pushView, popView, toast, closeSheet } from '../overlays.js';
-import { hunterRow, gearStatsText, matsView, progressBlock } from './common.js';
+import { hunterRow, matsView, progressBlock } from './common.js';
 import { researchView } from './research.js';
 import { caravansView } from './caravans.js';
 import { overflowLimit, overflowToday } from '../../systems/economy.js';
@@ -184,50 +184,12 @@ function trophyBlock(s) {
 }
 
 function forgeBlock(s, room) {
-  const parts = [];
-  if (room.ready?.gear) {
-    const g = GEAR[room.ready.gear];
-    parts.push(h('div', { class: 'row' }, h('span', { class: 'big-icon' }, g.icon), h('div', { class: 'grow' }, h('b', {}, g.name), h('div', { class: 'small muted' }, 'Fertig!'))),
-      btn('Abholen', () => collectRoom(s, room), { cls: 'block' }));
-  } else if (room.craft) {
-    const g = GEAR[room.craft.gearId];
-    const dur = craftDuration(s, room, room.craft.gearId);
-    parts.push(h('div', { class: 'row' }, h('span', { class: 'big-icon' }, g.icon), h('div', { class: 'grow' }, h('b', {}, g.name),
-      h('div', { class: 'small muted' }, Number.isFinite(dur) ? `noch ca. ${fmtTime((1 - room.craft.progress) * dur)}` : 'pausiert – kein Schmied'))),
-    progressBlock('Fortschritt', room.craft.progress, { dataset: { roomProgress: room.uid } }));
-  } else {
-    parts.push(h('div', { class: 'small muted', style: { marginBottom: '8px' } }, room.workers.length ? 'Die Schmiede ist bereit.' : 'Weise einen Schmied zu, um loszulegen.'),
-      btn('📜 Rezepte ansehen', () => pushView(recipesView(room.uid)), { cls: 'block' }));
-  }
-  return h('div', { class: 'card' }, parts);
-}
-
-function recipesView(uid) {
-  return {
-    id: 'recipes',
-    title: '📜 Rezepte',
-    render: () => {
-      const s = game.state;
-      const room = getRoom(s, uid);
-      if (!room) return null;
-      const list = recipeList();
-      const group = (slot) => list.filter((r) => r.slot === slot).map((r) => {
-        const st = craftStatus(s, room, r.id);
-        const dur = craftDuration(s, room, r.id);
-        return h('div', { class: `card ${st.locked ? 'list-item disabled' : ''}`, style: st.locked ? { display: 'block' } : {} },
-          h('div', { class: 'row' }, h('span', { class: 'big-icon' }, r.icon),
-            h('div', { class: 'grow' }, h('b', {}, r.name), h('div', { class: 'small muted' }, gearStatsText(r.id))),
-            h('span', { class: 'tag' }, `Stufe ${r.recipe.forgeLevel}`)),
-          h('div', { class: 'row small', style: { marginTop: '6px' } }, costView(s, r.recipe.cost),
-            h('span', { class: 'right muted' }, Number.isFinite(dur) ? `⏱ ${fmtTime(dur)}` : '')),
-          matsView(s, r.recipe.mats),
-          h('div', { class: 'btn-row' }, btn(st.ok ? 'Schmieden' : st.reason, () => { if (fail(startCraft(s, room, r.id))) popView(); }, { disabled: !st.ok, cls: 'small' })));
-      });
-      return h('div', {},
-        h('div', { class: 'section-title' }, SLOT_NAMES.weapon), group('weapon'),
-        h('div', { class: 'section-title' }, SLOT_NAMES.armor), group('armor'));
-    },
-  };
+  const parts = forgeStatus(s, room);
+  return h('div', { class: 'card' },
+    parts.length ? parts : h('div', { class: 'small muted' }, room.workers.length ? 'Die Schmiede ist bereit.' : 'Weise einen Schmied zu, um loszulegen.'),
+    h('div', { class: 'btn-row' },
+      btn('⚔️ Waffen', () => { setPref('recipeSlot', 'weapon'); pushView(recipesView(room.uid)); }),
+      btn('🛡️ Rüstungen', () => { setPref('recipeSlot', 'armor'); pushView(recipesView(room.uid)); })));
 }
 
 function workersBlock(s, room) {

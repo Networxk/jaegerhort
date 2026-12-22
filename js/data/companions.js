@@ -97,6 +97,30 @@ Object.assign(COMPANIONS, {
   },
 });
 
+// Fest-Begleiter (v1.0): nur als zehntes Geschenk eines Jahresfests (data/festivals.js)
+Object.assign(COMPANIONS, {
+  schlitterling: {
+    name: 'Schlitterling', icon: '🐧', rarity: 4, exclusive: 'festival',
+    desc: 'Legendär – nur zum Winterfest. Läuft nie, wenn er rutschen kann, und rammt dabei alles um, was im Weg steht.',
+    bonus: { atk: 11, hp: 45, finds: 0.25, loot: 0.25 },
+  },
+  bluetenhase: {
+    name: 'Blütenhase', icon: '🐇', rarity: 4, exclusive: 'festival',
+    desc: 'Legendär – nur zum Blütenfest. Wo er entlanghoppelt, blüht es. Und wo es blüht, liegt meistens etwas.',
+    bonus: { atk: 9, xp: 0.25, rare: 0.5, finds: 0.2 },
+  },
+  sonnenkaefer: {
+    name: 'Sonnenkäfer', icon: '🐞', rarity: 4, exclusive: 'festival',
+    desc: 'Legendär – nur zum Sonnwendfeuer. Klein, rund und glühend heiß. Bringt mehr Glück als jede Münze.',
+    bonus: { atk: 14, loot: 0.35, xp: 0.15 },
+  },
+  nachtflatterer: {
+    name: 'Nachtflatterer', icon: '🦇', rarity: 4, exclusive: 'festival',
+    desc: 'Legendär – nur in der Ahnennacht. Er hört Beute, bevor sie da ist, und trägt den Namen eines alten Jägers.',
+    bonus: { atk: 13, def: 6, rare: 0.35, loot: 0.2 },
+  },
+});
+
 export const PET_NAMES = [
   'Bello', 'Krümel', 'Funke', 'Schatten', 'Pfote', 'Rauch', 'Mira', 'Tapsi', 'Wolke', 'Asche',
   'Flitz', 'Kralle', 'Borste', 'Nebel', 'Sturm', 'Glut', 'Fips', 'Luna', 'Brumm', 'Zottel',

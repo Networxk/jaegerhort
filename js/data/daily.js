@@ -128,6 +128,28 @@ export const MISSION_POOL = [
     condition: (s) => (s.stats.depthFloors || 0) > 0,
     reward: { resources: { coins: 300 } },
   },
+  // v1.0: selbst jagen, Außenposten
+  {
+    id: 'selfhunt', icon: '🎮', title: 'Selbst ist der Jäger',
+    text: () => 'Gewinne einen selbst gesteuerten Kampf (🎮 Selbst jagen oder Arena).',
+    type: 'selfWins', amount: () => 1,
+    condition: (s) => s.stats.huntsTotal >= 3,
+    reward: { resources: { coins: 300, potions: 2 } },
+  },
+  {
+    id: 'dodge', icon: '🌀', title: 'Leichtfüßig',
+    text: (n) => `Weiche ${n} Angriffen aus, wenn du selbst jagst.`,
+    type: 'dodges', amount: () => 8,
+    condition: (s) => (s.stats.selfWins || 0) > 0,
+    reward: { resources: { coins: 250 }, marks: 1 },
+  },
+  {
+    id: 'outposts', icon: '🛖', title: 'Nachschub',
+    text: (n) => `Leere ${n}-mal einen Außenposten.`,
+    type: 'outpostHauls', amount: (s) => Math.min(4, Object.keys(s.outposts?.list || {}).length),
+    condition: (s) => Object.keys(s.outposts?.list || {}).length > 0,
+    reward: { resources: { coins: 250, herbs: 40 } },
+  },
   {
     id: 'potions', icon: '🧪', title: 'Heiltrankbrauer',
     text: (n) => `Sammle ${n} Heiltränke aus dem Lazarett.`,

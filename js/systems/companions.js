@@ -127,6 +127,17 @@ export function mergeCandidates(state, uid) {
   return state.companions.filter((x) => x.uid !== uid && x.id === c.id && (x.stars || 0) === (c.stars || 0));
 }
 
+const awayWith = (state, c) => { const o = c.hunterUid && state.hunters.find((hh) => hh.uid === c.hunterUid); return o?.expUid ? o : null; };
+
+// Zwei Tiere verschmelzen, ohne Prüfung und Meldung (für Einzel- und Sammel-Verschmelzen).
+function fuse(state, keep, feed) {
+  keep.stars = (keep.stars || 0) + 1;
+  if (feed.level > keep.level || (feed.level === keep.level && feed.xp > keep.xp)) { keep.level = feed.level; keep.xp = feed.xp; }
+  state.companions = state.companions.filter((x) => x !== feed);
+  state.stats.petMerges = (state.stats.petMerges || 0) + 1;
+  return keep;
+}
+
 export function mergeCompanions(state, keepUid, feedUid) {
   const keep = getCompanion(state, keepUid);
   const feed = getCompanion(state, feedUid);
@@ -135,16 +146,66 @@ export function mergeCompanions(state, keepUid, feedUid) {
   if ((keep.stars || 0) !== (feed.stars || 0)) return { ok: false, reason: 'Beide brauchen gleich viele Sterne' };
   if ((keep.stars || 0) >= C().maxStars) return { ok: false, reason: 'Schon höchste Sternstufe' };
   for (const x of [keep, feed]) {
-    const owner = state.hunters.find((hh) => hh.uid === x.hunterUid);
-    if (owner?.expUid) return { ok: false, reason: `${x.name} ist mit ${owner.name} unterwegs.` };
+    const owner = awayWith(state, x);
+    if (owner) return { ok: false, reason: `${x.name} ist mit ${owner.name} unterwegs.` };
   }
-  keep.stars = (keep.stars || 0) + 1;
-  if (feed.level > keep.level || (feed.level === keep.level && feed.xp > keep.xp)) { keep.level = feed.level; keep.xp = feed.xp; }
-  state.companions = state.companions.filter((x) => x !== feed);
-  state.stats.petMerges = (state.stats.petMerges || 0) + 1;
+  fuse(state, keep, feed);
   emit('toast', { text: `✨ ${COMPANIONS[keep.id].icon} ${keep.name} ist jetzt ${'★'.repeat(keep.stars)} – deutlich stärker!` });
   emit('structure');
   return { ok: true, companion: keep };
+}
+
+// Bestes „Futter“ für ein Tier: frei, im Dorf, niedrigste Stufe. Tiere, die einen Jäger begleiten, bleiben verschont.
+export const bestFeed = (state, uid) => mergeCandidates(state, uid)
+  .filter((c) => !c.hunterUid && !awayWith(state, c)).sort((a, b) => a.level - b.level || a.xp - b.xp)[0] || null;
+
+// Sammel-Verschmelzen: solange es geht, je zwei gleiche Tiere mit gleich vielen Sternen zusammenführen.
+// Behalten wird das Tier, das einen Jäger begleitet (sonst das mit der höchsten Stufe); verbraucht werden nur
+// freie Tiere. dry = nur ausrechnen. Liefert { count, groups: [{ id, before: {★: n}, after: {★: n}, merges }] }.
+export function mergeAll(state, { id = null, dry = false } = {}) {
+  const work = dry ? { ...state, companions: state.companions.map((c) => ({ ...c })), stats: { ...state.stats } } : state;
+  const groups = [];
+  let count = 0;
+  const tally = (sp) => work.companions.filter((c) => c.id === sp).reduce((o, c) => { o[c.stars || 0] = (o[c.stars || 0] || 0) + 1; return o; }, {});
+  for (const sp of [...new Set(work.companions.map((c) => c.id))]) {
+    if (id && sp !== id) continue;
+    const before = tally(sp);
+    let merges = 0;
+    for (let stars = 0; stars < C().maxStars; stars++) {
+      for (;;) {
+        const pool = work.companions.filter((c) => c.id === sp && (c.stars || 0) === stars && !awayWith(work, c))
+          .sort((a, b) => (b.hunterUid ? 1 : 0) - (a.hunterUid ? 1 : 0) || b.level - a.level || b.xp - a.xp);
+        const feed = pool[pool.length - 1];
+        if (pool.length < 2 || feed.hunterUid) break;
+        fuse(work, pool[0], feed);
+        merges += 1;
+      }
+    }
+    if (merges) { groups.push({ id: sp, before, after: tally(sp), merges }); count += merges; }
+  }
+  if (!dry && count) emit('structure');
+  return { count, groups };
+}
+export const mergeableCount = (state) => mergeAll(state, { dry: true }).count;
+
+// ── Ordnen und Verteilen ──
+// Gesamtstärke eines Tiers als eine Zahl (für Sortierung und automatisches Verteilen)
+const WEIGHT = { atk: 1, def: 0.9, hp: 0.25, xp: 45, loot: 55, finds: 35, rare: 28 };
+export const petBonusValue = (state, c, key) => (COMPANIONS[c.id]?.bonus?.[key] || 0) * companionFactor(c) * fameFactor(state, c.id);
+export const petPower = (state, c) => Object.entries(WEIGHT).reduce((n, [k, w]) => n + petBonusValue(state, c, k) * w, 0);
+
+// Freie Tiere an Jäger ohne Begleiter verteilen: das stärkste Tier zum stärksten Jäger. order = Jäger, stärkste zuerst.
+export function assignFreePets(state, order) {
+  const free = state.companions.filter((c) => !c.hunterUid).sort((a, b) => petPower(state, b) - petPower(state, a));
+  let n = 0;
+  for (const h of order) {
+    if (!free.length) break;
+    if (h.expUid || companionOf(state, h)) continue;
+    free.shift().hunterUid = h.uid;
+    n += 1;
+  }
+  if (n) emit('structure');
+  return n;
 }
 
 // Boni als Textliste, z. B. ["⚔️ +3 Angriff", "🎲 25 % Extrabeute (Jagd)"].

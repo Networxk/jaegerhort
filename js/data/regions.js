@@ -123,7 +123,7 @@ export const REGIONS = {
   },
   kristallgrotten: {
     name: 'Kristallgrotten', icon: '💎', monster: 'kristallwurm', companions: ['falke', 'frostwolf'],
-    map: { x: 70, y: 14, color: '#5a8ab8', deco: ['💎', '🔷', '💎'] },
+    map: { x: 66, y: 16.5, color: '#5a8ab8', deco: ['💎', '🔷', '💎'] },
     desc: 'Höhlen aus reinem Kristall. Wunderschön – und voller Gänge, aus denen Wyrme brechen.',
     critters: ['ein junger Kristallwurm', 'ein Schwarm Glasfalter', 'ein Höhlenkrebs'],
     sights: [
@@ -147,7 +147,7 @@ export const REGIONS = {
   },
   glutschlund: {
     name: 'Glutschlund', icon: '♨️', monster: 'magmawyrm', companions: ['glutdrache'],
-    map: { x: 76, y: 6, color: '#b8401a', deco: ['🔥', '♨️', '🔥'] },
+    map: { x: 77, y: 4.5, color: '#b8401a', deco: ['🔥', '♨️', '🔥'] },
     desc: 'Ein Schlund aus glühendem Gestein unter der Urzeitkluft. Die Luft flimmert, die Stiefel qualmen.',
     critters: ['eine Feuerechse', 'ein Schwarm Glutkäfer', 'ein Aschegeier'],
     sights: [
